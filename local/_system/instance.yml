@@ -1,0 +1,16 @@
+distributed:
+  mode: master
+  master:
+    host: 0.0.0.0
+    port: 4200
+    forwardToLeaderApi: true
+    tls:
+      disabled: true
+    authToken: "#42:abNd/Qgt9DMV1wZSUtNngM3/lWj29j97ypavTdSyfOU="
+    ipWhitelistRegex: /.*/
+    maxActiveCxn: 0
+    resiliency: none
+    configBundles: {}
+    configHelperSocketDir: /tmp
+  cloudWorkspace:
+    disabled: true
