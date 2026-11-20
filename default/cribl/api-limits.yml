@@ -1,0 +1,11 @@
+pagination:
+  defaultPageSize: 100
+  maxPageSize: 1000
+
+configHelperSpawn:
+  default:
+    memPerBootSpikeMB: 512
+    reserveHeadroomMB: 512
+    systemMemPressureRatio: 0.85
+    systemCpuPressurePerc: 90
+    systemEluPressurePerc: 90

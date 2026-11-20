@@ -1,0 +1,104 @@
+{
+  "v3User": {
+    "authProtocol": {
+      "ui:options": {
+        "inline": true,
+        "width": "30%"
+      }
+    },
+    "authKeyType": {
+      "ui:options": {
+        "inline": true,
+        "width": "70%",
+        "allowClear": false,
+        "uiEnumOptions": [
+          { "label": "Manual", "value": "manual" },
+          { "label": "Secret", "value": "secret" }
+        ]
+      }
+    },
+    "authKeySecret": {
+      "ui:widget": "SecretLookupWithCreate",
+      "ui:options": {
+        "url": "/system/secrets?type=text",
+        "createUrl": "/settings/secrets",
+        "valueProp": "id",
+        "createType": "secret",
+        "secretType": "text",
+        "typeName": "text secret",
+        "entityType": "text secret",
+        "showLookupError": true,
+        "createUiSchema": {
+          "secretType": { "ui:disabled": true }
+        },
+        "extraDescription": [
+          {
+            "content": "Caution: @{node}s running @{product} versions earlier than 4.21.0 do not support stored secrets for SNMPv3 authentication or privacy keys on this Function. Before deploying the Pipeline to those @{node}s, or downgrading them, switch the SNMPv3 keys back to Manual entry. Pipelines using stored-secret keys may fail to serialize traps on older versions.",
+            "alertProps": { "type": "warning", "showIcon": true }
+          }
+        ]
+      }
+    },
+    "privProtocol": {
+      "ui:options": {
+        "inline": true,
+        "width": "30%",
+        "inlineStyle": {
+          "padding": 0
+        },
+        "uiEnumOptions": [
+          { "label": "None", "value": "none" },
+          { "label": "AES128", "value": "aes" },
+          { "label": "AES256b (Blumenthal)", "value": "aes256b" },
+          { "label": "AES256r (Reeder)", "value": "aes256r" }
+        ]
+      }
+    },
+    "privKeyType": {
+      "ui:options": {
+        "inline": true,
+        "width": "70%",
+        "inlineStyle": {
+          "padding": 0
+        },
+        "allowClear": false,
+        "uiEnumOptions": [
+          { "label": "Manual", "value": "manual" },
+          { "label": "Secret", "value": "secret" }
+        ]
+      }
+    },
+    "privKeySecret": {
+      "ui:widget": "SecretLookupWithCreate",
+      "ui:options": {
+        "url": "/system/secrets?type=text",
+        "createUrl": "/settings/secrets",
+        "valueProp": "id",
+        "createType": "secret",
+        "secretType": "text",
+        "typeName": "text secret",
+        "entityType": "text secret",
+        "showLookupError": true,
+        "createUiSchema": {
+          "secretType": { "ui:disabled": true }
+        },
+        "extraDescription": [
+          {
+            "content": "Caution: @{node}s running @{product} versions earlier than 4.21.0 do not support stored secrets for SNMPv3 authentication or privacy keys on this Function. Before deploying the Pipeline to those @{node}s, or downgrading them, switch the SNMPv3 keys back to Manual entry. Pipelines using stored-secret keys may fail to serialize traps on older versions.",
+            "alertProps": { "type": "warning", "showIcon": true }
+          }
+        ]
+      }
+    }
+  },
+  "ui:options": {
+    "groups": {
+      "snmpV3Auth": {
+        "title": "SNMPv3 User",
+        "description": "User information for serializing v3 traps",
+        "collapsed": true,
+        "properties": ["v3User"]
+      }
+    }
+  }
+}

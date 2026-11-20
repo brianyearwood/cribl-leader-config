@@ -1,0 +1,12 @@
+# Default Data Insights configuration.
+# `enabled` is always overwritten at bundle deploy time by InsightsConfigurationAdaptor
+# based on the feature flag, CRIBL_INSIGHTS_ENABLED env var, and license tier.
+insights:
+  enabled: false
+  workerGroupEnabled: true
+  collection:
+    internalSources: false
+  fieldStats:
+    enabled: false
+    metricTypes: []
+    allowed: []

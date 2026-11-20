@@ -1,0 +1,88 @@
+inputs:
+  in_system_metrics:
+    disabled: false
+    sendToRoutes: false
+    type: system_metrics
+    persistence:
+      enable: true
+      maxDataSize: 100MB
+    connections:
+      - output: devnull
+  in_system_state:
+    disabled: false
+    sendToRoutes: false
+    type: system_state
+    persistence:
+      enable: true
+      maxDataSize: 100MB
+    connections:
+      - output: devnull
+  in_windows_metrics:
+    disabled: false
+    sendToRoutes: false
+    type: windows_metrics
+    persistence:
+      enable: true
+      maxDataSize: 100MB
+    connections:
+      - output: devnull
+  in_kube_metrics:
+    disabled: true
+    sendToRoutes: false
+    type: kube_metrics
+  in_kube_logs:
+    disabled: true
+    sendToRoutes: false
+    type: kube_logs
+  in_kube_events:
+    disabled: true
+    sendToRoutes: false
+    type: kube_events
+  in_file_auto:
+    type: file
+    disabled: true
+    sendToRoutes: false
+    mode: auto
+    includeUnidentifiableBinary: false
+    tailOnly: true
+  in_file_varlog:
+    type: file
+    disabled: true
+    sendToRoutes: false
+    mode: manual
+    interval: 10
+    path: /var/log/
+    includeUnidentifiableBinary: false
+    filenames:
+      - "!*/lastlog"
+      - "!*.journal*"
+      - "*"
+    tailOnly: true
+  in_journal_local:
+    disabled: true
+    sendToRoutes: false
+    path: $CRIBL_EDGE_FS_ROOT/var/log/journal/$MACHINE_ID
+    journals:
+      - "system"
+    type: journal_files
+    currentBoot: true
+  CriblLogs:
+    type: cribl
+    disabled: true
+  CriblMetrics:
+    type: criblmetrics
+    disabled: true
+    pipeline: cribl_metrics_rollup
+  in_win_event_logs:
+    disabled: true
+    sendToRoutes: false
+    pqEnabled: false
+    streamtags: []
+    logNames:
+      - Security
+      - Application
+      - System
+    readMode: newest
+    interval: 10
+    batchSize: 500
+    type: win_event_logs

@@ -1,0 +1,2296 @@
+aba_routing_number:
+  id: ABA Routing Number
+  lib: cribl
+  regex: /\b\d{9}\b|\b\d{2}-\d{4}\/\d{4}\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Default
+  contextKeywords:
+    - keyword: routing number
+    - keyword: aba routing
+    - keyword: aba
+us_social_security_number:
+  id: US Social Security Number
+  lib: cribl
+  regex: /\b\d{3}[-.\s]?\d{2}[-.\s]?\d{4}\b/gm
+  rulesets:
+    - PII_UnitedStates
+    - Default
+  contextKeywords:
+    - keyword: ssn
+    - keyword: social
+    - keyword: socialsecurity
+    - keyword: socialsecuritynumber
+us_passport:
+  id: US Passport
+  lib: cribl
+  regex: /\b([A-Z]\d{8}|\d{9})\b/gm
+  rulesets:
+    - PII_UnitedStates
+    - Default
+  contextKeywords:
+    - keyword: us
+    - keyword: passport
+ipv4_address:
+  id: IPv4 Address
+  lib: cribl
+  regex: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d{1,2})\.){3}(?:25[0-5]|2[0-4]\d|1?\d{1,2})\b/gm
+  rulesets:
+    - Network_Global
+  contextKeywords:
+    - keyword: ip
+    - keyword: address
+ipv6_address:
+  id: IPv6 Address
+  lib: cribl
+  regex: /\b[0-9a-fA-F]{4}:[0-9a-fA-F]{4}:[0-9a-fA-F]{4}:[0-9a-fA-F]{4}:[0-9a-fA-F]{4}:[0-9a-fA-F]{4}:[0-9a-fA-F]{4}:[0-9a-fA-F]{4}\b|\b[0-9a-fA-F]{1,4}:[0-9a-fA-F]{1,4}:[0-9a-fA-F]{1,4}::[0-9a-fA-F]{1,4}:[0-9a-fA-F]{1,4}\b/gm
+  rulesets:
+    - Network_Global
+  contextKeywords:
+    - keyword: ip
+    - keyword: address
+american_express_card_(1x15_digits):
+  id: American Express Card (1x15 digits)
+  lib: cribl
+  regex: /\b3[47][0-9]{13}\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: amex
+    - keyword: american express
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+american_express_card_(4+4+4+3_digits):
+  id: American Express Card (4+4+4+3 digits)
+  lib: cribl
+  regex: /\b3[47][0-9]{2}[- .][0-9]{4}[- .][0-9]{4}[- .][0-9]{3}\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: amex
+    - keyword: american express
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+american_express_card_(4+6+5_digits):
+  id: American Express Card (4+6+5 digits)
+  lib: cribl
+  regex: /\b3[47]\d{2}[- .]\d{6}[- .]\d{5}\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: amex
+    - keyword: american express
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+american_express_card_(8+7_digits):
+  id: American Express Card (8+7 digits)
+  lib: cribl
+  regex: /\b3[47][0-9]{6}[- .][0-9]{7}\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: amex
+    - keyword: american express
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+discover_card_(1x16_digits):
+  id: Discover Card (1x16 digits)
+  lib: cribl
+  regex: /\b(6011\d{12}|64[4-9]\d{13}|65\d{14})\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: discover
+    - keyword: ccn
+    - keyword: cc
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+discover_card_(2x8_digits):
+  id: Discover Card (2x8 digits)
+  lib: cribl
+  regex: /\b(6011\d{4}-\d{8}|64[4-9]\d{5}[-. ]\d{8}|65\d{5}[-. ]\d{8})\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: discover
+    - keyword: ccn
+    - keyword: cc
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+discover_card_(4x4_digits):
+  id: Discover Card (4x4 digits)
+  lib: cribl
+  regex: /\b(6011|64[4-9]\d|65\d{2})[-. ]?\d{4}[-. ]?\d{4}[-. ]?\d{4}\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: discover
+    - keyword: ccn
+    - keyword: cc
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+mastercard_(1x16_digits):
+  id: MasterCard (1x16 digits)
+  lib: cribl
+  regex: /\b(5[1-5][0-9]{14}|2(2[2-9][1-9]|2[3-9][0-9]|[3-6][0-9]{2}|7[01][0-9]|720)[0-9]{12})\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: mastercard
+    - keyword: master card
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+mastercard_(2x8_digits):
+  id: MasterCard (2x8 digits)
+  lib: cribl
+  regex: /\b(222[1-9]|22[3-9][0-9]|2[3-6][0-9]{2}|27[01][0-9]|2720|5[1-5])[0-9]{4}[-. ]?[0-9]{8}\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: mastercard
+    - keyword: master card
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+mastercard_(4x4_digits):
+  id: MasterCard (4x4 digits)
+  lib: cribl
+  regex: /\b((222[1-9]|22[3-9][0-9]|2[3-6][0-9]{2}|27[01][0-9]|2720|5[1-5][0-9]{2})[-. ]\d{4}[-. ]\d{4}[-. ]\d{4})\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: mastercard
+    - keyword: master card
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+visa_card_(1x16_&_1x19_digits):
+  id: Visa Card (1x16 & 1x19 digits)
+  lib: cribl
+  regex: /\b4\d{15}\b|\b4\d{18}\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: visa
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+visa_card_(2x8_digits):
+  id: Visa Card (2x8 digits)
+  lib: cribl
+  regex: /4\d{7}[-. ]\d{8}/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: visa
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+visa_card_(4x4_digits):
+  id: Visa Card (4x4 digits)
+  lib: cribl
+  regex: /4\d{3}([-\. ]\d{4}){3}/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Financial_Global
+  contextKeywords:
+    - keyword: visa
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+us_bank_account:
+  id: US Bank Account
+  lib: cribl
+  regex: /\b\d{8,17}\b|\b\d{4}-\d{4}\b/gm
+  rulesets:
+    - Financial_UnitedStates
+    - Default
+  contextKeywords:
+    - keyword: bank
+    - keyword: account
+    - keyword: us
+    - keyword: acct
+us_vehicle_identification_number:
+  id: US Vehicle Identification Number
+  lib: cribl
+  regex: /\b[A-HJ-NPR-Z0-9]{9}-?[A-HJ-NPR-Z0-9]{8}\b/gm
+  rulesets:
+    - PII_UnitedStates
+  contextKeywords:
+    - keyword: vin
+    - keyword: vehicle identification number
+us_individual_tax_identification_number:
+  id: US Individual Tax Identification Number
+  lib: cribl
+  regex: /9\d{2}[- ]?(5[0-9]|6[0-5]|7[0-9]|8[0-8]|9[0-2]|9[4-9])[- ]?\d{3,4}/gm
+  rulesets:
+    - PII_UnitedStates
+    - Default
+  contextKeywords:
+    - keyword: itin
+    - keyword: tax identification number
+ai71_api_key:
+  id: AI71 API Key
+  lib: cribl
+  regex: /\bai71-api-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\b/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: ai71
+    - keyword: api_key
+anthropic_admin_key:
+  id: Anthropic Admin Key
+  lib: cribl
+  regex: /sk-ant-admin01-[a-z0-9]{3}_[A-Za-z0-9_-]{64,}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: anthropic
+    - keyword: sk
+    - keyword: ant
+    - keyword: admin
+australian_business_number:
+  id: Australian Business Number
+  lib: cribl
+  regex: /\b\d{2}\s?\d{3}\s?\d{3}\s?\d{3}\b/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: abn
+    - keyword: au_abn
+    - keyword: australiabusinessnumber
+australian_company_number:
+  id: Australian Company Number
+  lib: cribl
+  regex: /\b\d{3} \d{3} \d{3}\b/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: acn
+    - keyword: au_acn
+    - keyword: australiacompanynumber
+australian_medicare_number:
+  id: Australian Medicare Number
+  lib: cribl
+  regex: /\b\d{4}\s\d{5}\s\d{1}\b/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: medicare
+    - keyword: au_medicare
+australian_tax_file_number:
+  id: Australian Tax File Number
+  lib: cribl
+  regex: /\b\d{3}\s?\d{3}\s?\d{3}\b/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: tfn
+    - keyword: au_tfn
+    - keyword: taxfilenumber
+aws_access_key_id_v1:
+  id: AWS Access Key ID v1
+  lib: cribl
+  regex: /AKIA-?[0-9A-Z]{16}/gm
+  rulesets:
+    - Credentials_Amazon
+  contextKeywords:
+    - keyword: aws_access_key_id
+    - keyword: access key
+    - keyword: aws access
+    - keyword: x-amz-credential
+aws_secret_key_v1:
+  id: AWS Secret Key v1
+  lib: cribl
+  regex: /([A-Za-z0-9\/+=]{40})/gm
+  rulesets:
+    - Credentials_Amazon
+  contextKeywords:
+    - keyword: aws_secret_access_key
+    - keyword: credentials
+    - keyword: secret access key
+    - keyword: secret key
+    - keyword: set-awscredential
+azure_devops_personal_access_token:
+  id: Azure DevOps Personal Access Token
+  lib: cribl
+  regex: /[A-Za-z0-9]{52,}/gm
+  rulesets:
+    - Credentials_Azure
+  contextKeywords:
+    - keyword: azure
+    - keyword: azure_token
+azure_event_grid_access_key:
+  id: Azure Event Grid Access Key
+  lib: cribl
+  regex: /[A-Za-z0-9\+\/]{40,}={0,2}/gm
+  rulesets:
+    - Credentials_Azure
+  contextKeywords:
+    - keyword: eventgrid_topickey
+    - keyword: aeg-sas-key
+    - keyword: topickey
+azure_openai_api_key:
+  id: Azure OpenAI API Key
+  lib: cribl
+  regex: /\b[a-f0-9]{32}\b/gm
+  rulesets:
+    - Credentials_AI
+    - Credentials_Azure
+  contextKeywords:
+    - keyword: azure
+    - keyword: aoai
+    - keyword: azure_openai_api_key
+box_links:
+  id: Box Links
+  lib: cribl
+  regex: /https:\/\/[\w.-]+\.box\.com\/(?:s|shared\/static|v)\/[\w-.\/]+/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: box
+    - keyword: box.com
+    - keyword: url
+    - keyword: link
+checkout.com_api_secret_key:
+  id: Checkout.com API Secret Key
+  lib: cribl
+  regex: /\bsk_(?:sbox_)?[a-z0-9]{8}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{12}\b/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: checkout
+    - keyword: cko
+bitcoin_crypto_wallet:
+  id: Bitcoin Crypto Wallet
+  lib: cribl
+  regex: /(?<![a-zA-Z0-9])[a-zA-Z0-9]{22,64}(?![a-zA-Z0-9])/gm
+  rulesets:
+    - Credentials_Financial
+  contextKeywords:
+    - keyword: bitcoin
+    - keyword: crypto
+    - keyword: wallet
+clarifai_api_key:
+  id: Clarifai API Key
+  lib: cribl
+  regex: /[a-z][0-9a-z]{31}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: clarifai
+    - keyword: clarifai_api_key
+claude_api_key:
+  id: Claude API Key
+  lib: cribl
+  regex: /sk-ant-api\d{2}-[a-zA-Z0-9_\-]+/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: anthropic
+    - keyword: claude
+    - keyword: claude_api_key
+    - keyword: anthropic_api_key
+cohere_api_key:
+  id: Cohere API Key
+  lib: cribl
+  regex: /[a-z0-9]{32}[a-z0-9]{8}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: cohere
+    - keyword: co
+    - keyword: client
+coze_api_personal_access_token:
+  id: Coze API Personal Access Token
+  lib: cribl
+  regex: /pat_[A-Za-z0-9]{62,64}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: coze
+    - keyword: pat
+databricks_personal_access_token:
+  id: Databricks Personal Access Token
+  lib: cribl
+  regex: /dapi[a-zA-Z0-9]{32}/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: databricks
+    - keyword: token
+    - keyword: dapi
+diners_card_(1x14_digits):
+  id: Diners Card (1x14 digits)
+  lib: cribl
+  regex: /3(?:0[0-5][0-9]{11,12}|[68][0-9]{12})/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: diners
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+diners_card_(4+6+4_digits):
+  id: Diners Card (4+6+4_digits)
+  lib: cribl
+  regex: /(?<![0-9])((?:30[0-5][0-9]|3[68][0-9]{2})[-.\s][0-9]{6}[-.\s][0-9]{4}|30[0-5][0-9]{2}[-.\s][0-9]{6}[-.\s][0-9]{4})(?![0-9])/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: diners
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+diners_card_(4+4+4+2_digits):
+  id: Diners Card (4+4+4+2_digits)
+  lib: cribl
+  regex: /(?<![0-9])(?:(?:30[0-5][0-9]|3[68][0-9]{2})|30[0-5][0-9]{2})[-.\s][0-9]{4}[-.\s][0-9]{4}[-.\s][0-9]{2}(?![0-9])/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: diners
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+diners_card_(8+6_digits):
+  id: Diners Card (8+6 digits)
+  lib: cribl
+  regex: /(?<![0-9])(?:(?:30[0-5][0-9]{5}|3[68][0-9]{6})|30[0-5][0-9]{6})[-.\s][0-9]{6}(?![0-9])/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: diners
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+docker_swarm_join_token:
+  id: Docker Swarm Join Token
+  lib: cribl
+  regex: /\bSWMTKN-(?:1|2)(?:-1)?-[a-z0-9]{25,50}-[a-z0-9]{25,50}\b/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: swarm
+    - keyword: token
+    - keyword: swmtkn
+    - keyword: join_token
+    - keyword: join-token
+    - keyword: join
+docker_swarm_unlock_key:
+  id: Docker Swarm Unlock Key
+  lib: cribl
+  regex: /SWMKEY-1-[A-Za-z0-9+/=]{22,}/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: swarm
+    - keyword: token
+    - keyword: swmkey
+    - keyword: unlock_key
+    - keyword: unlock-key
+    - keyword: unlock
+dropbox_links:
+  id: Dropbox Links
+  lib: cribl
+  regex: /https:\/\/www\.dropbox\.com\/(s|sh)\/[a-zA-Z0-9]+\/[a-zA-Z0-9._-]+\?dl=\d/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: dropbox
+    - keyword: dropbox.com
+    - keyword: link
+    - keyword: url
+dsa_private_key:
+  id: DSA Private Key
+  lib: cribl
+  regex: /-----BEGIN DSA PRIVATE KEY-----[A-Za-z0-9+\/=\r\n\s]+-----END DSA PRIVATE KEY-----/gm
+  rulesets:
+    - Credentials_CryptographicKeys
+  contextKeywords:
+    - keyword: dsa
+    - keyword: key
+    - keyword: dsa_key
+dynatrace_token:
+  id: Dynatrace Token
+  lib: cribl
+  regex: /[a-zA-Z0-9-]{20,24}/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: dynatrace
+    - keyword: token
+    - keyword: dynatrace_api_token
+    - keyword: api-token
+ec_private_key:
+  id: EC Private Key
+  lib: cribl
+  regex: /-----BEGIN EC PRIVATE KEY-----[A-Za-z0-9+/=\r\n\s]{150,1200}-----END EC PRIVATE KEY-----/gm
+  rulesets:
+    - Credentials_CryptographicKeys
+  contextKeywords:
+    - keyword: ec
+    - keyword: key
+    - keyword: ec_key
+email:
+  id: Email
+  lib: cribl
+  regex: /\b[a-zA-Z0-9._+-]{1,30}@[a-zA-Z0-9.-]{1,30}\.[a-zA-Z]{2,6}\b/gm
+  rulesets:
+    - PII_Global
+    - Default
+  contextKeywords:
+    - keyword: email
+    - keyword: em
+    - keyword: mail
+    - keyword: mailto
+encrypted_private_key:
+  id: Encrypted Private Key
+  lib: cribl
+  regex: /-----BEGIN ENCRYPTED PRIVATE KEY-----[A-Za-z0-9+/=\r\n\s]{150,1500}-----END ENCRYPTED PRIVATE KEY-----/gm
+  rulesets:
+    - Credentials_CryptographicKeys
+  contextKeywords:
+    - keyword: key
+    - keyword: private_key
+facebook_access_token:
+  id: Facebook Access Token
+  lib: cribl
+  regex: /EAA[a-zA-Z0-9][a-zA-Z0-9]{30,}/gm
+  rulesets:
+    - Credentials_Social
+  contextKeywords:
+    - keyword: facebook
+    - keyword: access
+    - keyword: token
+facebook_secret:
+  id: Facebook Secret
+  lib: cribl
+  regex: /[a-f0-9]{32}/gm
+  rulesets:
+    - Credentials_Social
+  contextKeywords:
+    - keyword: facebook
+    - keyword: secret
+    - keyword: token
+finnish_personal_identity_code:
+  id: Finnish Personal Identity Code
+  lib: cribl
+  regex: /\b\d{6}[-YA\+]\d{3,4}[A-Z0-9]\b/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: hetu
+    - keyword: henkilötunnus
+    - keyword: personbeteckningen
+    - keyword: personal identity code
+fireworks_ai_api_key:
+  id: Fireworks AI API Key
+  lib: cribl
+  regex: /fw_[a-zA-Z0-9]{24}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: fw
+    - keyword: key
+    - keyword: fw_key
+france_social_security_number_(insee/nir):
+  id: France Social Security Number (INSEE/NIR)
+  lib: cribl
+  regex: /\b[12] \d{2} \d{2} \d{2} \d{3} \d{3} \d{2}\b/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: securite sociale
+    - keyword: insee
+    - keyword: nir
+    - keyword: code secu
+    - keyword: national identity code
+general_private_key:
+  id: General Private Key
+  lib: cribl
+  regex: /-----BEGIN PRIVATE KEY-----[A-Za-z0-9+/=\r\n\s]{150,1500}-----END PRIVATE KEY-----/gm
+  rulesets:
+    - Credentials_CryptographicKeys
+  contextKeywords:
+    - keyword: key
+    - keyword: private_key
+github_enterprise_token:
+  id: Github Enterprise Token
+  lib: cribl
+  regex: /\b[a-f0-9]{40}\b/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: github
+    - keyword: access
+    - keyword: token
+    - keyword: githubaccesstoken
+    - keyword: githubtoken
+gitlab_enterprise_token:
+  id: GitLab Enterprise Token
+  lib: cribl
+  regex: /C4FSHpor42bkSu[a-zA-Z0-9_-]{5,}/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: gitlab
+    - keyword: developer
+    - keyword: pat
+google_api_key:
+  id: Google API Key
+  lib: cribl
+  regex: /[A-Za-z0-9]{39}/gm
+  rulesets:
+    - Credentials_Google
+  contextKeywords:
+    - keyword: key
+    - keyword: gcp_key
+    - keyword: gcp_api_key
+    - keyword: googlemapskey
+    - keyword: googlekey
+    - keyword: x-goog-api-key
+google_cloud_api_key:
+  id: Google Cloud API Key
+  lib: cribl
+  regex: /-----BEGIN PRIVATE KEY-----[A-Za-z0-9+/=\r\n\s]{150,1500}-----END PRIVATE KEY-----/gm
+  rulesets:
+    - Credentials_Google
+  contextKeywords:
+    - keyword: key
+    - keyword: gcp_key
+    - keyword: google_cloud_key
+    - keyword: google-api-key
+    - keyword: google-cloud-apikeys
+    - keyword: googlekey
+    - keyword: x-goog-api-key
+google_gemini_api_key:
+  id: Google Gemini API Key
+  lib: cribl
+  regex: /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{70}\.(?![A-Za-z0-9_-])/gm
+  rulesets:
+    - Credentials_AI
+    - Credentials_Google
+  contextKeywords:
+    - keyword: gemini
+    - keyword: gemini_api_key
+    - keyword: secure-1psid
+google_oauth2_key:
+  id: Google OAuth2 Key
+  lib: cribl
+  regex: /GOCSPX-[A-Za-z0-9_-]{24,32}/gm
+  rulesets:
+    - Credentials_Google
+  contextKeywords:
+    - keyword: google
+    - keyword: oauth
+    - keyword: access
+    - keyword: token
+    - keyword: authorization
+    - keyword: authentication
+groq_api_key:
+  id: Groq API Key
+  lib: cribl
+  regex: /gsk_[A-Za-z0-9]{52}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: groq
+    - keyword: groq_api_key
+heroku_key:
+  id: Heroku Key
+  lib: cribl
+  regex: /[a-f0-9]{7,8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: heroku
+    - keyword: key
+    - keyword: heroku_api_key
+hipaa_phi_national_drug_code:
+  id: HIPAA PHI National Drug Code
+  lib: cribl
+  regex: /\b\d{4,5}-\d{3,4}-\d{1,2}\b/gm
+  rulesets:
+    - Health_UnitedStates
+  contextKeywords:
+    - keyword: ndc
+    - keyword: drug_code
+    - keyword: drug
+http_basic_authentication_header:
+  id: HTTP Basic Authentication Header
+  lib: cribl
+  regex: /https?:\/\/[a-zA-Z0-9]+:[a-zA-Z0-9]+@[\w\.-]+(:\d+)?\/[\w\d]*/gm
+  rulesets:
+    - Credentials_Web
+    - Default
+  contextKeywords:
+    - keyword: user
+    - keyword: username
+    - keyword: password
+    - keyword: pwd
+    - keyword: pass
+    - keyword: passwd
+    - keyword: authorization
+    - keyword: basic
+http_cookie:
+  id: HTTP Cookie
+  lib: cribl
+  regex: /\b[a-zA-Z0-9_]{1,50}=[a-zA-Z0-9]{1,200}\b/gm
+  rulesets:
+    - Credentials_Web
+  contextKeywords:
+    - keyword: cookie
+hugging_face_user_access_token:
+  id: Hugging Face User Access Token
+  lib: cribl
+  regex: /hf_[A-Za-z0-9]{33,34}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: hugging face
+    - keyword: hf
+    - keyword: token
+iban:
+  id: IBAN
+  lib: cribl
+  regex: /\b[A-Z]{2}[0-9]{2}(?:[ ]?[A-Z0-9]{1,4}){4,8}\b/gm
+  rulesets:
+    - Financial_Global
+    - Default
+  contextKeywords:
+    - keyword: iban
+    - keyword: bank
+    - keyword: account
+indian_individual_identity_number:
+  id: Indian Individual Identity Number
+  lib: cribl
+  regex: /\b\d{4}[ -]?\d{4}[ -]?\d{4}\b/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: aadhaar
+    - keyword: uidai
+indian_passport:
+  id: Indian Passport
+  lib: cribl
+  regex: /[A-Z][1-9][0-9]\s?[0-9]{4}[1-9]/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: passport
+    - keyword: indian passport
+    - keyword: passport number
+indian_permanent_account_number:
+  id: Indian Permanent Account Number
+  lib: cribl
+  regex: /[A-Z]{5}[ ]?[0-9]{4}[ ]?[A-Z]/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: pan
+    - keyword: permanent account number
+indian_vehicle_registration:
+  id: Indian Vehicle Registration
+  lib: cribl
+  regex: /\b([A-Z]{2}|\d{3}) ?\d{2} ?[A-Z]{1,2} ?\d{1,4}\b|\b\d{3} ?[A-Z]{1,2} ?\d{2}\b/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: rto
+    - keyword: vehicle
+    - keyword: plate
+    - keyword: registration
+indian_voter_id:
+  id: Indian Voter ID
+  lib: cribl
+  regex: /\b([A-Z]{3}[ -]?[0-9]{7})\b/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: voter
+    - keyword: votercard
+    - keyword: voteridcard
+    - keyword: epic
+italian_drivers_license:
+  id: Italian Drivers License
+  lib: cribl
+  regex: /\b([A-Z]{2}[-\s]?\d{7}[-\s]?[A-Z])\b/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: driver
+    - keyword: drivers
+    - keyword: license
+    - keyword: driverlicense
+    - keyword: driverslicense
+    - keyword: dl
+italian_identity_card:
+  id: Italian Identity Card
+  lib: cribl
+  regex: /\b[A-Z]{2}\s?\d{7,8}\b|\b[A-Z]{2}\d{7,8}\b|\b[A-Z]{2}\s?\d{4}\s?[A-Z]{2}\b|\b[A-Z]{2}\d{4}[A-Z]{2}\b|\b[A-Z]{2}\b/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: id
+    - keyword: idcard
+    - keyword: carta
+    - keyword: cie
+    - keyword: documento
+italian_passport:
+  id: Italian Passport
+  lib: cribl
+  regex: /(?<![A-Za-z0-9])([A-Za-z0-9]{2}[ ]?\d{7})(?![A-Za-z0-9])/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: passport
+    - keyword: passaporto
+    - keyword: passaporto italiana
+    - keyword: numero di passaporto
+italian_personal_identification_code:
+  id: Italian Personal Identification Code
+  lib: cribl
+  regex: /[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: codice
+    - keyword: fiscale
+    - keyword: tax
+    - keyword: id
+    - keyword: personal
+    - keyword: code
+    - keyword: tin
+italian_vat_code:
+  id: Italian VAT Code
+  lib: cribl
+  regex: /\b[Ii][Tt][ \.,-]?[0-9]{11}\b/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: iva
+    - keyword: vat
+    - keyword: vat number
+jcb_card_(1x16_digits):
+  id: JCB Card (1x16 digits)
+  lib: cribl
+  regex: /\b35(2[8-9]|[3-8][0-9])\d{12}\b/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: jcb
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+jcb_card_(4x4_digits):
+  id: JCB Card (4x4 digits)
+  lib: cribl
+  regex: /35[2-9][0-9]{5}[-. ]?[0-9]{8}/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: jcb
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+jcb_card_(2x8_digits):
+  id: JCB Card (2x8 digits)
+  lib: cribl
+  regex: /\b35(2[8-9]|3[0-9]|4[0-9]|5[0-9]|6[0-9]|7[0-9]|8[0-9]|9[0-9])[\s.-]?\d{4}[\s.-]?\d{4}[\s.-]?\d{4}\b/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: jcb
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+jira_api_token:
+  id: JIRA API Token
+  lib: cribl
+  regex: /(?<![A-Za-z0-9_=-])[A-Za-z0-9_=-]{20,}(?![A-Za-z0-9_=-])/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: token
+    - keyword: jira_password
+    - keyword: jira.myaccesstoken
+    - keyword: jira
+json_web_token:
+  id: JSON Web Token
+  lib: cribl
+  regex: /\b[A-Za-z0-9_]{20}[A-Za-z0-9_-]{0,180}\.[A-Za-z0-9_]{20}[A-Za-z0-9_-]{0,180}\.[A-Za-z0-9_]{20}[A-Za-z0-9_-]{0,180}\b/gm
+  rulesets:
+    - Credentials_Web
+    - Default
+  contextKeywords:
+    - keyword: jwt
+    - keyword: token
+    - keyword: decoded_token
+    - keyword: password
+    - keyword: secret
+langchain_api_key:
+  id: Langchain API Key
+  lib: cribl
+  regex: /ls(?:v2_sk_[a-f0-9]+_[a-f0-9]+|__[a-f0-9]+)/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: langchain
+    - keyword: lc
+    - keyword: langchain_api_key
+lightweight_directory_access_protocol:
+  id: Lightweight Directory Access Protocol
+  lib: cribl
+  regex: /(?:ldap_pwd|ldap_pass|pwd)\s*=\s*"([^"]+)"/gm
+  rulesets:
+    - Credentials_Web
+  contextKeywords:
+    - keyword: ldap_pass
+    - keyword: ldap_pwd
+    - keyword: pwd
+    - keyword: pass
+    - keyword: cred
+llama_cloud_api_key:
+  id: Llama Cloud API Key
+  lib: cribl
+  regex: /\b(?:llx-[A-Za-z0-9]{48}|[A-Za-z0-9]{48})\b/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: llama
+    - keyword: cloud
+    - keyword: api
+    - keyword: key
+    - keyword: llama_cloud_api_key
+maestro_card_(1x16_digits):
+  id: Maestro Card (1x16 digits)
+  lib: cribl
+  regex: /\b(5018|5020|5038|5893|6304|6759|6761|6762|6763)(?:\d{12}|\d{16})\b/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: maestro
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+maestro_card_(2x8_digits):
+  id: Maestro Card (2x8 digits)
+  lib: cribl
+  regex: /\b(5018|5020|5038|5893|6304|6759|6761|6762|6763)[0-9]{4}([-\. ]?)[0-9]{8}\b/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: maestro
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+maestro_card_(4x4_digits):
+  id: Maestro Card (4x4 digits)
+  lib: cribl
+  regex: /\b(5018|5020|5038|5893|6304|6759|6761|6762|6763)[-\.\s]?\d{4}[-\.\s]?\d{4}[-\.\s]?\d{4}\b/gm
+  rulesets:
+    - Financial_Global
+  contextKeywords:
+    - keyword: maestro
+    - keyword: cc
+    - keyword: ccn
+    - keyword: credit card
+    - keyword: card
+    - keyword: cardnumber
+mailchimp_api_key:
+  id: MailChimp API Key
+  lib: cribl
+  regex: /\b[a-z0-9]{32}-us\d{1,2}\b/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: mailchimp
+    - keyword: api key
+    - keyword: bearer
+mailgun_api_key:
+  id: MailGun API Key
+  lib: cribl
+  regex: /key-[a-zA-Z0-9]{32}/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: mailgun
+    - keyword: api key
+    - keyword: bearer
+medicare_beneficiary_identifier:
+  id: Medicare Beneficiary Identifier
+  lib: cribl
+  regex: /\b[1-9][A-HJ-NP-RT-Y][0-9A-HJ-NP-RT-Y][0-9]-?[A-HJ-NP-RT-Y][0-9A-HJ-NP-RT-Y][0-9]-?[A-HJ-NP-RT-Y]{2}[0-9]{2}\b/gmi
+  rulesets:
+    - Health_UnitedStates
+  contextKeywords:
+    - keyword: medicare
+    - keyword: mbi
+    - keyword: id
+    - keyword: beneficiary
+microsoft_office_365_oauth_context:
+  id: Microsoft Office 365 OAuth Context
+  lib: cribl
+  regex: /https:\/\/login\.microsoftonline\.com\/([a-fA-F0-9-]{36})\/oauth2\/v2\.0\/token/gm
+  rulesets:
+    - Credentials_Azure
+  contextKeywords:
+    - keyword: microsoft
+    - keyword: login
+    - keyword: oauth
+    - keyword: client_id
+    - keyword: client_secret
+mistral_api_key:
+  id: Mistral API Key
+  lib: cribl
+  regex: /[a-zA-Z0-9]{32}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: mistral
+    - keyword: api
+    - keyword: key
+    - keyword: sdlsk
+national_provider_identifier:
+  id: National Provider Identifier
+  lib: cribl
+  regex: /\b\d{10}\b/gm
+  rulesets:
+    - Health_UnitedStates
+    - Health_Global
+  contextKeywords:
+    - keyword: npi
+    - keyword: id
+    - keyword: provider id
+okta_api_token:
+  id: Okta API Token
+  lib: cribl
+  regex: /00[a-zA-Z0-9]{40}/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: okta
+    - keyword: token
+    - keyword: okta_token
+openai_api_key:
+  id: OpenAI API Key
+  lib: cribl
+  regex: /sk-[a-zA-Z0-9]{32,}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: token
+    - keyword: openai_api_key
+    - keyword: openai.api_key
+    - keyword: oai
+    - keyword: key
+pagerduty_api_token:
+  id: PagerDuty API Token
+  lib: cribl
+  regex: /\b[A-Za-z0-9_+-]{15,}\b/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: pagerduty
+    - keyword: token
+perplexity_api_key:
+  id: Perplexity API Key
+  lib: cribl
+  regex: /\bpplx-[A-Za-z0-9]{48}\b/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: perplexity
+    - keyword: pplx
+    - keyword: api
+    - keyword: key
+pgp_private_key:
+  id: PGP Private Key
+  lib: cribl
+  regex: /-----BEGIN PGP PRIVATE KEY BLOCK-----[A-Za-z0-9+/=:#()., \r\n]{300,5000}-----END PGP PRIVATE KEY BLOCK-----/gm
+  rulesets:
+    - Credentials_CryptographicKeys
+  contextKeywords:
+    - keyword: pgp
+    - keyword: private_key
+phone:
+  id: Phone
+  lib: cribl
+  regex: /\+?\d{1,3}[\s-]?\(?\d{1,4}\)?[\s-]?\d{3}[\s-]?\d{4}/gm
+  rulesets:
+    - PII_Global
+  contextKeywords:
+    - keyword: phone
+    - keyword: ph
+plaintext_private_key:
+  id: PlainText Private Key
+  lib: cribl
+  regex: /[a-zA-Z0-9_\/]{16,}/gm
+  rulesets:
+    - Credentials_CryptographicKeys
+    - Default
+  contextKeywords:
+    - keyword: apikey
+    - keyword: privatekey
+    - keyword: api_key
+    - keyword: private_key
+    - keyword: key
+postgresql_connection_information:
+  id: PostgreSQL Connection Information
+  lib: cribl
+  regex: /(PG_USERNAME|PG_PASSWORD|dbusername|dbpassword|spring\.datasource\.postgres\.hikari\.(username|password))\s*=\s*([A-Za-z0-9_.-]+)/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: postgre
+    - keyword: pgsql
+    - keyword: psql
+    - keyword: dbpassword
+    - keyword: db_password
+postman_api_key:
+  id: Postman API Key
+  lib: cribl
+  regex: /\bPMAK-[0-9a-f]{24}-[A-Za-z0-9]{32}\b/gm
+  rulesets:
+    - Credentials_SaaS
+  contextKeywords:
+    - keyword: postman
+    - keyword: pmak
+    - keyword: key
+putty_private_key:
+  id: PuTTY Private Key
+  lib: cribl
+  regex: /PuTTY-User-Key-File-[23]:[A-Za-z0-9\s\r\n:,-]{20,200}Private-Lines:\s*\d{1,3}\s*\r?\n[A-Za-z0-9+/=\r\n]{20,2000}\r?\nPrivate-MAC:\s*[0-9a-fA-F]{40,64}/gm
+  rulesets:
+    - Credentials_CryptographicKeys
+    - Default
+  contextKeywords:
+    - keyword: key
+    - keyword: private_key
+    - keyword: privatekey
+    - keyword: private-lines
+rsa_private_key_v1:
+  id: RSA Private Key v1
+  lib: cribl
+  regex: /-----BEGIN RSA PRIVATE KEY-----[A-Za-z0-9+/=\r\n\s]{100,5000}-----END RSA PRIVATE KEY-----/gm
+  rulesets:
+    - Credentials_CryptographicKeys
+  contextKeywords:
+    - keyword: key
+    - keyword: private_key
+    - keyword: beginrsaprivatekey
+    - keyword: endrsaprivatekey
+    - keyword: rsaprivatekey
+sendgrid_api_key:
+  id: SendGrid API Key
+  lib: cribl
+  regex: /\bSG\.[A-Za-z0-9_-]{22,23}\.[A-Za-z0-9_-]{42,43}\b/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: sendgrid
+    - keyword: sg
+    - keyword: server.password
+shopify_app_secret:
+  id: Shopify App Secret
+  lib: cribl
+  regex: /\b[a-f0-9]{32}\b/gmi
+  rulesets:
+    - Credentials_Financial
+  contextKeywords:
+    - keyword: shopify
+    - keyword: shopify_app_secret
+    - keyword: shp
+    - keyword: shpat
+    - keyword: shppa
+shopify_app_key:
+  id: Shopify App Key
+  lib: cribl
+  regex: /\b[A-Za-z0-9]{32}\b/gm
+  rulesets:
+    - Credentials_Financial
+  contextKeywords:
+    - keyword: shopify
+    - keyword: shopifyappkey
+    - keyword: shopifyappsecret
+    - keyword: api_key
+    - keyword: api_secret
+singapore_national_registration_identification_card:
+  id: Singapore National Registration Identification Card
+  lib: cribl
+  regex: /[FGMST][0-9]{7}[A-Z]/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: nric
+    - keyword: ic
+    - keyword: fin
+    - keyword: national registration identity card
+    - keyword: foreign identification card
+singapore_unique_entity_number:
+  id: Singapore Unique Entity Number
+  lib: cribl
+  regex: /\b([A-Z]?\d{2,4}[A-Z]{2}\d{4}[A-Z]|\d{8,9}[A-Z])\b/gm
+  rulesets:
+    - PII_AsiaPacific
+  contextKeywords:
+    - keyword: uen
+    - keyword: unique entity number
+    - keyword: business registration
+    - keyword: acra
+slack_app_token:
+  id: Slack App Token
+  lib: cribl
+  regex: /xapp-1-[A-Z0-9]+-[0-9]+-[a-f0-9]{64}/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: slack
+    - keyword: xapp
+    - keyword: my_slack_token
+    - keyword: bearer
+slack_configuration_token:
+  id: Slack Configuration Token
+  lib: cribl
+  regex: /xoxe\.xox[bp]-1-[A-Za-z0-9-]+/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: slack
+    - keyword: access_token
+    - keyword: xoxe
+slack_signing_secrets:
+  id: Slack Signing Secrets
+  lib: cribl
+  regex: /[a-f0-9]{32}/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: slack
+    - keyword: signing
+    - keyword: slack_signing_secret
+    - keyword: signing_secret
+slack_user_token:
+  id: Slack User Token
+  lib: cribl
+  regex: /xox[ps]-\d+-\d+-\d+-[a-zA-Z0-9]+/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: slack
+    - keyword: token
+    - keyword: slack_token
+    - keyword: xoxs
+    - keyword: xoxp
+slack_webhook_secret:
+  id: Slack Webhook Secret
+  lib: cribl
+  regex: /\bhttps?:\/\/hooks\.slack\.com\/services\/[A-Z0-9]{9,13}\/[A-Z0-9]{9,13}\/[A-Za-z0-9]{24,}/g
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: slack
+    - keyword: email_subscription_slack
+    - keyword: hooks.slack
+slack_bot_token:
+  id: Slack Bot Token
+  lib: cribl
+  regex: /\bxoxb-[0-9]{10,15}(?:-[0-9]{10,15})?-[A-Za-z0-9]{22,48}\b/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: slack
+    - keyword: slack_client
+    - keyword: slack_token
+    - keyword: xoxb
+spanish_foreigners_id_card:
+  id: Spanish Foreigners ID Card
+  lib: cribl
+  regex: /[XYZ]-?\d{7,8}-?[A-Z]/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: nie
+    - keyword: numero extranjero
+spanish_personal_tax_id:
+  id: Spanish Personal Tax ID
+  lib: cribl
+  regex: /\b(?:[KLMXYZ]\d{7}[A-Z]|[ABCDEFGHJNPQRSUVW]\d{7}[A-Z0-9])\b/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: nif
+    - keyword: documento
+    - keyword: nacional
+    - keyword: identidad
+spanish_national_id:
+  id: Spanish National ID
+  lib: cribl
+  regex: /\b\d{8}[- ]?[A-Z]\b/gm
+  rulesets:
+    - PII_EuropeanUnion
+  contextKeywords:
+    - keyword: dni
+    - keyword: documento nacional de identidad
+square_token:
+  id: Square Token
+  lib: cribl
+  regex: /sq0atp-[A-Za-z0-9_-]+/gm
+  rulesets:
+    - Credentials_Financial
+  contextKeywords:
+    - keyword: square
+    - keyword: sq0atp
+    - keyword: bearer
+square_token_v2:
+  id: Square Token v2
+  lib: cribl
+  regex: /\bEAAA[A-Za-z0-9_-]{40,80}\b/gm
+  rulesets:
+    - Credentials_Financial
+  contextKeywords:
+    - keyword: square
+    - keyword: api
+    - keyword: token
+    - keyword: sandbox_accesstoken
+    - keyword: api_token
+    - keyword: eaaae
+square_credentials:
+  id: Square Credentials
+  lib: cribl
+  regex: /sq0(?:idp|csp)-[A-Za-z0-9_]+/gm
+  rulesets:
+    - Credentials_Financial
+  contextKeywords:
+    - keyword: square
+    - keyword: squareup
+    - keyword: squareup_api_key
+    - keyword: squareup_api_secret
+    - keyword: sq0idp
+    - keyword: sq0csp
+ssh_dds_public:
+  id: SSH DDS Public
+  lib: cribl
+  regex: /[a-zA-Z0-9@\.]{8,}/gm
+  rulesets:
+    - Credentials_Web
+    - Default
+  contextKeywords:
+    - keyword: sshpass
+    - keyword: pass
+    - keyword: pwd
+    - keyword: passwd
+standard_mac_address:
+  id: Standard MAC Address
+  lib: cribl
+  regex: /([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}|[0-9A-Fa-f]{12}/gm
+  rulesets:
+    - Network_Global
+  contextKeywords:
+    - keyword: mac
+    - keyword: addr
+stripe_keys:
+  id: Stripe Keys
+  lib: cribl
+  regex: /sk_live_[a-zA-Z0-9]{24}/gm
+  rulesets:
+    - Credentials_Financial
+  contextKeywords:
+    - keyword: stripe
+    - keyword: stripe_secret_key
+    - keyword: stripe_api_key
+    - keyword: sk
+    - keyword: sk_live
+stripe_webhook_secret:
+  id: Stripe Webhook Secret
+  lib: cribl
+  regex: /\bwhsec_[a-zA-Z0-9]{32,80}\b/gm
+  rulesets:
+    - Credentials_Financial
+  contextKeywords:
+    - keyword: stripe
+    - keyword: stripe_wh_secret
+    - keyword: whsec
+twilio_api_key:
+  id: Twilio API Key
+  lib: cribl
+  regex: /\bSK[a-fA-F0-9]{32}\b(?:\s*[:=]\s*|\s+)[A-Za-z0-9]{32}\b/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: twilio
+    - keyword: sk
+twilio_master_credentials:
+  id: Twilio Master Credentials
+  lib: cribl
+  regex: /\bAC[a-fA-F0-9]{32}\b(?:\s*[:=]\s*|\s+)[a-fA-F0-9]{32}\b/gm
+  rulesets:
+    - Credentials_Communication
+  contextKeywords:
+    - keyword: twilio
+    - keyword: auth_token
+    - keyword: account_sid
+twitter_access_token:
+  id: Twitter Access Token
+  lib: cribl
+  regex: /\b[a-zA-Z0-9]{25,50}\b/gm
+  rulesets:
+    - Credentials_Social
+  contextKeywords:
+    - keyword: twitter
+    - keyword: consumer
+    - keyword: key
+    - keyword: consumer_key
+    - keyword: consumer_secret
+    - keyword: twitter_consumer
+    - keyword: social_auth
+uk_drivers_license_numbers_great_britain:
+  id: UK Drivers License Numbers Great Britain
+  lib: cribl
+  regex: /[A-Z]{5}[0-9]{6}[A-Z]{2}[0-9][A-Z0-9]{2}[0-9]{2}/gm
+  rulesets:
+    - PII_UnitedKingdom
+  contextKeywords:
+    - keyword: driver
+    - keyword: drivers
+    - keyword: license
+    - keyword: driverlicense
+    - keyword: driverslicense
+    - keyword: dl
+uk_drivers_license_numbers_northern_ireland:
+  id: UK Drivers License Numbers Northern Ireland
+  lib: cribl
+  regex: /\b\d{8}\b/gm
+  rulesets:
+    - PII_UnitedKingdom
+  contextKeywords:
+    - keyword: driver
+    - keyword: drivers
+    - keyword: license
+    - keyword: driverlicense
+    - keyword: driverslicense
+    - keyword: dl
+uk_national_health_service_number:
+  id: UK National Health Service Number
+  lib: cribl
+  regex: /\b\d{3}[ -]?\d{3}[ -]?\d{4}\b/gm
+  rulesets:
+    - PII_UnitedKingdom
+  contextKeywords:
+    - keyword: nhs
+    - keyword: national health service number
+    - keyword: patient
+    - keyword: id
+uk_national_insurance_number:
+  id: UK National Insurance Number
+  lib: cribl
+  regex: /\b([A-Z]{2}\d{6}[A-Z])\b/gm
+  rulesets:
+    - PII_UnitedKingdom
+  contextKeywords:
+    - keyword: ni
+    - keyword: nino
+    - keyword: national insurance number
+uk_passport_number:
+  id: UK Passport Number
+  lib: cribl
+  regex: /\b([A-Z]\d{8}|\d{9})\b/gm
+  rulesets:
+    - PII_UnitedKingdom
+  contextKeywords:
+    - keyword: uk
+    - keyword: passport
+http_url:
+  id: HTTPS/HTTP URL
+  lib: cribl
+  regex: /https?:\/\/[\w.-]+\.[a-zA-Z]{2,6}(?:\/[^\s"'<>]*)?/gm
+  rulesets:
+    - Network_Global
+  contextKeywords:
+    - keyword: url
+    - keyword: link
+www_url:
+  id: WWW URL
+  lib: cribl
+  regex: /www\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*(?:\/[^\s"'<>]*)?/gm
+  rulesets:
+    - Network_Global
+  contextKeywords:
+    - keyword: url
+    - keyword: link
+vercel_api_access_token:
+  id: Vercel API Access Token
+  lib: cribl
+  regex: /[A-Za-z0-9]{23,24}/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: vercel
+    - keyword: auth
+    - keyword: bearer
+    - keyword: token
+    - keyword: turbo
+x_ai_api_key:
+  id: X AI API Key
+  lib: cribl
+  regex: /\b(?:xai-[A-Za-z0-9_-]{80,120}|[A-Za-z0-9_-]{64,128})\b/gm
+  rulesets:
+    - Credentials_AI
+  contextKeywords:
+    - keyword: x
+    - keyword: xai
+    - keyword: api
+    - keyword: key
+algolia_application_id:
+  id: Algolia Application ID
+  lib: cribl
+  regex: /\b[A-Z0-9]{10}\b/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: algolia
+    - keyword: app_id
+    - keyword: client_id
+algolia_api_key:
+  id: Algolia API Key
+  lib: cribl
+  regex: /\b[a-f0-9]{32}\b/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: algolia
+    - keyword: api_key
+    - keyword: client_secret
+amqp_connection_uri:
+  id: AMQP Connection URI
+  lib: cribl
+  regex: /amqps?:\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+azure_cosmosdb_master_key:
+  id: Azure Cosmos DB Master Key
+  lib: cribl
+  regex: /[A-Za-z0-9+\/]{86,88}={0,2}/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: master_key
+    - keyword: account_key
+    - keyword: cosmosdb
+db2_connection_uri:
+  id: DB2 Connection URI
+  lib: cribl
+  regex: /(db2|ibm_db_sa):\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+elastic_cloud_credentials:
+  id: Elastic Cloud Credentials
+  lib: cribl
+  regex: /[A-Za-z0-9+\/]{20,80}={0,2}|[A-Za-z0-9]{3,20}:[A-Za-z0-9+\/]{20,80}={0,2}/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: elastic
+    - keyword: elasticsearch
+    - keyword: cloud
+forestadmin_api_key:
+  id: Forest Admin API Key
+  lib: cribl
+  regex: /\b[A-Za-z0-9]{20,128}\b/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: auth_secret
+    - keyword: forest
+ftp_connection_uri:
+  id: FTP Connection URI
+  lib: cribl
+  regex: /(s?ftp):\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+influxdb_token:
+  id: InfluxDB Token
+  lib: cribl
+  regex: /[A-Za-z0-9_-]{60,}/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: influxdb
+    - keyword: token
+    - keyword: influx
+ldap_connection_uri:
+  id: LDAP Connection URI
+  lib: cribl
+  regex: /ldaps?:\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+mongodb_connection_uri:
+  id: MongoDB Connection URI
+  lib: cribl
+  regex: /mongodb(\+srv)?:\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+mongodb_atlas_api_key:
+  id: MongoDB Atlas API Key
+  lib: cribl
+  regex: /\b[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\b/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: atlas
+    - keyword: mongodb
+    - keyword: api_key
+mongodb_atlas_connection_string:
+  id: MongoDB Atlas Connection String
+  lib: cribl
+  regex: /mongodb\+srv:\/\/[^:\/\s"']+:[^@\/\s"']+@[a-zA-Z0-9\-]+\.mongodb\.net/gm
+  rulesets:
+    - Credentials_Storage
+mssql_connection_uri:
+  id: MSSQL Connection URI
+  lib: cribl
+  regex: /mssql:\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+neo4j_connection_uri:
+  id: Neo4j Connection URI
+  lib: cribl
+  regex: /neo4j(\+s)?:\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+oracle_connection_uri:
+  id: Oracle Connection URI
+  lib: cribl
+  regex: /oracle:\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+planetscale_oauth_token:
+  id: PlanetScale OAuth Token
+  lib: cribl
+  regex: /ps_[a-z0-9]{32}/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: planetscale
+    - keyword: oauth
+    - keyword: token
+planetscale_service_token:
+  id: PlanetScale Service Token
+  lib: cribl
+  regex: /pscale_tkn_[a-zA-Z0-9_-]{32,64}/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: planetscale
+    - keyword: service
+    - keyword: token
+postgresql_connection_uri:
+  id: PostgreSQL Connection URI
+  lib: cribl
+  regex: /postgres(ql)?:\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+redis_connection_uri:
+  id: Redis Connection URI
+  lib: cribl
+  regex: /rediss?:\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?::\d+)?(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+smb_connection_uri:
+  id: SMB Connection URI
+  lib: cribl
+  regex: /(smb|cifs):\/\/[^:\/\s"']+:[^@\/\s"']+@[^\/\s"']+(?:\/[^\s"']*)?/gm
+  rulesets:
+    - Credentials_Storage
+supabase_jwt_secret:
+  id: Supabase JWT Secret
+  lib: cribl
+  regex: /eyJ[A-Za-z0-9_.-]{100,}/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: supabase
+    - keyword: jwt
+    - keyword: anon
+supabase_service_role_jwt:
+  id: Supabase Service Role JWT
+  lib: cribl
+  regex: /eyJ[A-Za-z0-9_.-]{100,}/gm
+  rulesets:
+    - Credentials_Storage
+  contextKeywords:
+    - keyword: service_role
+    - keyword: supabase
+    - keyword: jwt
+anypoint_client_id:
+  id: Anypoint Client ID
+  lib: cribl
+  regex: /[0-9A-Fa-f]{32}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: anypoint
+    - keyword: client
+    - keyword: id
+anypoint_client_secret:
+  id: Anypoint Client Secret
+  lib: cribl
+  regex: /[0-9A-Fa-f]{32}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: anypoint
+    - keyword: client
+    - keyword: secret
+auth0_client_id:
+  id: Auth0 Client ID
+  lib: cribl
+  regex: /[A-Za-z0-9]{32}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: auth0
+    - keyword: client
+    - keyword: id
+auth0_client_secret:
+  id: Auth0 Client Secret
+  lib: cribl
+  regex: /[A-Za-z0-9_-]{64}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: auth0
+    - keyword: client
+    - keyword: secret
+azure_ad_client_secret:
+  id: Azure Active Directory Client Secret
+  lib: cribl
+  regex: /[A-Za-z0-9~]{40}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: azure
+    - keyword: tenant
+    - keyword: client
+duo_integration_key:
+  id: Duo Integration Key
+  lib: cribl
+  regex: /[A-Z0-9]{20}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: duosecurity
+    - keyword: ikey
+    - keyword: integration
+duo_secret_key:
+  id: Duo Secret Key
+  lib: cribl
+  regex: /[A-Za-z0-9]{40}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: duosecurity
+    - keyword: skey
+    - keyword: secret
+keycloak_client_id:
+  id: Keycloak Client ID
+  lib: cribl
+  regex: /\b(?:[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\b/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: keycloak
+    - keyword: client
+    - keyword: id
+keycloak_client_secret:
+  id: Keycloak Client Secret
+  lib: cribl
+  regex: /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: keycloak
+    - keyword: client
+    - keyword: secret
+okta_client_id:
+  id: Okta Client ID
+  lib: cribl
+  regex: /0oa[A-Za-z0-9_-]{10,20}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: okta
+    - keyword: client
+    - keyword: id
+okta_client_secret:
+  id: Okta Client Secret
+  lib: cribl
+  regex: /[A-Za-z0-9_-]{40}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: okta
+    - keyword: client
+    - keyword: secret
+pingidentity_client_id:
+  id: PingIdentity Client ID
+  lib: cribl
+  regex: /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: pingidentity
+    - keyword: pingone
+    - keyword: client
+pingidentity_client_secret:
+  id: PingIdentity Client Secret
+  lib: cribl
+  regex: /[A-Za-z0-9._~\-]{64}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: pingidentity
+    - keyword: pingone
+    - keyword: secret
+sslmate_api_key:
+  id: SSLMate API Key
+  lib: cribl
+  regex: /\d{5}_[A-Za-z0-9]{20}/gm
+  rulesets:
+    - Credentials_Identity
+  contextKeywords:
+    - keyword: sslmate
+    - keyword: api
+    - keyword: key
+akamai_api_credentials:
+  id: Akamai API Credentials
+  lib: cribl
+  regex: /(?:akab-[A-Za-z0-9]{16}-[A-Za-z0-9]{16}|[0-9A-Za-z+\/\-]{30})/gm
+  rulesets:
+    - Credentials_CDN
+  contextKeywords:
+    - keyword: akab
+    - keyword: akamaiapis
+    - keyword: akamai
+bunny_net_api_key:
+  id: Bunny.net API Key
+  lib: cribl
+  regex: /\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}(?:[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})?\b/gm
+  rulesets:
+    - Credentials_CDN
+  contextKeywords:
+    - keyword: bunny
+    - keyword: bunny
+cloudflare_api_credentials:
+  id: Cloudflare API Token
+  lib: cribl
+  regex: /[A-Za-z0-9_-]{40}/gm
+  rulesets:
+    - Credentials_CDN
+  contextKeywords:
+    - keyword: cloudflare
+    - keyword: token
+cloudflare_ca_key:
+  id: Cloudflare Certificate Authority Key
+  lib: cribl
+  regex: /v1\.0-[0-9A-Fa-f]{16,}(?:-[0-9A-Fa-f]{16,})+/gm
+  rulesets:
+    - Credentials_CDN
+  contextKeywords:
+    - keyword: cloudflare
+    - keyword: user-service
+cloudflare_auth_credentials:
+  id: Cloudflare Authentication Credentials
+  lib: cribl
+  regex: /\b[A-Fa-f0-9]{37}\b/gm
+  rulesets:
+    - Credentials_CDN
+  contextKeywords:
+    - keyword: cloudflare
+    - keyword: apikey
+cloudflare_tunnel:
+  id: Cloudflare Tunnel Credentials
+  lib: cribl
+  regex: /[A-Za-z0-9+/]{42}(?:[A-Za-z0-9+/]{2}|[A-Za-z0-9+/]=|==)/gm
+  rulesets:
+    - Credentials_CDN
+  contextKeywords:
+    - keyword: cloudflare
+    - keyword: accounttag
+    - keyword: tunnelid
+cloudinary_api_secret:
+  id: Cloudinary API Secret
+  lib: cribl
+  regex: /[A-Za-z0-9_]{27}/gm
+  rulesets:
+    - Credentials_CDN
+  contextKeywords:
+    - keyword: cloudinary
+    - keyword: api_secret
+    - keyword: cloudinary_url
+fastly_personal_token:
+  id: Fastly Personal Token
+  lib: cribl
+  regex: /[0-9A-Za-z\-]{32}/gm
+  rulesets:
+    - Credentials_CDN
+  contextKeywords:
+    - keyword: fastly
+    - keyword: apikey
+dea_registration_number:
+  id: DEA Registration Number
+  lib: cribl
+  regex: /[A-Za-z]{2}\d{7}/gm
+  rulesets:
+    - Health_Global
+  contextKeywords:
+    - keyword: dea number
+    - keyword: dea registration
+national_drug_code:
+  id: National Drug Code (NDC)
+  lib: cribl
+  regex: /\b\d{4}-\d{4}-\d{2}\b|\b\d{5}-\d{3}-\d{2}\b|\b\d{5}-\d{4}-\d\b|\b\d{10}\b/gm
+  rulesets:
+    - Health_Global
+  contextKeywords:
+    - keyword: national drug code
+    - keyword: ndc
+unique_device_identifier:
+  id: Unique Device Identifier (UDI)
+  lib: cribl
+  regex: /(?:\(01\)\d{14}(?:\([0-9]{2}\)[0-9A-Z]{1,20})*|\+[0-9A-Z]{6,25}(?:\/[0-9A-Z]{1,25})?|=\/[0-9A-Z]{6,})/gm
+  rulesets:
+    - Health_Global
+  contextKeywords:
+    - keyword: udi
+    - keyword: device identifier
+    - keyword: unique device
+datadog_api_key:
+  id: Datadog API Key
+  lib: cribl
+  regex: /[A-Fa-f0-9]{32}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: datadog
+    - keyword: dd_api
+dynatrace_token_v2:
+  id: Dynatrace Token v2
+  lib: cribl
+  regex: /dt0[A-Za-z]\d{2}\.[A-Z0-9]{24}\.[A-Z0-9]{64}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: dynatrace
+    - keyword: dt0
+grafana_cloud_api_key:
+  id: Grafana Cloud API Key
+  lib: cribl
+  regex: /glc_[A-Za-z0-9+/=]{40,}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: grafana
+    - keyword: glc
+grafana_service_account_token:
+  id: Grafana Service Account Token
+  lib: cribl
+  regex: /glsa_[A-Za-z0-9_-]{40,50}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: grafana
+    - keyword: glsa
+grafana_personal_token:
+  id: Grafana Personal Token
+  lib: cribl
+  regex: /eyJ[0-9A-Za-z+/=]{30,}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: grafana
+lacework_api_key:
+  id: Lacework API Key
+  lib: cribl
+  regex: /\b[A-Z0-9]+_[A-F0-9]{48}\b/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: lacework
+lacework_api_secret:
+  id: Lacework API Secret
+  lib: cribl
+  regex: /_[0-9A-Fa-f]{32}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: lacework
+nessus_agent_key:
+  id: Nessus Agent Key
+  lib: cribl
+  regex: /[0-9A-Fa-f]{64}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: nessus
+newrelic_api_key:
+  id: New Relic API Key
+  lib: cribl
+  regex: /[0-9A-Fa-f]{40,50}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: newrelic
+pingdom_token:
+  id: Pingdom Token
+  lib: cribl
+  regex: /[A-Za-z0-9]{16,24}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: pingdom
+rollbar_api_access_token:
+  id: Rollbar API Access Token
+  lib: cribl
+  regex: /[0-9A-Fa-f]{32}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: rollbar
+sentry_org_auth_token:
+  id: Sentry Org Auth Token
+  lib: cribl
+  regex: /sntrys_[A-Za-z0-9+/=_-]{80,}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: sentry
+    - keyword: sntrys
+splunk_authentication_token:
+  id: Splunk Authentication Token
+  lib: cribl
+  regex: /\b(?:[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12})\b/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: splunk
+sumologic_access_id:
+  id: Sumo Logic Access ID
+  lib: cribl
+  regex: /su[A-Za-z0-9]{12}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: sumo
+    - keyword: sumologic
+sumologic_access_key:
+  id: Sumo Logic Access Key
+  lib: cribl
+  regex: /[A-Za-z0-9]{64}/gm
+  rulesets:
+    - Credentials_Monitoring
+  contextKeywords:
+    - keyword: sumo
+    - keyword: sumologic
+codacy_api_token:
+  id: Codacy API Token
+  lib: cribl
+  regex: /[0-9A-Za-z]{20}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: codacy
+    - keyword: api
+    - keyword: token
+codacy_project_token:
+  id: Codacy Project Token
+  lib: cribl
+  regex: /[0-9a-f]{32}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: codacy
+    - keyword: project
+    - keyword: token
+codeclimate_key:
+  id: Codeclimate Key
+  lib: cribl
+  regex: /[0-9A-Fa-f]{64}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: codeclimate
+    - keyword: reporter
+    - keyword: token
+codecov_api_key:
+  id: Codecov API Key
+  lib: cribl
+  regex: /\b(?:[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[0-9A-Fa-f]{32})\b/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: codecov
+    - keyword: token
+coveralls_personal_token:
+  id: Coveralls Personal Token
+  lib: cribl
+  regex: /[A-Za-z0-9]{36,37}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: coveralls
+    - keyword: token
+coveralls_repository_token:
+  id: Coveralls Repository Token
+  lib: cribl
+  regex: /[A-Za-z0-9]{32,33}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: coveralls
+    - keyword: repo
+    - keyword: token
+snyk_key:
+  id: Snyk Key
+  lib: cribl
+  regex: /\b(?:[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}|[0-9A-Fa-f]{32})\b/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: snyk
+    - keyword: api
+    - keyword: token
+sonarqube_token:
+  id: SonarQube Token
+  lib: cribl
+  regex: /[0-9A-Fa-f]{40}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: sonar
+    - keyword: token
+    - keyword: login
+sonarqube_token_with_host:
+  id: SonarQube Token (With Host)
+  lib: cribl
+  regex: /sq[aup]_[0-9A-Fa-f]{40}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: sonar
+    - keyword: login
+    - keyword: host
+sourcegraph_token:
+  id: Sourcegraph Access Token
+  lib: cribl
+  regex: /(?:sgp_[0-9A-Fa-f]{40}|sgp_[0-9A-Fa-f]{16}_[0-9A-Fa-f]{40})/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: sourcegraph
+    - keyword: sgp
+    - keyword: token
+sourcegraph_license_key_token:
+  id: Sourcegraph License Key Token
+  lib: cribl
+  regex: /slk_[0-9A-Fa-f]{64}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: sourcegraph
+    - keyword: license
+    - keyword: key
+sourcegraph_user_gateway_access_token:
+  id: Sourcegraph User Gateway Access Token
+  lib: cribl
+  regex: /sgd_[0-9A-Fa-f]{64}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: sourcegraph
+    - keyword: gateway
+    - keyword: token
+sqreen_token:
+  id: Sqreen Token
+  lib: cribl
+  regex: /org_[0-9A-Fa-f]{60}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: sqreen
+    - keyword: token
+wakatime_apikey:
+  id: WakaTime API Key
+  lib: cribl
+  regex: /waka_[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/gm
+  rulesets:
+    - Credentials_CodeAnalysis
+  contextKeywords:
+    - keyword: wakatime
+    - keyword: api
+    - keyword: key
+generic_private_key:
+  id: Generic Private Key
+  lib: cribl
+  regex: /-----BEGIN (?:(?:DSA|EC|ENCRYPTED|RSA) )?PRIVATE KEY-----[A-Za-z0-9+/=\r\n\s]{100,5000}-----END (?:(?:DSA|EC|ENCRYPTED|RSA) )?PRIVATE KEY-----/gm
+  rulesets:
+    - Default

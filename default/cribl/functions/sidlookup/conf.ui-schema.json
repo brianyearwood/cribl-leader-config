@@ -1,0 +1,25 @@
+{
+  "fields": {
+    "ui:field": "Table",
+    "items": {
+      "name": {
+        "ui:options": {
+          "columnWidth": "20%"
+        }
+      },
+      "expr": {
+        "ui:widget": "JsInput",
+        "ui:options": {
+          "columnWidth": "70%"
+        }
+      },
+      "disabled": {
+        "ui:title": "Enabled",
+        "ui:options": {
+          "columnWidth": "90px",
+          "inverted": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+samples:
+  maxSize: 256KB
+minFreeSpace: 5 GB
+metricsGCPeriod: 60s
+maxMetrics: 1000000
+# Ceiling on pipelines in one Pack. Large Packs can exhaust a
+# group's config helper heap at load time, which does not recover until the Pack is removed.
+maxPipelinesPerPack: 222
+workerMaxMetrics: 1000000
+metricsMaxCardinality: 1000
+metricsMaxDiskSpace: 64GB
+metricsWorkerIdBlacklist:
+  - host.*
+  - source.*
+  - sourcetype.*
+  - index.*
+  - total.in_large_events_bucket
+  - total.in_large_events_sum
+  - total.in_large_events_count
+metricsNeverDropList:
+  - total.*
+  - system.*
+  # Protect Local Search ingest buffer gauges (emitted only by LocalSearchStorageOut on
+  # search workers) so they are never dropped under load. The prefix is unique to these gauges, so this
+  # global default is effectively scoped to the search worker group in practice.
+  - local_search.nd.*
+  # Protect destination rejected-events metric so it reaches the leader for Grafana alerting.
+  - iometrics.events_out_rejected
+  # Protect Kafka-family source consumer-lag gauge so it reaches the leader for Grafana.
+  - iometrics.consumer_lag
+  # Protect the FDR fan-out SQS gauges (queue depth, not-visible, lag) so they reach the leader for Grafana.
+  - iometrics.sqs_queue_depth
+  - iometrics.sqs_not_visible
+  - iometrics.sqs_lag_millis
+  # Protect field-truncation counters so they reach the leader and SaaS monitoring.
+  - breaker.truncated_field_events
+  - breaker.truncated_field_bytes
+metricsFieldsBlacklist:
+  - host
+  - source
+  - sourcetype
+  - index
+  - project
+eventsMetadataSources: []
+enableMetricsPersistence: true
+defaultHeartbeatSeconds: 10
+maxPQSize: 1TB
+edgeNodesCount: 0
+enableWorkerInMemory: false
+kvStoreEnableWAL: false
+kvStoreWALMaxBytes: 5242880
+bundleDownloadTimeoutSeconds: 600
+minReconnectInterval: '2s'
+maxReconnectInterval: '1m'
+randomReconnectInterval: '0s'
+enableProcessInfoUsingWindowsTools: false
+lookupMaxSize: 500MB
+lookupMaxTotalSize: 2GB
+largeEventsThreshold: 1MB
+maxEPs: 0

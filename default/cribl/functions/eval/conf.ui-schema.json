@@ -1,0 +1,40 @@
+{
+  "add": {
+    "ui:field": "Table",
+    "items": {
+      "name": {
+        "ui:options": {
+          "columnWidth": "20%"
+        }
+      },
+      "value": {
+        "ui:widget": "JsInput",
+        "ui:options": {
+          "columnWidth": "70%"
+        }
+      },
+      "disabled": {
+        "ui:title": "Enabled",
+        "ui:options": {
+          "columnWidth": "90px",
+          "inverted": true
+        }
+      }
+    }
+  },
+  "keep": {
+    "ui:field": "Tags"
+  },
+  "remove":{
+    "ui:field": "Tags"
+  },
+  "ui:options": {
+    "groups": {
+      "advanced": {
+        "title": "Advanced Settings",
+        "collapsed": true,
+        "properties": ["printUndefineds"]
+      }
+    }
+  }
+}

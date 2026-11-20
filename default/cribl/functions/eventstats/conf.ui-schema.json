@@ -1,0 +1,10 @@
+{
+  "aggregations": {
+    "items": {
+      "ui:widget": "AggInput"
+    }
+  },
+  "groupBys": {
+    "ui:field": "Tags"
+  }
+}

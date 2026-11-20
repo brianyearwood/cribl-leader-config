@@ -1,0 +1,61 @@
+{
+  "type": "object",
+  "title": "Detection Rules",
+  "flag": { "name": "function-detection-rules" },
+  "required": [],
+  "$comment": "No user-serviceable parts. Rule sources are not configurable: the worker loads the corpus from the `detection-rules` config entity in the ambient config context (see DetectionRulesFactory in CriblExports.ts). additionalProperties is deliberately NOT false, so a saved conf carrying keys this schema does not declare keeps validating; the engine ignores them.",
+  "properties": {
+    "localOverrides": {
+      "title": "Local Overrides",
+      "description": "Instance-level tuning applied after the rule set is merged. Managed by Cribl Security; not intended for direct editing.",
+      "type": "object",
+      "properties": {
+        "disabled": {
+          "title": "Disabled Rules",
+          "description": "Rule IDs to silence entirely.",
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "fieldOverrides": {
+          "title": "Field Overrides",
+          "description": "Patch scalar fields of a rule without copying its full definition.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id":           { "title": "Rule ID", "description": "Unique identifier for the Detection Rule to override.", "type": "string" },
+              "severityId":   { "title": "Severity", "description": "Severity level to assign to the Detection Rule.", "type": "integer", "enum": [1,2,3,4,5] },
+              "confidenceId": { "title": "Confidence", "description": "Confidence level to assign to the Detection Rule.", "type": "integer", "enum": [1,2,3] },
+              "impactId":     { "title": "Impact", "description": "Impact level to assign to the Detection Rule.", "type": "integer", "enum": [1,2,3,4] },
+              "isAlert":      { "title": "Is Alert", "description": "If <code>true</code>, the Detection Rule creates an alert. Otherwise, <code>false</code>.", "type": "boolean" },
+              "message":      { "title": "Message Override", "description": "Replacement alert message for the Detection Rule.", "type": "string" }
+            }
+          },
+          "default": []
+        },
+        "inlineRules": {
+          "title": "Inline Rules",
+          "description": "Full rule definitions authored here rather than delivered with the corpus.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "condition"],
+            "properties": {
+              "id":           { "type": "string", "title": "Rule ID", "description": "Unique identifier for the Detection Rule." },
+              "name":         { "type": "string", "title": "Rule Name", "description": "Display name for the Detection Rule." },
+              "condition":    { "type": "string", "title": "Condition Expression", "description": "Expression that determines whether the Detection Rule matches an event." },
+              "severityId":   { "type": "integer", "title": "Severity", "description": "Severity level for the Detection Rule.", "default": 3 },
+              "confidenceId": { "type": "integer", "title": "Confidence", "description": "Confidence level for the Detection Rule.", "default": 2 },
+              "isAlert":      { "type": "boolean", "title": "Is Alert", "description": "If <code>true</code>, the Detection Rule creates an alert. Otherwise, <code>false</code>.", "default": true },
+              "message":      { "type": "string",  "title": "Message", "description": "Alert message emitted when the Detection Rule matches." },
+              "tags":         { "type": "array", "title": "Tags", "description": "Tags for filtering and grouping detection rules.", "items": { "type": "string" }, "default": [] }
+            }
+          },
+          "default": []
+        }
+      }
+    }
+  }
+}
