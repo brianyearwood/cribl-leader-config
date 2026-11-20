@@ -1,0 +1,302 @@
+backpressure-dest:
+  subject: "[${status}] Backpressure notification for ${output} Destination"
+  body:
+    "This is an automated notification that backpressure status changed ('${status}') for the ${output} Destination ${__worker_group ? 'in the ' + __worker_group + ' Group' : ''} for ${timewindow}."
+  variables:
+    - name: output
+      description: Destination id.
+      example: splunk:my-splunk
+    - name: status
+      description: Backpressure engagement status (DISENGAGED, BLOCKING or DROPPING).
+      example: BLOCKING
+    - name: timewindow
+      description: Metric evaluation period used for notification.
+      example: 60s
+    - name: __worker_group
+      description: Worker group name.
+      example: default
+high-volume:
+  subject: '[${status}] High volume notification for ${input} Source'
+  body: |
+    This is an automated notification that the ${input} Source ${__worker_group ? 'in the ' + __worker_group + ' Group' : ''} experienced a data volume ${status === 'ALARM' ? 'greater than' : 'within'} ${dataVolume} threshold in ${timewindow}.
+  variables:
+    - name: input
+      description: Source id.
+      example: syslog:in_syslog
+    - name: timewindow
+      description: Metric evaluation period used for notification.
+      example: 60s
+    - name: bytes
+      description: Number of bytes received.
+      example: 100
+    - name: dataVolume
+      description: Data volume threshold above which a notification is triggered. Accepts numerals with units like KB, MB, etc.
+      example: 1G
+    - name: __worker_group
+      description: Worker group name.
+      example: default
+    - name: status
+      description: Status of this notification. (OK or ALARM)
+      example: OK
+license-expiration:
+  subject: License expiration notification
+  body: |
+    ${_raw}.
+  variables:
+    - name: _raw
+      description: System generated message.
+      example: Your Cribl license expires in 3 days on 2019-08-04 18:22:24 UTC. Please update your license to continue processing data after 2019-08-04 18:22:24 UTC.
+low-volume:
+  subject: '[${status}] Low volume notification for ${input} Source'
+  body: |
+    This is an automated notification that the ${input} Source ${__worker_group ? 'in the ' + __worker_group + ' Group' : ''} experienced a data volume ${status === 'OK' ? 'within' : 'lower than'} ${dataVolume} threshold in ${timewindow}.
+  variables:
+    - name: input
+      description: source id.
+      example: syslog:in_syslog
+    - name: timewindow
+      description: Metric evaluation period used for notification.
+      example: 60s
+    - name: bytes
+      description: Number of bytes received.
+      example: 100
+    - name: dataVolume
+      description: Volume of data that triggered this notification.
+      example: 1G
+    - name: __worker_group
+      description: Worker group name.
+      example: default
+    - name: status
+      description: Status of this notification. (OK or ALARM)
+      example: OK
+no-data:
+  subject: '[${status}] No data received for ${input} Source'
+  body: |
+    This is an automated notification that the ${input} Source${__worker_group ? ' in the ' + __worker_group + ' Group' : ''} ${bytes > 0 ? 'received ' + bytes + ' bytes' : events > 0 ? 'received ' + events + ' events' : 'had no traffic'} between ${new Date(starttime * 1000).toLocaleString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })} and ${new Date(endtime * 1000).toLocaleString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}.
+  variables:
+    - name: input
+      description: source id.
+      example: syslog:in_syslog
+    - name: timewindow
+      description: Metric evaluation period used for notification.
+      example: 60s
+    - name: bytes
+      description: Number of bytes received.
+      example: 100
+    - name: events
+      description: Number of events received.
+      example: 10
+    - name: __worker_group
+      description: Worker group name.
+      example: default
+    - name: status
+      description: Status of this notification. (OK or ALARM)
+      example: OK
+    - name: generated_at
+      description: Notification generation time in epoch seconds.
+      example: 1792065901
+    - name: starttime
+      description: Evaluated window start time in epoch seconds.
+      example: 1792065600
+    - name: endtime
+      description: Evaluated window end time in epoch seconds.
+      example: 1792065900
+    - name: _raw
+      description: Generated no-data notification message, including the evaluated time window.
+      example: No data received from source syslog:in_syslog between Oct 14, 2026, 12:00 PM UTC and Oct 14, 2026, 12:05 PM UTC
+persistent-queue-usage:
+  subject: '[${status}] Persistent queue usage notification for ${output} Destination'
+  body: |
+    This is an automated notification that the ${output} Destination ${__worker_group ? 'in the ' + __worker_group + ' Group' : ''} has a usage threshold ${status === 'ALARM' ? 'greater than' : 'within'} ${usageThreshold}% in ${timewindow}.
+  variables:
+    - name: output
+      description: Destination id.
+      example: splunk:splunk
+    - name: timewindow
+      description: Metric evaluation period used for notification.
+      example: 60s
+    - name: usageThreshold
+      description: The % usage threshold.
+      example: 50
+    - name: usage
+      description: The % usage.
+      example: 50
+    - name: __worker_group
+      description: Worker group name.
+      example: default
+    - name: status
+      description: Status of this notification. (OK or ALARM)
+      example: OK
+persistent-queue-usage-source:
+  subject: '[${status}] Persistent queue usage notification for ${input} Source'
+  body: |
+    This is an automated notification that the ${input} Source ${__worker_group ? 'in the ' + __worker_group + ' Group' : ''} has a usage threshold ${status === 'ALARM' ? 'greater than' : 'within'} ${usageThreshold}% in ${timewindow}.
+  variables:
+    - name: input
+      description: Source id.
+      example: syslog:syslog
+    - name: timewindow
+      description: Metric evaluation period used for notification.
+      example: 60s
+    - name: usageThreshold
+      description: The % usage threshold.
+      example: 50
+    - name: usage
+      description: The % usage.
+      example: 50
+    - name: __worker_group
+      description: Worker group name.
+      example: default
+    - name: status
+      description: Status of this notification. (OK or ALARM)
+      example: OK
+unhealthy-dest:
+  subject: '[${status}] Health notification for ${output} Destination'
+  body: |
+    This is an automated notification that the ${output} Destination ${__worker_group ? 'in the ' + __worker_group + ' Group' : ''} is ${status === 'ALARM' ? 'unhealthy' : 'healthy'} in ${timewindow}.
+  variables:
+    - name: output
+      description: Destination id.
+      example: splunk:splunk
+    - name: timewindow
+      description: Metric evaluation period used for notification.
+      example: 60s
+    - name: health
+      description: Health on a 0-2 scale. (0 = Green, 1 = Yellow, 2 = Red)
+      example: 2
+    - name: __worker_group
+      description: Worker group name.
+      example: default
+    - name: status
+      description: Status of this notification. (OK or ALARM)
+      example: OK
+search:
+  subject: Search notification for ${savedQueryId}
+  body: |
+    ${_raw}
+
+    Search results: ${searchResultsUrl}
+  variables:
+    - name: savedQueryId
+    - name: message
+    - name: searchId
+    - name: searchResultsUrl
+    - name: resultSet
+    - name: _raw
+test:
+  subject: ${_raw}
+  body: |
+    ${_raw}
+  variables:
+    - name: _raw
+
+# Handlebars Templates (used with engine=handlebars query param)
+default-email:
+  engine: handlebars
+  type: smtp
+  content: |
+    {
+      "to": "{{metadata.to}}",
+      "cc": "{{metadata.cc}}",
+      "bcc": "{{metadata.bcc}}",
+      "subject": "[{{status}}] {{monitor_name}}",
+      "body": "Severity: {{labels.severity}}{{#if lifecycle_label}}\n\nState: {{lifecycle_label}}{{/if}}\n\nMonitor: {{monitor_name}}\n\nDescription: {{#if description}}{{description}}{{else}}No description{{/if}}\n\nValue: {{value}}\n\nLabels:\n{{#each labels}}  • {{@key}}={{this}}\n{{/each}}{{#if __policyId}}\n\nNotification Policy: {{__policyId}}{{/if}}"
+    }
+  description: Standard email template for monitor alerts (JSON format)
+  createdBy: system
+  lastUpdated: 0
+default-sns:
+  engine: handlebars
+  type: sns
+  content: |
+    [{{status}}] {{monitor_name}}
+    Severity: {{labels.severity}}
+    {{#if lifecycle_label}}State: {{lifecycle_label}}{{/if}}
+    Value: {{value}}
+    Workspace: {{#if workspace_name}}{{workspace_name}}{{else}}default{{/if}}
+    {{#if description}}Description: {{description}}{{/if}}
+    Labels: {{#each labels}}{{@key}}={{this}} {{/each}}
+    {{#if __policyId}}Routed via: {{__policyId}}{{/if}}
+  description: Standard SNS template for monitor alerts (plain text)
+  createdBy: system
+  lastUpdated: 0
+default-slack:
+  engine: handlebars
+  type: slack
+  content: |
+    {
+      "attachments": [
+        {
+          "color": "{{#if (eq status 'ok')}}#35A64F{{else if (eq status 'critical')}}#FF4D4F{{else if (eq status 'warning')}}#ECB22E{{else if (eq status 'info')}}#2F80ED{{else if (eq status 'no_data')}}#888888{{else}}#FF4D4F{{/if}}",
+          "blocks": [
+            {
+              "type": "section",
+              "text": {
+                "type": "mrkdwn",
+                "text": "<{{alertUrl}}|{{monitor_name}}> {{#if (eq status 'ok')}}:white_check_mark: Ok{{else if (eq status 'critical')}}:octagonal_sign: Critical{{else if (eq status 'warning')}}:warning: Warning{{else if (eq status 'info')}}:information_source: Info{{else if (eq status 'no_data')}}:grey_question: No Data{{else}}{{status}}{{/if}}{{#if lifecycle_label}} · {{lifecycle_label}}{{/if}}\n{{#if description}}{{description}}{{else}}[Description]{{/if}}"
+              }
+            },
+            {
+              "type": "section",
+              "fields": [
+                {
+                  "type": "mrkdwn",
+                  "text": "*Workspace name*\n{{#if workspace_name}}{{workspace_name}}{{else}}default{{/if}}"
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "text": {
+                "type": "mrkdwn",
+                "text": "*Labels*\n{{#if __groupedAlerts}}{{#each __groupedAlerts}}{{#each labels}}`{{@key}}={{this}}`{{#unless @last}}, {{/unless}}{{/each}}\n{{/each}}{{else}}{{#each labels}}`{{@key}}={{this}}`{{#unless @last}}, {{/unless}}{{/each}}{{/if}}"
+              }
+            },
+            {
+              "type": "actions",
+              "elements": [
+                {
+                  "type": "button",
+                  "text": {
+                    "type": "plain_text",
+                    "text": "View Alert Details",
+                    "emoji": true
+                  },
+                  "url": "{{alertUrl}}"
+                }
+              ]
+            }{{#if __policyId}},
+            {
+              "type": "context",
+              "elements": [
+                {"type": "mrkdwn", "text": "Sent via notification policy *{{__policyId}}*"}
+              ]
+            }{{/if}}
+          ]
+        }
+      ]
+    }
+  description: Standard Slack template with blocks
+  createdBy: system
+  lastUpdated: 0
+default-pagerduty:
+  engine: handlebars
+  type: pager_duty
+  content: |
+    {
+      "summary": "{{monitor_name}}",
+      "severity": "{{#if labels.severity}}{{labels.severity}}{{else}}info{{/if}}",
+      "custom_details": {
+        "monitor_id": "{{monitor_id}}",
+        "monitor_name": "{{monitor_name}}",
+        "status": "{{status}}",
+        "description": "{{#if description}}{{description}}{{else}}No description provided{{/if}}",
+        "workspace": "{{#if workspace_name}}{{workspace_name}}{{else}}default{{/if}}",
+        "value": "{{value}}",
+        {{#if lifecycle_label}}"state": "{{lifecycle_label}}",
+        {{/if}}"labels": "{{#each labels}}{{@key}}={{this}}{{#unless @last}}, {{/unless}}{{/each}}"
+      }
+    }
+  description: Standard PagerDuty template for monitor alerts
+  createdBy: system
+  lastUpdated: 0

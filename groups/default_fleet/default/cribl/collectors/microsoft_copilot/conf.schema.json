@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "title": "",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["microsoft_copilot"]
+    },
+    "authentication": {
+      "type": "string",
+      "enum": ["oauthSecret", "oauthCert"]
+    },
+    "textSecret": {
+      "type": "string",
+      "secret": { "type": "text", "target": "clientSecretParamValue" },
+      "secretRef": true
+    },
+    "clientSecretParamName": {
+      "type": "string"
+    },
+    "clientSecretParamValue": {
+      "type": "string"
+    }
+  }
+}

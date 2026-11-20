@@ -1,0 +1,8 @@
+{
+  "unroll": {
+    "ui:widget": "RegexInput"
+  },
+  "inherit": {
+    "ui:widget": "RegexInput"
+  }
+}

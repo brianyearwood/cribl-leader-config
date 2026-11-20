@@ -1,0 +1,5 @@
+{
+  "localOverrides": {
+    "ui:widget": "hidden"
+  }
+}

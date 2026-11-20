@@ -1,0 +1,23 @@
+{
+  "inField": {
+    "ui:options": { "inline": true, "width": "50%" }
+  },
+  "outField": {
+    "ui:options": { "inline": true, "width": "50%" }
+  },
+  "file": {
+    "ui:widget": "ApiLookup",
+    "ui:options": {
+      "url": "/system/lookups?ext=%5C.mmdb",
+      "valueProp": "id",
+      "labelProp": "id",
+      "editable": true
+    }
+  },
+  "additionalFields": {
+    "ui:field": "Table"
+  },
+  "outFieldMappings": {
+    "ui:widget": "hidden"
+  }
+}

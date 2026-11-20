@@ -1,0 +1,102 @@
+{
+  "type": "object",
+  "title": "Metrics export Configuration",
+  "additionalProperties": true,
+  "required": ["dataset", "searchJobId"],
+  "properties": {
+    "searchJobId": {
+      "title": "Search Job Id",
+      "description": "Unique identifier for the Search Job that runs this Function.",
+      "type": "string"
+    },
+    "dataset": {
+      "title": "Dataset Id",
+      "description": "Unique identifier for the metrics Dataset.",
+      "type": "string"
+    },
+    "nameField": {
+      "$ref": "#/definitions/fieldRef",
+      "description": "Field that contains metric names."
+    },
+    "timeField": {
+      "$ref": "#/definitions/fieldRef",
+      "description": "Field that contains metric timestamps."
+    },
+    "valueField": {
+      "$ref": "#/definitions/fieldRef",
+      "description": "Field that contains metric values."
+    },
+    "typeField": {
+      "$ref": "#/definitions/fieldRef",
+      "description": "Field that contains metric types."
+    },
+    "labelFields": {
+      "description": "Field references to attach as labels to each exported metric. Specify one field or a list of fields.",
+      "oneOf": [
+        { "$ref": "#/definitions/objectLabelFields" },
+        { "$ref": "#/definitions/listLabelFields" }
+      ]
+    },
+    "tee": {
+      "title": "Tee",
+      "description": "If <code>true</code>, pass processed events to downstream Functions. If <code>false</code>, emit export statistics.",
+      "type": "boolean",
+      "default": false
+    },
+    "flushMs": {
+      "title": "Flush period",
+      "description": "Interval, in milliseconds, between export statistics updates.",
+      "type": "number",
+      "default": 10000
+    },
+    "suppressPreviews": {
+      "type": "boolean",
+      "title": "Suppress periodic stats",
+      "description": "If <code>true</code>, emit export statistics only when processing completes. If <code>false</code>, emit periodic statistics.",
+      "default": false
+    }
+  },
+  "definitions": {
+    "fieldRef": {
+      "type": "object",
+      "description": "Reference to a field by its original text and parsed path segments.",
+      "required": ["raw", "path"],
+      "properties": {
+        "raw": { "type": "string", "description": "Field name or expression before parsing." },
+        "path": {
+          "type": "array",
+          "description": "Path segments for the field name. For example, <code>[\"level1\", \"level2\"]</code> represents <code>level1.level2</code>.",
+          "items": {
+            "oneOf": [{ "type": "string" }, { "type": "number" }]
+          }
+        },
+        "literal": {
+          "type": "boolean",
+          "description": "If <code>true</code>, <code>raw</code> is a constant value rather than a field to read from the event."
+        }
+      }
+    },
+    "objectLabelFields": {
+      "type": "object",
+      "description": "Label configuration that reads key-value pairs from one object field.",
+      "required": ["mode", "field"],
+      "properties": {
+        "mode": { "enum": ["object"], "description": "Type of label configuration. Always <code>object</code>." },
+        "field": { "$ref": "#/definitions/fieldRef", "description": "Field that contains label names and values." }
+      }
+    },
+    "listLabelFields": {
+      "type": "object",
+      "description": "Label configuration that reads values from a list of fields.",
+      "required": ["mode", "fields"],
+      "properties": {
+        "mode": { "enum": ["list"], "description": "Type of label configuration. Always <code>list</code>." },
+        "fields": {
+          "type": "array",
+          "description": "Field references to attach as labels to each exported metric.",
+          "items": { "$ref": "#/definitions/fieldRef" }
+        }
+      }
+    }
+  }
+}

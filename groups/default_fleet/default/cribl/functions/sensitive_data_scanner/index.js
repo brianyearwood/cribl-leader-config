@@ -1,0 +1,1 @@
+exports.name="Cribl Guard";exports.version="1.0";exports.group="Standard";exports.sync=true;let scanner;exports.init=n=>{const e={...n.conf,pipelineId:n.pid};scanner=C.internal.SensitiveDataScannerFactory.getInstance(e);return scanner.init()};exports.process=n=>scanner.scan(n);exports.unload=()=>{scanner.close()};

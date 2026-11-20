@@ -1,0 +1,92 @@
+{
+  "rules": {
+    "ui:field": "Table",
+    "ui:options": {
+      "showActionsHeader": true,
+      "editLink": {
+        "path": "/knowledge/guard-rules",
+        "queryParam": "ruleset",
+        "valueField": "rulesetId",
+        "tooltip": "Edit ruleset"
+      }
+    },
+    "items": {
+      "rulesetId": {
+        "ui:widget": "ApiLookup",
+        "ui:options": {
+          "lookupProvider": "Rulesets",
+          "columnWidth": "42%"
+        }
+          
+      },
+      "replaceExpr": {
+        "ui:widget": "AutoComplete",
+        "ui:default": "'REDACTED'",
+        "ui:options": {
+          "columnWidth": "42%",
+          "descriptionInline": true,
+          "uiEnumOptions": [
+            {
+              "value": "g0",
+              "label": "Highlight Only",
+              "description": "<g0>"
+            },
+            {
+              "value": "C.Mask.REDACTED",
+              "label": "Mask",
+              "description": "<C.Mask.REDACTED>"
+            },
+            {
+              "value": "'REDACTED'",
+              "label": "Redact",
+              "description": "<'REDACTED'>"
+            },
+            {
+              "value": "g1",
+              "label": "Drop",
+              "description": "<g1>"
+            }
+          ]
+        }
+      },
+      "disabled": {
+        "ui:title": "Enabled",
+        "ui:options": {
+          "columnWidth": "16%",
+          "inverted": true
+        }
+      }
+    }
+  },
+  "fields": {
+    "ui:field": "Tags"
+  },
+  "excludeFields": {
+    "ui:field": "Tags"
+  },
+  "flags": {
+    "ui:field": "Table",
+    "items": {
+      "value": {
+        "ui:widget": "JsInputWithoutPopup"
+      }
+    }
+  },
+  "includeDetectedRules": {
+    "ui:title": "Add matched rulesets",
+    "ui:default": false
+  },
+  "backgroundDetection": {
+    "ui:widget": "BackgroundDetectionToggle",
+    "ui:title": false
+  },
+  "ui:options": {
+      "groups": {
+        "advanced": {
+            "title": "Advanced Settings",
+            "collapsed": true,
+            "properties": ["flags", "includeDetectedRules"]
+        }
+      }
+    }
+}

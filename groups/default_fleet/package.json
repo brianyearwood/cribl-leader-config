@@ -1,0 +1,1 @@
+{"name":"LogStream","version":"4.21.0-5bbb9984","dependencies":{"cribl":"file:$CRIBL_HOME/default/cribl","edge":"file:$CRIBL_HOME/default/edge"}}

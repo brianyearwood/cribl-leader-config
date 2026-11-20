@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "title": "",
+  "additionalProperties": false,
+  "required": ["id", "field", "deduplicate"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "title": "ID",
+      "description": "Notification ID"
+    },
+    "field": {
+      "type": "string",
+      "title": "Field",
+      "description": "Notification event state field name"
+    },
+    "deduplicate": {
+      "type": "boolean",
+      "title": "Deduplicate",
+      "description": "Toggle deduplication."
+    },
+    "mode": {
+      "type": ["string", "null"],
+      "enum": ["windowed", null],
+      "default": null,
+      "title": "Internal processing mode",
+      "description": "Internal no-data window processing"
+    },
+    "lagToleranceSec": {
+      "type": "number",
+      "minimum": 0,
+      "default": 300,
+      "title": "Lag tolerance in seconds",
+      "description": "Minimum no-data window age"
+    },
+    "maxAgeSec": {
+      "type": "number",
+      "minimum": 0,
+      "default": 340,
+      "title": "Maximum window age in seconds",
+      "description": "Maximum no-data window age"
+    },
+    "retroMonitor": {
+      "type": "boolean",
+      "default": false,
+      "title": "Internal retro monitor",
+      "description": "Internal no-data retro-monitor processing"
+    }
+  },
+  "dependencies": {
+    "mode": { "required": ["lagToleranceSec", "maxAgeSec"] },
+    "lagToleranceSec": { "required": ["mode"] },
+    "maxAgeSec": { "required": ["mode"] }
+  }
+}

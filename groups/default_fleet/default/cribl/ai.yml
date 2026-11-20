@@ -1,0 +1,5 @@
+features:
+  schematizer: true
+  background_detection: false
+  agentic_search: false
+  web_search: false

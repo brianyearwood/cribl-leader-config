@@ -1,0 +1,1498 @@
+# System Insights Alert Rules Configuration
+
+# Threshold condition example - alerts when search errors exceed threshold
+search_errors:
+  id: search_errors
+  isDefault: true
+  name: Search Errors
+  description: Alerts on an abnormal number of search errors in the last hour.
+  query: 'sum(search_searches_errored{__search="global"}[1h])'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: none
+  product: "search"
+  rules:
+    - name: "Search Errors Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 5
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 10
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 20
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# Range condition example - alerts when CPU is outside acceptable range
+search_service_cpu_usage:
+  id: search_service_cpu_usage
+  isDefault: true
+  name: Search Service CPU Usage
+  description: Alerts when search service CPU usage exceeds set percentage.
+  query: 'avg(search_service_cpu[15m])'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60  
+  params:
+    unit: percent
+  product: "search"
+  rules:
+    - name: "CPU Usage Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 70
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 80
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 90
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+search_service_memory_usage:
+  id: search_service_memory_usage
+  isDefault: true
+  name: Search Service Memory Usage
+  description: Alerts when search service memory usage exceeds set number of bytes.
+  query: 'avg(search_service_memory_heapUsed[15m])'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: bytes
+  product: "search"
+  rules:
+    - name: "Memory Usage Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 400000000
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 500000000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 750000000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Event Volume In
+# =============================================================================
+
+event_volume_in_rate:
+  id: event_volume_in_rate
+  isDefault: true
+  name: Event Volume In Rate
+  description: Alerts on events/sec ingestion rate spike or drop.
+  product: "stream"
+  query: 'rate(total_in_events{namespace=""}[5m])'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: events
+  rules:
+    - name: "Event Volume In Rate Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 10000
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 50000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 100000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Source GB / Data In
+# =============================================================================
+
+source_data_in_rate:
+  id: source_data_in_rate
+  isDefault: true
+  name: Source Data In Rate
+  description: Alerts on data ingestion rate (bytes/sec) threshold.
+  product: "stream"
+  query: 'rate(total_in_bytes{namespace=""}[5m])'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: bytes
+  rules:
+    - name: "Source Data In Rate Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 1000000000
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 5000000000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 10000000000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Destination GB / Data Out
+# =============================================================================
+
+destination_data_out_rate:
+  id: destination_data_out_rate
+  isDefault: true
+  name: Destination Data Out Rate
+  description: Alerts on data output rate (bytes/sec) threshold.
+  product: "stream"
+  query: 'rate(total_out_bytes{namespace=""}[5m])'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: bytes
+  rules:
+    - name: "Destination Data Out Rate Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 1000000000
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 5000000000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 10000000000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+backpressure_outputs:
+  id: backpressure_outputs
+  isDefault: true
+  name: Backpressure Outputs
+  description: Alerts when outputs are experiencing sustained backpressure.
+  product: "stream"
+  query: 'backpressure_outputs{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "Backpressure Outputs Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 5
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+blocked_outputs:
+  id: blocked_outputs
+  isDefault: true
+  name: Blocked Outputs
+  description: Alerts when outputs are blocked.
+  product: "stream"
+  query: 'blocked_outputs{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "Blocked Outputs Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 5
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Event Volume Out
+# =============================================================================
+
+event_volume_out_rate:
+  id: event_volume_out_rate
+  isDefault: true
+  name: Event Volume Out Rate
+  description: Alerts on event output rate spike or drop.
+  product: "stream"
+  query: 'rate(total_out_events{namespace=""}[5m])'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: events
+  rules:
+    - name: "Event Volume Out Rate Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 10000
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 50000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 100000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Queue Depth & Queuing Activity
+# =============================================================================
+
+pq_queue_active:
+  id: pq_queue_active
+  isDefault: true
+  name: PQ Queue Active
+  description: Alerts when persistent queue has buffered events (queue is active).
+  product: "stream"
+  query: 'pq_buffered_events{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: events
+  rules:
+    - name: "PQ Queue Active Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 1000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 10000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+pq_queue_depth:
+  id: pq_queue_depth
+  isDefault: true
+  name: PQ Queue Depth
+  description: Alerts when persistent queue size exceeds threshold.
+  product: "stream"
+  query: 'pq_queue_size{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "PQ Queue Depth Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 1000000000
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 5000000000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 10000000000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+pq_health:
+  id: pq_health
+  isDefault: true
+  name: PQ Health
+  description: Alerts when persistent queue health status is unhealthy.
+  product: "stream"
+  query: 'pq_health{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "PQ Health Status Check"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: equal
+            value: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: equal
+            value: 0
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: equal
+            value: 0
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Dropped Events
+# =============================================================================
+
+dropped_events:
+  id: dropped_events
+  isDefault: true
+  name: Dropped Events
+  description: Alerts when events are being dropped by destination.
+  product: "stream"
+  query: 'sum by (output, output_type, __worker_group) (total_dropped_events{namespace=""})'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: events
+  rules:
+    - name: "Dropped Events Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 100
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 1000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+pipe_dropped_events:
+  id: pipe_dropped_events
+  isDefault: true
+  name: Pipeline Dropped Events
+  description: Alerts when events are being dropped by pipeline.
+  product: "stream"
+  query: 'pipe_dropped_events{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: events
+  rules:
+    - name: "Pipeline Dropped Events Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 100
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 1000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+route_dropped_events:
+  id: route_dropped_events
+  isDefault: true
+  name: Route Dropped Events
+  description: Alerts when events are being dropped by route.
+  product: "stream"
+  query: 'route_dropped_events{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: events
+  rules:
+    - name: "Route Dropped Events Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 100
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 1000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Processing Errors
+# =============================================================================
+
+processing_errors:
+  id: processing_errors
+  isDefault: true
+  name: Processing Errors
+  description: Alerts when processing errors exceed threshold.
+  product: "stream"
+  query: 'logged_errors{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: none
+  rules:
+    - name: "Processing Errors Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 10
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 100
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+search_errors_by_type:
+  id: search_errors_by_type
+  isDefault: true
+  name: Search Errors by Type
+  description: Alerts on search errors categorized by type (kusto, limits, queue).
+  product: "search"
+  query: 'sum by (type) (search_error{namespace=""})'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: none
+  rules:
+    - name: "Search Errors by Type Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 5
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 20
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Retry Count / Failed Requests
+# =============================================================================
+
+failed_requests:
+  id: failed_requests
+  isDefault: true
+  name: Failed Requests
+  description: Alerts when failed requests exceed threshold.
+  product: "stream"
+  query: 'sum by (status_code, input, __worker_group) (iometrics_failed_requests{namespace=""})'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: none
+  rules:
+    - name: "Failed Requests Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 10
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 100
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Edge Node Status
+# =============================================================================
+
+edge_workers_total:
+  id: edge_workers_total
+  isDefault: true
+  name: Edge Nodes Total
+  description: Monitors total Edge Node count.
+  product: "edge"
+  query: 'edge_workers_total{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "Edge Nodes Total Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+edge_workers_disconnected_total:
+  id: edge_workers_disconnected_total
+  isDefault: true
+  name: Edge Nodes Disconnected Total
+  description: Alerts when Edge Nodes are disconnected (global count).
+  product: "edge"
+  query: 'edge_workers_disconnected_total{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "Edge Nodes Disconnected Total Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 5
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+edge_workers_disconnected:
+  id: edge_workers_disconnected
+  isDefault: true
+  name: Edge Nodes Disconnected
+  description: Alerts when Edge Nodes are disconnected, per Fleet.
+  product: "edge"
+  query: 'sum by (worker_group, hostname) (stream_worker_disconnected{namespace=""})'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "Edge Nodes Disconnected Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 5
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Edge Host Telemetry
+# =============================================================================
+
+edge_disk_utilization:
+  id: edge_disk_utilization
+  isDefault: true
+  name: Edge Disk Utilization
+  description: Alerts when Edge Node disk utilization exceeds threshold.
+  product: "edge"
+  query: 'stream_worker_disk_utilization_percent{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: percent
+  rules:
+    - name: "Edge Disk Utilization Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 70
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 80
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 90
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+edge_memory_saturation:
+  id: edge_memory_saturation
+  isDefault: true
+  name: Edge Memory Saturation
+  description: Alerts when Edge Node memory usage is high.
+  product: "edge"
+  query: 'stream_worker_memory_gib{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: gibibytes
+  rules:
+    - name: "Edge Memory Saturation Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 4
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 8
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 16
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Worker Health – Hybrid/On-Prem
+# =============================================================================
+
+worker_cpu_high:
+  id: worker_cpu_high
+  isDefault: true
+  name: Worker CPU High
+  description: Alerts when a Worker Node's 1-minute load average, as a percentage of its host CPU cores, is high.
+  product: "stream"
+  query: 'system_load_avg_pct{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: percent
+  rules:
+    - name: "Worker CPU High Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 70
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 85
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 95
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+worker_memory_rss:
+  id: worker_memory_rss
+  isDefault: true
+  name: Worker Memory RSS
+  description: Alerts when worker RSS memory usage is high.
+  product: "stream"
+  query: 'system_mem_rss{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: bytes
+  rules:
+    - name: "Worker Memory RSS Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 1000000000
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 2000000000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 4000000000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+worker_memory_heap_used:
+  id: worker_memory_heap_used
+  isDefault: true
+  name: Worker Memory Heap Used
+  description: Alerts when worker heap memory usage is high.
+  product: "stream"
+  query: 'system_mem_heap_used{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: bytes
+  rules:
+    - name: "Worker Memory Heap Used Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 500000000
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 1000000000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 2000000000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+worker_disk_used:
+  id: worker_disk_used
+  isDefault: true
+  name: Worker Disk Capacity Used
+  description: Alerts when worker disk space consumption is high.
+  product: "stream"
+  query: 'system_disk_used{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: gigabytes
+  rules:
+    - name: "Worker Disk Space Consumption Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 700000000000
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 800000000000
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 900000000000
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+worker_disk_utilization:
+  id: worker_disk_utilization
+  isDefault: true
+  name: Worker Disk Utilization
+  description: Alerts when worker disk utilization exceeds threshold.
+  product: "stream"
+  query: 'stream_worker_disk_utilization_percent{namespace=""}'
+  # query: 'avg by (worker_id) (stream_worker_disk_utilization_percent[5m])'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: percent
+  rules:
+    - name: "Worker Disk Utilization Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 70
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 80
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 90
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+worker_pq_disk_usage:
+  id: worker_pq_disk_usage
+  isDefault: true
+  name: Worker PQ Disk Usage
+  description: Alerts when worker PQ/Tempfs disk usage is nearing capacity.
+  product: "stream"
+  query: 'system_pq_used{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: none
+  rules:
+    - name: "Worker PQ Disk Usage Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 70
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 80
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 90
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+worker_crashes:
+  id: worker_crashes
+  isDefault: true
+  name: Worker Crashes
+  description: Alerts when worker crashes are detected.
+  product: "stream"
+  query: 'system_worker_crashes{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: none
+  rules:
+    - name: "Worker Crashes Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 5
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Jobs Framework & Collector Health
+# =============================================================================
+
+jobs_done:
+  id: jobs_done
+  isDefault: true
+  name: Jobs Done
+  description: Monitors job completion count.
+  product: "stream"
+  query: 'jobs_job_done{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "Jobs Done Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+jobs_init:
+  id: jobs_init
+  isDefault: true
+  name: Jobs Init
+  description: Monitors job initialization count.
+  product: "stream"
+  query: 'jobs_job_init{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "Jobs Init Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+jobs_by_collector_type:
+  id: jobs_by_collector_type
+  isDefault: true
+  name: Jobs by Collector Type
+  description: Monitors jobs by collector type (rest, script, system).
+  product: "stream"
+  query: 'sum by (collector_type, __worker_group) (jobs_job_done{namespace=""})'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  rules:
+    - name: "Jobs by Collector Type Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: less_than
+            threshold: 1
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+job_task_errors:
+  id: job_task_errors
+  isDefault: true
+  name: Job Task Errors
+  description: Alerts when collector task errors spike.
+  product: "stream"
+  query: 'jobs_task_errors{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 60
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "Job Task Errors Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 0
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 5
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 20
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+jobs_inflight:
+  id: jobs_inflight
+  isDefault: true
+  name: Jobs Inflight
+  description: Alerts when sustained high inflight job count (possible stalled jobs).
+  product: "stream"
+  query: 'jobs_inflight_jobs{namespace=""}'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: count
+  rules:
+    - name: "Jobs Inflight Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 10
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 50
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 100
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+# =============================================================================
+# Worker Health – SaaS Workers (existing)
+# =============================================================================
+
+worker_process_pegged:
+  id: worker_process_pegged
+  isDefault: true
+  name: Worker Process Pegged
+  description: Alerts when a Worker Node's 1-minute load average, as a percentage of its host CPU cores, exceeds threshold (95%) for sustained period.
+  product: "stream"
+  query: 'max by (__worker_group, __worker_node_hostname) (system_load_avg_pct{namespace=""})'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: percent
+  rules:
+    - name: "Worker Process Pegged Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 80
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 90
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 95
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+uneven_processing:
+  id: uneven_processing
+  isDefault: true
+  name: Uneven Processing
+  description: Alerts when there is a significant imbalance (>3x) in CPU load between Worker Processes in the same Group.
+  product: "stream"
+  query: 'max by (__worker_group) (system_load_avg{namespace=""}) / min by (__worker_group) (system_load_avg{namespace=""})'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: ratio
+  rules:
+    - name: "Uneven Processing Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 2
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 2.5
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 3
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}
+
+disk_impacting_queuing:
+  id: disk_impacting_queuing
+  isDefault: true
+  name: Disk Impacting Queuing
+  description: Alerts when persistent queue (PQ) disk usage is high enough to impact queueing behavior.
+  product: "stream"
+  query: 'max by (__worker_group, __worker_node_hostname) (system_pq_used{namespace=""})'
+  enabled: false
+  schedule_interval_seconds: 60
+  firing_after: 300
+  ok_after: 60
+  params:
+    unit: none
+  rules:
+    - name: "Disk Impacting Queuing Threshold"
+      showOnChart: true
+      conditions:
+        - condition:
+            type: greater_than
+            threshold: 70
+          enabled: false
+          labels:
+            severity: "info"
+        - condition:
+            type: greater_than
+            threshold: 80
+          enabled: false
+          labels:
+            severity: "warning"
+        - condition:
+            type: greater_than
+            threshold: 90
+          enabled: false
+          labels:
+            severity: "critical"
+      includedTags: {}
+      excludedTags: {}

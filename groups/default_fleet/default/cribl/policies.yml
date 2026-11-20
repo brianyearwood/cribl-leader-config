@@ -1,0 +1,1387 @@
+LeaderMcpAccess:
+  template:
+    # Only POST is functional; GET and DELETE return 405 (Allow: POST) per McpEndpoint.
+    - POST /mcp
+  description: Can access the embedded Leader MCP endpoint. Tool calls remain subject to endpoint-level RBAC.
+  title: Leader MCP Access
+GroupFull:
+  args:
+    - groupName
+  template:
+    - GroupEdit ${groupName}
+    - GET /master/groups/${groupName}/system/keys/download
+    - '* /master/workers'
+    - '* /products/edge/workers'
+    - '* /products/outpost/workers'
+    - '* /products/stream/workers'
+    - DELETE /products/edge/workers/*
+    - DELETE /products/outpost/workers/*
+    - DELETE /products/stream/workers/*
+    - PATCH /master/workers/restart
+    - PATCH /products/edge/workers/restart
+    - PATCH /products/outpost/workers/restart
+    - PATCH /products/stream/workers/restart
+    # v1 callers use PATCH and v2 callers use POST for node restart; grant both verbs.
+    - POST /products/edge/workers/restart
+    - POST /products/outpost/workers/restart
+    - POST /products/stream/workers/restart
+    - PATCH /master/groups/${groupName}
+    - PATCH /master/groups/${groupName}/*
+    - PATCH /products/*/groups/${groupName}
+    - PATCH /products/*/groups/${groupName}/*
+    - POST /products/*/groups/${groupName}/deploy
+    - GroupSecretsPromote ${groupName}
+    - GroupSecretsMaintain ${groupName}
+  description: Can modify resources within this @{group} and deploy the @{group}
+  title: Admin
+GroupEdit:
+  args:
+    - groupName
+  template:
+    - '* /m/${groupName}'
+    - '* /m/${groupName}/*'
+    - GroupRead ${groupName}
+    - POST /system/capture
+    - '* /w/*'
+    - LakeDatasetAccess default *
+    - PQStorageMaintainer ${groupName}
+  description: Can modify resources within this @{group}
+  title: Editor
+GroupCollect:
+  args:
+    - groupName
+  template:
+    - POST /m/${groupName}/lib/jobs
+    - PATCH /m/${groupName}/lib/jobs/*
+    - POST /m/${groupName}/jobs
+    - PATCH /m/${groupName}/jobs/*
+    - POST /m/${groupName}/jobs/*/cancel
+    - POST /m/${groupName}/jobs/*/keep
+    - POST /m/${groupName}/jobs/*/pause
+    - POST /m/${groupName}/jobs/*/resume
+    - GroupRead ${groupName}
+    - LakeDatasetAccess default *
+  description: Can run Collection jobs on this @{group}
+  title: Collect
+GroupRead:
+  args:
+    - groupName
+  template:
+    - LeaderMcpAccess
+    - GroupUser ${groupName}
+    - GET /m/${groupName}/*
+    - POST /m/${groupName}/lib/expression
+    - POST /m/${groupName}/system/metrics/query
+    - POST /m/${groupName}/edge/metrics/query
+    - GET /master/summary/workers
+    - GET /products/edge/summary/workers
+    - GET /products/outpost/summary/workers
+    - GET /products/stream/summary/workers
+    - GET /master/workers/*
+    - GET /products/edge/workers/*
+    - GET /products/outpost/workers/*
+    - GET /products/stream/workers/*
+    - GET /w/*
+    - POST /w/*/edge/metrics/query
+    - POST /w/*/system/metrics/query
+    - POST /w/*/lib/expression
+    - GET /system/info
+    - GET /system/logs
+    - GET /system/logs/search
+    - GET /system/logs/notifications.log
+    - GET /system/limits
+    - GET /system/job-limits
+    - GET /system/api-limits
+    - GET /system/redis-cache-limits
+    - GET /system/search-limits
+    - POST /system/metrics/query
+    - POST /products/edge/map/query
+    - GET /notifications
+    - GET /conditions
+    - GET /conditions/*
+    - GET /notification-targets
+    - GET /notification-targets/*
+    - Monitor
+    - GET /m/${groupName}/system/certificates
+  description: Can access resources within this @{group}
+  title: Read Only
+GroupUser:
+  args:
+    - groupName
+  template:
+    - GET /m/${groupName}
+    - GET /m/${groupName}/settings/features
+    - GET /m/${groupName}/system/info
+    - GET /m/${groupName}/system/pq/storage
+    - GET /m/${groupName}/system/pq/orphan-management
+    - GET /master/groups
+    - GET /master/groups/${groupName}
+    - GET /products/*/groups
+    - GET /products/*/groups/${groupName}
+    - GET /system/logs/group/${groupName}/*
+    - GET /master/summary
+    - GET /products/edge/summary
+    - GET /products/stream/summary
+    # Make this more strict by only allowing access to the specific product
+    - GET /products/edge/groups/${groupName}/summary
+    - GET /products/outpost/groups/${groupName}/summary
+    - GET /products/stream/groups/${groupName}/summary
+    - GET /master/workers
+    - GET /products/edge/workers
+    - GET /products/outpost/workers
+    - GET /products/stream/workers
+    - GET /system/messages
+    - GET /ui/*
+    - GET /clui
+  description: Can receive access to resources within this @{group}
+  title: User
+ProjectMaintain:
+  args:
+    - groupName
+    - projectName
+  template:
+    - ProjectEdit ${groupName} ${projectName}
+    - '* /m/${groupName}/system/projects/${projectName}'
+    - '* /m/${groupName}/system/projects/${projectName}/*'
+    - MaintainBase stream
+  description: Can edit and delete the Project; must have higher-level Admin or Editor Permissions (automatically assigned via inheritance)
+  title: Maintainer
+ProjectRead:
+  args:
+    - groupName
+    - projectName
+  template:
+    - GET /m/${groupName}/lib/breakers
+    - GET /m/${groupName}/lib/breakers/*
+    - GET /m/${groupName}/lib/grok/*
+    - GET /m/${groupName}/lib/parquet-schemas/*
+    - GET /m/${groupName}/lib/protobuf-libraries/*
+    - GET /m/${groupName}/lib/parsers
+    - GET /m/${groupName}/lib/parsers/*
+    - GET /m/${groupName}/lib/regex/*
+    - GET /m/${groupName}/lib/schemas/*
+    - GET /m/${groupName}/lib/vars
+    - GET /m/${groupName}/lib/vars/*
+    - GET /m/${groupName}/lookups/*
+    - GET /m/${groupName}/packs/*
+    - GET /m/${groupName}/packs
+    - GET /m/${groupName}/pipelines/*
+    - GET /m/${groupName}/pipelines
+    - GET /m/${groupName}/routes
+    - GET /m/${groupName}/routes/*
+    - GET /m/${groupName}/system/inputs
+    - GET /m/${groupName}/system/projects
+    - GET /m/${groupName}/system/projects/${projectName}
+    - GET /m/${groupName}/system/projects/${projectName}/*
+    - GET /master/groups
+    - GET /master/groups/${groupName}
+    - GET /products/*/groups
+    - GET /products/*/groups/${groupName}
+    - GET /m/${groupName}/functions
+    - GET /m/${groupName}/functions/*
+    - POST /system/metrics/query
+    - POST /m/${groupName}/system/projects/${projectName}/preview
+    - GET /m/${groupName}/system/projects/${projectName}/destinations
+    - GET /m/${groupName}/system/projects/${projectName}/pipelines
+    - GET /m/${groupName}/system/projects/${projectName}/pipelines/*
+    - GET /m/${groupName}/system/projects/${projectName}/samples
+    - GET /m/${groupName}/system/projects/${projectName}/samples/*
+  description: Can view the Project and its Subscriptions
+  title: Read Only
+ProjectEdit:
+  args:
+    - groupName
+    - projectName
+  template:
+    - ProjectRead ${groupName} ${projectName}
+    - PATCH /m/${groupName}/system/projects/${projectName}/subscriptions/*/connections
+    - POST /m/${groupName}/system/projects/${projectName}/pipelines
+    - PATCH|DELETE /m/${groupName}/system/projects/${projectName}/pipelines/*
+    - POST /m/${groupName}/system/projects/${projectName}/subscriptions/*/capture
+    - POST /m/${groupName}/system/projects/${projectName}/capture
+    - POST /m/${groupName}/system/projects/${projectName}/version/commit
+    - GET /m/${groupName}/system/projects/${projectName}/version/diff
+    - GET /m/${groupName}/system/projects/${projectName}/version/files
+    - GET /m/${groupName}/system/projects/${projectName}/version/count
+    - POST /m/${groupName}/system/projects/${projectName}/version/commit
+    - POST /m/${groupName}/system/projects/${projectName}/samples
+    - DELETE /m/${groupName}/system/projects/${projectName}/samples/*
+    - PATCH /m/${groupName}/system/projects/${projectName}/samples/*
+  description: Can edit the Project and its Subscriptions
+  title: Editor
+Monitor:
+  template:
+    - GET /system/monitoring/health
+CustomerMetricsRead:
+  template:
+    - GET /apps/__cribl_metrics
+    - GET /products/lakehouse_engine_metrics
+    - GET /products/lakehouse_engine_metrics/*
+    - POST /products/lakehouse_engine_metrics/engines/*/datasets/*/prom/api/v1/labels
+    - POST /products/lakehouse_engine_metrics/monitors/preview
+  description: Can view Customer Metrics monitors and alert activity
+  title: Customer Metrics Read
+CriblSecurityRead:
+  template:
+    - GET /apps/__cribl_security
+  description: Can open the Cribl Detect app
+  title: Cribl Detect Read
+MigrationConnectionUse:
+  template:
+    - POST /products/lakehouse_engine_metrics/migration/connections/*/test
+    - POST /products/lakehouse_engine_metrics/migration/runs/*/discover
+  description: Can use saved migration source connections (test them and run discovery) without direct access to the source credential
+  title: Migration Connection Use
+MigrationConnectionManage:
+  template:
+    - MigrationConnectionUse
+    - POST /products/lakehouse_engine_metrics/migration/connections
+    - PATCH /products/lakehouse_engine_metrics/migration/connections/*
+    - DELETE /products/lakehouse_engine_metrics/migration/connections/*
+  description: Can create, edit, re-credential, repoint, and delete migration source connections (includes use)
+  title: Migration Connection Manage
+MigrationSnapshotRead:
+  template:
+    - GET /products/lakehouse_engine_metrics_migration/snapshots
+  description: Can view raw source snapshots (source system JSON) for a migration run's discovered resources
+  title: Migration Snapshot Read
+CustomerMetricsWrite:
+  template:
+    - CustomerMetricsRead
+    - MigrationConnectionManage
+    - MigrationSnapshotRead
+    - POST /products/lakehouse_engine_metrics/*
+    - PUT /products/lakehouse_engine_metrics/*
+    - PATCH /products/lakehouse_engine_metrics/*
+    - DELETE /products/lakehouse_engine_metrics/*
+  description: Can create, modify, and delete Customer Metrics monitors and silences
+  title: Customer Metrics Write
+CloudConnectionsRead:
+  template:
+    - GET /system/cloud-connections/connections
+    - GET /system/cloud-connections/connections/*
+    - GET /system/cloud-connections/connections/*/verification
+    - GET /system/cloud-connections/connections/*/usage
+    - GET /system/cloud-connections/connections/*/members
+    - POST /system/cloud-connections/connections/*/verify
+  description: List and read Cloud Connections, their verification status, usage and organization member accounts, and verify a connection's permissions (no connection mutations).
+  title: Cloud Connections Read
+CloudConnectionsManage:
+  template:
+    - GET /system/cloud-connections/connections
+    - POST /system/cloud-connections/connections
+    - GET /system/cloud-connections/connections/*
+    - PATCH /system/cloud-connections/connections/*
+    - DELETE /system/cloud-connections/connections/*
+    - POST /system/cloud-connections/connections/*/permissions-template
+    - POST /system/cloud-connections/connections/*/verify
+    - GET /system/cloud-connections/connections/*/verification
+    - GET /system/cloud-connections/connections/*/usage
+    - GET /system/cloud-connections/connections/*/members
+    - POST /system/cloud-connections/connections/*/org-membership/refresh
+  description: List, register, read, update, delete, and verify Cloud Connections, including generating permissions templates, refreshing organization membership, and reading verification status, usage and organization member accounts.
+  title: Cloud Connections Manage
+DataSourceDiscoveryRead:
+  template:
+    - GET /system/dsd/available-log-sources
+    - GET /system/dsd/configure-inputs/jobs/*
+    - GET /system/dsd/connections
+    - GET /system/dsd/connections/*
+    - GET /system/dsd/connections/*/scan/status
+    - POST /system/dsd/connections/*/validate-access
+    - GET /system/cloud-connections/connections
+    - GET /system/cloud-connections/connections/*
+    - GET /system/cloud-connections/connections/*/verification
+    - GET /system/cloud-connections/connections/*/usage
+    - GET /system/cloud-connections/connections/*/members
+    - POST /system/cloud-connections/connections/*/verify
+  description: Read DSD status, available log sources, configure-inputs async job status, and the connection list; validate connection access; read and verify Cloud Connections (no connection mutations).
+  title: Data Source Discovery Read
+DataSourceDiscoveryScan:
+  template:
+    - GET /system/dsd/available-log-sources
+    - GET /system/dsd/configure-inputs/jobs/*
+    - POST /system/dsd/configure-inputs
+    - POST /system/dsd/connections/*/configure-inputs
+    - POST /system/dsd/connections/*/scan
+    - POST /system/dsd/connections/*/validate-access
+  description: Start a data source discovery scan of cloud accounts and services; validate connection access; run configure-inputs orchestration and poll async job status.
+  title: Data Source Discovery Scan
+DataSourceDiscoveryConnections:
+  template:
+    - DELETE /system/dsd/connections/*
+    - GET /system/dsd/connections
+    - GET /system/dsd/connections/*
+    - POST /system/dsd/connections
+    - PATCH /system/dsd/connections/*
+    - POST /system/dsd/connections/*/validate-access
+    - POST /system/dsd/templates/connection/cloudformation
+    - POST /system/dsd/templates/connection/terraform
+    - POST /system/dsd/configure-inputs
+    - POST /system/dsd/connections/*/configure-inputs
+    - GET /system/cloud-connections/connections
+    - POST /system/cloud-connections/connections
+    - GET /system/cloud-connections/connections/*
+    - PATCH /system/cloud-connections/connections/*
+    - DELETE /system/cloud-connections/connections/*
+    - POST /system/cloud-connections/connections/*/permissions-template
+    - POST /system/cloud-connections/connections/*/verify
+    - GET /system/cloud-connections/connections/*/verification
+    - GET /system/cloud-connections/connections/*/usage
+    - GET /system/cloud-connections/connections/*/members
+  description: List, register, update, and delete DSD cloud connections; validate connection access; generate infrastructure-as-code templates for DSD connections and automate configuration of Cribl inputs from DSD discovered log sources; manage Cloud Connections.
+  title: Data Source Discovery Connections
+DataSourceDiscoveryOrgInventory:
+  template:
+    - POST /system/dsd/connections/*/org-membership/scan
+    - POST /system/dsd/connections/*/validate-access
+    - POST /system/cloud-connections/connections/*/verify
+    - POST /system/cloud-connections/connections/*/org-membership/refresh
+  description: Trigger org-inventory scan and validate connection access; verify Cloud Connections and refresh their organization membership; the leader merges discovered org members when the scanner artifact is ready (does not register or delete connections).
+  title: Data Source Discovery Org Inventory
+DataSourceDiscoveryOrgScanCampaignRead:
+  template:
+    - GET /system/dsd/connections/*/org-scans/*
+    - GET /system/dsd/connections/*/org-scans/*/accounts
+    - GET /system/dsd/connections/*/scan-summary
+    - GET /system/dsd/connections/*/log-sources
+    - GET /system/dsd/connections/*/source-summary
+  description: Read org data-scan campaign status, per-account progress, connection scan-summary rollups, cross-member log sources, and per-account source summaries.
+  title: Data Source Discovery Org Scan Campaign Read
+DataSourceDiscoveryOrgScanCampaignWrite:
+  template:
+    - POST /system/dsd/connections/*/org-scans
+    - POST /system/dsd/connections/*/org-scans/*/cancel
+    - POST /system/dsd/connections/*/org-scans/*/retry
+  description: Start, cancel, and retry org data-scan campaigns.
+  title: Data Source Discovery Org Scan Campaign Write
+Product:
+  args:
+    - product
+    - action
+  template:
+    - ${action} /products/${product}
+    - ${action} /products/${product}/
+    - GET /master/summary
+    - GET /products/${product}/summary
+    - GET /master/summary/workers
+    - GET /products/${product}/summary/workers
+    - GET /system/info
+    - GET /system/settings/conf
+    - GET /system/users
+    - GET /system/banners
+    - GET /system/banners/*
+    - GET /system/credentials
+    - GET /system/credentials/*
+    - GET /clui
+    - GET /settings/features
+    - GET /settings/features/*
+    - GET /ai/consent*
+    - GET /ai/settings/*
+    - GET|POST /ai/q/*
+    - POST /ai/event
+    - GET /ai/guard/findings
+    - GET /ai/guard/findings/ignore
+    - GET /ai/guard/bundle/*
+    - GET|POST|PATCH|DELETE /ai/sessions/*
+    - GET /ai/workflow-tools
+    - GET /ai/workflow-tools/*
+    - LeaderMcpAccess
+    - GET|POST /ai/workflows
+    - GET|POST /ai/workflows/*/runs
+    - GET|POST|DELETE /ai/workflows/*/runs/*
+    - PATCH /ui/*
+    - GET /apps
+    - GET /app-ui
+  description: Building block for product policies
+Licenses:
+  template:
+    - GET /system/licenses
+    - GET /system/licenses/*
+SecretFolderAdmin:
+  template:
+    - GET|POST /system/secret-folders
+    - GET|PATCH|DELETE /system/secret-folders/*
+    - POST /system/secret-folders/*/reload
+    - POST /system/secret-folders/*/clone
+    - GET /system/secret-folders/*/acl
+    - GET /system/secret-folders/*/acl/teams
+    - POST /system/secret-folders/*/acl/apply
+    - POST /system/secret-folders/*/acl/teams/apply
+  description: Can manage secret folders (workspace-level)
+  title: Secret Folder Admin
+SecretsMaintain:
+  template:
+    - GET|POST /system/secret-folders/*/secrets
+    - GET|PATCH|DELETE /system/secret-folders/*/secrets/*
+  description: Can manage secrets within secret folders (workspace-level)
+  title: Secrets Maintainer
+FolderSecretsRead:
+  args:
+    - gid
+    - folderId
+  template:
+    - GET /system/secret-folders
+    - GET /system/secret-folders/${folderId}
+    - GET /system/secret-folders/${folderId}/secrets
+    - GET /system/secret-folders/${folderId}/secrets/*
+  description: Can view secrets within a shared secret folder
+  title: Shared Folder Secrets Viewer
+FolderSecretsMaintain:
+  args:
+    - gid
+    - folderId
+  template:
+    - GET /system/secret-folders
+    - GET /system/secret-folders/${folderId}
+    - POST /system/secret-folders/${folderId}/reload
+    - GET|POST /system/secret-folders/${folderId}/secrets
+    - GET|PATCH|DELETE /system/secret-folders/${folderId}/secrets/*
+  description: Can manage secrets within a shared secret folder
+  title: Shared Folder Secrets Maintainer
+GroupSecretsPromote:
+  args:
+    - groupName
+  template:
+    # Group-scoped probe path (outside /m/, so GroupEdit's /m/${groupName}/* wildcard cannot
+    # grant it). group-admin gets ${groupName}=<their group>; workspace/org admin get `*`.
+    - POST /master/groups/${groupName}/system/secret-promotions/*
+  description: Can promote group secrets to global secrets
+  title: Secret Promoter
+GroupSecretsMaintain:
+  args:
+    - groupName
+  template:
+    # Folder navigation (mirrors FolderSecretsMaintain): the UI lists folders on mount before it can
+    # load any secret, so without these GETs a group-admin 403s before reaching their own folder.
+    # Folder-metadata reads only; secret access stays scoped to the CRUD grants below.
+    - GET /system/secret-folders
+    - GET /system/secret-folders/group-${groupName}
+    # CRUD on the Group's dedicated post-promotion Secrets Folder (`group-<gid>`). group-admin gets
+    # ${groupName}=<their group>; workspace/org admin already hold `* *` so this is redundant for them.
+    - GET|POST /system/secret-folders/group-${groupName}/secrets
+    - GET|PATCH|DELETE /system/secret-folders/group-${groupName}/secrets/*
+  description: Can manage Global Secrets in the Group's dedicated Secrets Folder
+  title: Group Secrets Maintainer
+PQStorageMaintainer:
+  args:
+    - groupName
+  template:
+    - PATCH /m/${groupName}/system/pq/storage
+    - PATCH /m/${groupName}/system/pq/orphan-management
+    - DELETE /m/${groupName}/system/pq/storage
+  description: Can update the PQ storage configuration
+  title: PQ Storage Maintainer
+SchemaMonitorRead:
+  template:
+    - GET /schema-monitor/violations
+    - GET /schema-monitor/outputs
+  description: Read Schema Monitor violations and Destination summaries.
+  title: Schema Monitor Read
+SchemaMonitorManage:
+  template:
+    - SchemaMonitorRead
+    - POST /schema-monitor/violations/*/dismiss
+  description: Read Schema Monitor results and dismiss violations.
+  title: Schema Monitor Manage
+AIGuard:
+  template:
+    - GET|POST /ai/guard/findings
+    - GET|POST|DELETE /ai/guard/findings/ignore
+    - POST /ai/guard/findings/mitigate
+    - GET|DELETE /ai/guard/findings/raw
+    - GET /ai/guard/bundle/*
+  description: Access to AI Guard endpoints for managing background detections and bundles
+AIGuardRead:
+  template:
+    - GET /ai/guard/findings
+    - GET /ai/guard/findings/ignore
+    - GET /ai/guard/bundle/*
+  description: Read-only access to AI Guard endpoints for viewing background detections and bundles (excludes raw findings which may contain PII)
+BaseProductUser:
+  template:
+    - GET /master/groups
+    - GET /products/*/groups
+    - GET /master/workers
+    - GET /products/edge/workers
+    - GET /products/outpost/workers
+    - GET /products/stream/workers
+    - GET /conditions
+    - GET /conditions/*
+    - GET /m/*/routes/*
+    - GET /notification-targets
+    - GET /notifications
+    - GET /notification-templates
+    - GET /system/authentication
+    - GET /system/licenses
+    - GET /system/logs
+    - GET /system/logs/search
+    - GET /system/messages
+    - GET /ui/*
+  description: Building block for policies that need to use a specific product. Should not be referenced directly in roles.
+ProductUser:
+  args:
+    - product
+    - action
+  template:
+    - Product ${product}/* GET
+    - Product ${product}/m/* ${action}
+    - GET /system/saas-limits
+    - BaseProductUser
+    - GET /functions
+    - GET /functions/*
+    - POST /system/metrics/query
+    - GET /master/workers/*
+    - GET /products/${product}/workers/*
+    - GET /system/instance/*
+    - ${action} /notification-targets
+    - ${action} /notification-targets/*
+    - ${action} /notifications
+    - 'GET /system/teams'
+    - AIGuardRead
+  description: Assignable to @{group}s and resources at the Product level, with no initial access
+LimitedProductUser:
+  args:
+    - product
+  template:
+    - Product ${product} GET
+    - BaseProductUser
+  description: Similar to ProductUser, but does not have the ability to read or act on all the endpoints within @{group}s.
+ProductAdmin:
+  args:
+    - product
+  template:
+    - Product ${product}/* *
+    - ProductUser ${product} *
+    - '* /admin/products/${product}/*'
+    - Monitor
+    - '* /master/groups'
+    - '* /products/${product}/groups'
+    - '* /master/workers'
+    - '* /products/${product}/workers'
+    - '* /w/*'
+    - MaintainBase ${product}
+    - '* /security/kms/*'
+    - GET /system/settings
+    - POST /system/settings/restart
+    - POST /system/settings/reload
+    - GET /system/settings/git-settings
+    - '* /system/settings/upgrade'
+    - '* /system/settings/upgrade/*'
+    - '* /system/certificates'
+    - '* /system/certificates/*'
+    - '* /system/distributed/upgrade'
+    - PATCH /system/settings/conf
+    - GET /system/diag
+    - GET /system/diag/*
+    - POST /system/diag/download
+    - POST /system/metrics/query
+    - GET /system/instance/*
+    - POST /system/instance/distributed/reveal
+    - PATCH /master/workers/restart
+    - PATCH /products/${product}/workers/restart
+    - POST /products/${product}/workers/restart
+    - 'GET /system/teams'
+    - 'GET /system/teams/*'
+    - GET /version/branch
+    - GET /system/settings/auth
+    - GET /system/scripts
+    - GET /system/app-limits
+    - GET /system/logger
+    - GET /system/iometrics
+    - GET /system/services-limits
+    - GET /system/processes
+    - ViewUsersACL
+    - Licenses
+    - AIGuard
+    - SecretFolderAdmin
+    - SecretsMaintain
+    - GroupSecretsPromote *
+    - PQStorageMaintainer *
+    - GET /master/groups/*/system/keys/download
+  description: Can create, view, update, and delete all @{group}s and resources
+DatasetMaintain:
+  args:
+    - groupName
+    - datasetName
+  template:
+    - '* /m/${groupName}/search/datasets/${datasetName}'
+    - '* /m/${groupName}/search/datasets/${datasetName}/*'
+    - MaintainBase search
+  description: Can own, edit, and delete the dataset
+  title: Maintainer
+DatasetRead:
+  args:
+    - groupName
+    - datasetName
+  template:
+    - GET /m/${groupName}/search/datasets/${datasetName}
+    - GET /m/${groupName}/search/datasets/${datasetName}/*
+  description: Can view and use the dataset
+  title: Read Only
+DatasetProviderMaintain:
+  args:
+    - groupName
+    - providerName
+  template:
+    - '* /m/${groupName}/search/dataset-providers/${providerName}'
+    - '* /m/${groupName}/search/dataset-providers/${providerName}/*'
+    - MaintainBase search
+  description: Can own, edit, and delete the dataset provider
+  title: Maintainer
+DatasetProviderRead:
+  args:
+    - groupName
+    - providerName
+  template:
+    - GET /m/${groupName}/search/dataset-providers/${providerName}
+    - GET /m/${groupName}/search/dataset-providers/${providerName}/*
+  description: Can view the dataset provider
+  title: Read Only
+SearchRuntimeRestrictionsMaintainer:
+  args:
+    - groupName
+  template:
+    - 'GET /m/${groupName}/search/srr/exportToLake'
+    - 'GET /m/${groupName}/search/srr/exportToMetrics'
+    - 'GET /m/${groupName}/search/srr/exportToSearchEngine'
+    - 'GET /m/${groupName}/search/srr/sendToCustomWorkerGroup'
+  description: Can perform advanced search operator tasks
+  title: Search Runtime Maintainer
+SearchRuntimeRestrictionsAdmin:
+  args:
+    - groupName
+  template:
+    - 'GET /m/${groupName}/search/srr/cancelAllJobs'
+    - 'GET /m/${groupName}/search/srr/sendToUrl'
+    - 'GET /m/${groupName}/search/srr/setGlobalOptions'
+    - 'GET /m/${groupName}/search/srr/showAllJobs'
+  description: Can execute operators and commands for all resources
+  title: Search Runtime Admin
+SearchDefaultDatasetProviderAccess:
+  args:
+    - groupName
+  template:
+    - GET /m/${groupName}/search/dataset-providers
+    - DatasetProviderRead * lakehouse
+    - DatasetProviderRead * cribl_leader
+    - DatasetProviderRead * cribl_edge
+    - DatasetProviderRead * S3
+    - DatasetProviderRead * cribl_s3sample_provider
+    - DatasetProviderRead * cribl_meta
+  description: Default read-only access to built-in dataset providers
+SearchBase:
+  args:
+    - groupName
+  template:
+    - LeaderMcpAccess
+    - CustomerMetricsRead
+    - GET /system/teams
+    - GET /m/${groupName}/settings/features
+    - GET /m/${groupName}/settings/features/*
+    - GET /m/${groupName}/system/info
+    - GET /system/messages
+    - GET /m/${groupName}/search/dataset-provider-types
+    - SearchDefaultDatasetProviderAccess ${groupName}
+    - GET /m/${groupName}/search/datasets
+    - GET /m/${groupName}/search/docs
+    - GET /m/${groupName}/search/local_search/datatype-rulesets
+    - GET /m/${groupName}/search/local_search/datatype-rulesets/*
+    - GET /m/${groupName}/search/local_search/dataset-rulesets
+    - GET /m/${groupName}/search/local_search/dataset-rulesets/*
+    - GET /m/${groupName}/search/local_search/engines
+    - GET /m/${groupName}/search/local_search/engines/*
+    - GET /m/${groupName}/search/federated-search/engines
+    - GET /m/${groupName}/search/federated-search/engines/*
+    - GET /m/${groupName}/search/federated_search/engines
+    - GET /m/${groupName}/search/federated_search/engines/*
+    - GET /m/${groupName}/search/local_search/sources
+    - GET /m/${groupName}/search/local_search/sources/*
+    - GET /m/${groupName}/search/local_search
+    - GET /m/${groupName}/lib/vars
+    - GET /m/${groupName}/lib/vars/*
+    - '* /m/${groupName}/lib/parsers'
+    - '* /m/${groupName}/lib/parsers/*'
+    - '* /m/${groupName}/lib/breakers/*'
+    - '* /m/${groupName}/lib/breakers'
+    - '* /m/${groupName}/search/datatypes/*'
+    - '* /m/${groupName}/search/datatypes'
+    - '* /m/${groupName}/lib/grok'
+    - '* /m/${groupName}/lib/grok/*'
+    - '* /m/${groupName}/lib/regex'
+    - '* /m/${groupName}/lib/regex/*'
+    - GET /m/${groupName}/search/settings
+    - GET /m/${groupName}/functions
+    - GET /m/${groupName}/functions/*
+    - GET /m/${groupName}/search/trust-policies
+    - '* /m/${groupName}/search/jobs/*'
+    - POST|GET /m/${groupName}/search/jobs
+    - '* /m/${groupName}/search/saved/*'
+    - POST|GET /m/${groupName}/search/saved
+    - GET /m/${groupName}/conditions
+    - GET /conditions
+    - GET /conditions/*
+    - GET /notification-targets
+    - GET /notification-targets/*
+    - GET /notification-policies
+    - GET /notification-policies/*
+    - GET /notification-templates
+    - GET /notification-templates/*
+    - GET /m/${groupName}/search/dashboard-categories
+    - GET /m/${groupName}/search/dashboard-categories/*
+    - POST|GET /m/${groupName}/search/macros
+    # all users have access to the sample dataset
+    - DatasetRead * cribl_search_sample
+    - '* /m/${groupName}/system/lookups/*'
+    - '* /m/${groupName}/system/lookups'
+    # required by lookups
+    - GET /m/${groupName}/search/srr/exportToLookup
+    - GET /m/${groupName}/pipelines
+    - GET /m/${groupName}/search/dashboards
+    - GET /m/${groupName}/search/query
+    # read-semantic POST: exact path (not a POST wildcard); DatasetRead still enforced downstream
+    - POST /m/${groupName}/search/metrics/query
+    # read-semantic POST: exact path (not a POST wildcard); the preview runs the caller's own
+    # permissionsArbiter, so DatasetRead is still enforced downstream
+    - POST /m/${groupName}/search/preview
+    # needed by the S3 dataset-provider form to show the VPC endpoint IDs for ABAC tagging
+    - GET /m/${groupName}/search/vpc-endpoint-ids
+    - DatasetRead * $vt_datasets
+    - DatasetRead * $vt_dataset_providers
+    - DatasetRead * $vt_dummy
+    - DatasetRead * $vt_jobs
+    - DatasetRead * $vt_lakehouses
+    - DatasetRead * $vt_list
+    - DatasetRead * $vt_lookups
+    - DatasetRead * $vt_object_list
+    - DatasetRead * $vt_object_list_summary
+    - DatasetRead * $vt_results
+    - DatasetRead * externaldata
+    # usage groups
+    - GET /m/${groupName}/search/usage-groups
+    # the endpoint takes care of returning the usage group a non-admin user has access to,
+    # so we need this, otherwise RESTEndpoint will filter out the user's usage group
+    - GET /m/${groupName}/search/usage-groups/*
+    - GET /m/${groupName}/system/search-limits
+    # Cribl lake read only access
+    - LakeDatasetAccess default *
+    # UI metrics
+    - POST /m/${groupName}/search/ui-metrics
+    - POST /m/${groupName}/search/dashboards
+    # Packs require Groups
+    - GET /products/search/groups
+    - GET /products/search/groups/${groupName}
+    - GET /master/groups
+    - GET /master/groups/${groupName}
+    - POST|GET /m/${groupName}/search/notebooks
+    - POST|GET /m/${groupName}/search/notebook-templates
+    - GET /m/${groupName}/search/favorites
+    - PUT /m/${groupName}/search/favorites/*
+    - DELETE /m/${groupName}/search/favorites/*
+  description: Building block for Search Policies
+SearchUsageGroupsMaintainer:
+  args:
+    - groupName
+  template:
+    - '* /m/${groupName}/search/usage-groups'
+    - '* /m/${groupName}/system/search-limits'
+  description: Can create, configure, view, and modify usage groups
+SearchMaintainer:
+  args:
+    - groupName
+  template:
+    - SearchBase ${groupName}
+    - CustomerMetricsWrite
+    - SearchRuntimeRestrictionsMaintainer ${groupName}
+    - '* /m/${groupName}/search/dashboard-categories'
+    - '* /m/${groupName}/search/dashboard-categories/*'
+    - GET /m/${groupName}/search/dataset-providers
+    - POST /m/${groupName}/search/dataset-providers
+    - POST /m/${groupName}/search/datasets
+    - POST /m/${groupName}/search/local_search/datatype-rulesets
+    - PATCH /m/${groupName}/search/local_search/datatype-rulesets/*
+    - POST /m/${groupName}/search/local_search/dataset-rulesets
+    - PATCH /m/${groupName}/search/local_search/dataset-rulesets/*
+    - '* /m/${groupName}/search/local_search/sources/*'
+    - '* /m/${groupName}/search/local_search/sources'
+    - '* /m/${groupName}/packs/*'
+    - '* /m/${groupName}/packs'
+    - '* /m/${groupName}/p'
+    - '* /m/${groupName}/p/*'
+    - POST /m/${groupName}/search/notebook-templates
+    - DELETE /m/${groupName}/search/dashboards/__cache__
+    - DELETE /m/${groupName}/search/notebooks/__cache__
+  description: Can create, configure, view, and modify datasets, dataset providers, dashboards, and settings like datatypes
+SearchEnginesMaintainer:
+  args:
+    - groupName
+  template:
+    - '* /m/${groupName}/search/local_search/engines'
+    - '* /m/${groupName}/search/local_search/engines/*'
+  description: Can create, configure, and delete Local Search engines
+SearchNotificationsMaintainer:
+  template:
+    # Parity with notification-targets write (granted to search_admin via ProductUser); policies + templates were read-only.
+    - '* /notification-policies'
+    - '* /notification-policies/*'
+    - '* /notification-templates'
+    - '* /notification-templates/*'
+    - '* /m/default_search/notification-policies'
+    - '* /m/default_search/notification-policies/*'
+    - '* /m/default_search/notification-templates'
+    - '* /m/default_search/notification-templates/*'
+  description: Can create, configure, and delete notification policies and templates
+SearchExecutorPoolsMaintainer:
+  template:
+    - '* /m/default_search/search/executor-pools'
+    - '* /m/default_search/search/executor-pools/*'
+    - GET /m/default_search/search/executors
+    - GET /m/default_search/search/executors/*
+    - PATCH /m/default_search/search/executors/*/assignment
+  description: Can manage executor pools and assign executors (hybrid search admins only)
+MaintainBase:
+  args:
+    - product
+  template:
+    - GET /products/${product}/users
+    - GET /products/${product}/users/*
+    - GET /system/policies
+    - GET /system/policies/*
+    - GET /system/roles
+    - GET /system/roles/*
+  description: Building block for Maintain Policies. Should not be referenced directly in Roles.
+ViewUsersACL:
+  template:
+    - GET /admin/users/acl
+  description: Can view other users ACL information
+DashboardMaintain:
+  args:
+    - groupName
+    - dashboardId
+  template:
+    - '* /m/${groupName}/search/dashboards/${dashboardId}'
+    - '* /m/${groupName}/search/dashboards/${dashboardId}/*'
+    - MaintainBase search
+    - GET /m/${groupName}/search/favorites
+    - PUT /m/${groupName}/search/favorites/*
+    - DELETE /m/${groupName}/search/favorites/*
+  description: Can own, edit, and delete the dashboard
+  title: Maintainer
+DashboardRead:
+  args:
+    - groupName
+    - dashboardId
+  template:
+    - GET /m/${groupName}/search/dashboards/${dashboardId}
+    - GET /m/${groupName}/search/dashboards/${dashboardId}/*
+    - GET /m/${groupName}/search/favorites
+    - PUT /m/${groupName}/search/favorites/*
+    - DELETE /m/${groupName}/search/favorites/*
+  description: Can view and use the dashboard
+  title: Read Only
+NotebookMaintain:
+  args:
+    - groupName
+    - notebookId
+  template:
+    - '* /m/${groupName}/search/notebooks/${notebookId}'
+    - '* /m/${groupName}/search/notebooks/${notebookId}/*'
+    - DatasetRead * $vt_notebook_activity
+    - MaintainBase search
+    - GET /m/${groupName}/search/favorites
+    - PUT /m/${groupName}/search/favorites/*
+    - DELETE /m/${groupName}/search/favorites/*
+  description: Can own, edit, and delete the notebook
+  title: Maintainer
+AppOwnedApis:
+  args:
+    - appId
+  template:
+    - '* /a/${appId}/kvstore/*'
+    - '* /a/${appId}/proxy/*'
+    - '* /a/${appId}/endpoints/*'
+    - '* /a/${appId}/backend-schedules'
+    - '* /a/${appId}/backend-schedules/*'
+  description: Owned-API surface (KV store, proxy, endpoints, schedules) shared by the App user and backend planes
+  title: App Owned APIs
+AppUser:
+  args:
+    - gid
+    - appId
+  template:
+    - GET /apps/${appId}
+    - GET /apps/${appId}/logo
+    - GET /app-ui/${appId}
+    - GET /app-ui/${appId}/*
+    - AppOwnedApis ${appId}
+    # The App's agent session routes, for the App's users.
+    - '* /a/${appId}/agents/*/sessions'
+    - '* /a/${appId}/agents/*/sessions/*'
+    # The agent workspace routes, which every user of the App's agents may read.
+    - '* /a/${appId}/agents/*/workspaces'
+    - '* /a/${appId}/agents/*/workspaces/*'
+  description: Can view and use the App
+  title: App User
+AppBackend:
+  args:
+    - appId
+  template:
+    - GET /apps/${appId}
+    - AppOwnedApis ${appId}
+  description: App backend capability owned-API surface
+  title: App Backend
+AppAgentHost:
+  args:
+    - appId
+    - agentId
+  template:
+    - POST /a/${appId}/agents/${agentId}/sessions/*/host/*
+    - GET /a/${appId}/agents/${agentId}/sessions/*/host/channel
+    - GET /a/${appId}/agents/${agentId}/sessions/*/host/workspace/manifest
+  description: Agent host callback surface, limited to one App agent's own session host routes
+  title: App Agent Host
+PlatformAgentHost:
+  args:
+    - agentId
+  template:
+    - POST /agents/${agentId}/sessions/*/host/*
+    - GET /agents/${agentId}/sessions/*/host/channel
+    - GET /agents/${agentId}/sessions/*/host/workspace/manifest
+  description: Agent host callback surface, limited to one platform agent's own session host routes
+  title: Platform Agent Host
+NotebookBase:
+  args:
+    - groupName
+    - notebookId
+  template:
+    - GET /m/${groupName}/search/notebooks/${notebookId}
+    - GET /m/${groupName}/search/notebooks/${notebookId}/*
+    - DatasetRead * $vt_notebook_activity
+    - POST /m/${groupName}/search/notebooks/${notebookId}/activity
+    - GET /m/${groupName}/search/favorites
+    - PUT /m/${groupName}/search/favorites/*
+    - DELETE /m/${groupName}/search/favorites/*
+  description: Can view and use the notebook
+  title: Read Only
+NotebookTemplateMaintain:
+  args:
+    - groupName
+    - notebookTemplateId
+  template:
+    - '* /m/${groupName}/search/notebook-templates/${notebookTemplateId}'
+    - '* /m/${groupName}/search/notebook-templates/${notebookTemplateId}/*'
+    - MaintainBase search
+    - GET /m/${groupName}/search/favorites
+    - PUT /m/${groupName}/search/favorites/*
+    - DELETE /m/${groupName}/search/favorites/*
+  description: Can own, edit, and delete the notebook template
+  title: Maintainer
+NotebookTemplateBase:
+  args:
+    - groupName
+    - notebookTemplateId
+  template:
+    - GET /m/${groupName}/search/notebook-templates/${notebookTemplateId}
+    - GET /m/${groupName}/search/notebook-templates/${notebookTemplateId}/*
+    - GET /m/${groupName}/search/favorites
+    - PUT /m/${groupName}/search/favorites/*
+    - DELETE /m/${groupName}/search/favorites/*
+  description: Can view and use the notebook template
+  title: Read Only
+MacroMaintain:
+  args:
+    - groupName
+    - macroId
+  template:
+    - '* /m/${groupName}/search/macros/${macroId}'
+    - '* /m/${groupName}/search/macros/${macroId}/*'
+    - MaintainBase search
+  description: Members with this policy own the macro and can freely edit or delete it
+  title: Maintainer
+MacroRead:
+  args:
+    - groupName
+    - macroId
+  template:
+    - GET /m/${groupName}/search/macros/${macroId}
+    - GET /m/${groupName}/search/macros/${macroId}/*
+  description: Members with this policy can view and use the macro
+  title: Read Only
+LakeDatasetAccess:
+  args:
+    - lakeId
+    - datasetId
+  template:
+    - GET /products/lake/lakes/${lakeId}/datasets
+    - GET /products/lake/lakes/${lakeId}/datasets/${datasetId}
+  description: Access to the Lake datasets
+LakeRead:
+  args:
+    - lakeId
+    - datasetId
+    - cacheId
+  template:
+    - Monitor
+    - POST /system/metrics/query
+    - POST /products/lake/lakes/${lakeId}/lakehouses/${cacheId}/metrics/stream
+    - POST /products/lake/lakes/${lakeId}/lakehouses/${cacheId}/metrics/external
+    - GET /ui/*
+    - GET /system/info
+    - GET /products/lake
+    - GET /products/lake/
+    - LakeDatasetAccess ${lakeId} ${datasetId}
+    - GET /products/lake/lakes/${lakeId}/lakehouses
+    - GET /products/lake/lakes/${lakeId}/lakehouses/${cacheId}
+    - GET /settings/features
+    - GET /settings/features/*
+    - GET /products/lake/lakes/${lakeId}/buckets
+    - GET /products/lake/lakes/${lakeId}/buckets/*
+    - GET /products/lake/lakes/${lakeId}/direct-access
+    - GET /products/lake/lakes/${lakeId}/sources
+    - GET /products/lake/lakes/${lakeId}/sources/*
+    - GET /products/lake/lakes/${lakeId}/storage-locations
+    - GET /products/lake/lakes/${lakeId}/storage-locations/*
+    - GET /products/lake/lakes/${lakeId}/storage-locations/*/info
+  description: Can view and use a Lake Dataset
+  title: Read Only
+LakeSecretsUse:
+  template:
+    - GET /products/lake/secrets
+    - GET /products/lake/secret-folders
+  description: Can discover global secrets shared with Cribl Lake
+  title: Lake Secrets User
+LakeEdit:
+  args:
+    - lakeId
+    - datasetId
+    - cacheId
+  template:
+    - LakeRead * * *
+    - LakeSecretsUse
+    - PATCH /ui/*
+    - POST /products/lake/lakes/${lakeId}/datasets
+    - PATCH /products/lake/lakes/${lakeId}/datasets
+    - PATCH /products/lake/lakes/${lakeId}/datasets/${datasetId}
+    - POST /products/lake/lakes/${lakeId}/buckets
+    - PATCH /products/lake/lakes/${lakeId}/buckets/*
+    - POST /products/lake/lakes/${lakeId}/direct-access
+    - PATCH /products/lake/lakes/${lakeId}/direct-access
+    - POST /products/lake/lakes/${lakeId}/sources
+    - PATCH /products/lake/lakes/${lakeId}/sources/*
+    - POST /products/lake/lakes/${lakeId}/storage-locations
+    - PATCH /products/lake/lakes/${lakeId}/storage-locations/*
+    - PATCH /products/lake/lakes/${lakeId}/lakehouses/${cacheId}/datasets/${datasetId}/connections
+  description: Can create and edit datasets
+  title: Editor
+LakeFull:
+  args:
+    - lakeId
+    - datasetId
+    - cacheId
+  template:
+    - LakeEdit * * *
+    - DELETE /products/lake/lakes/${lakeId}/datasets/${datasetId}
+    - POST /products/lake/lakes/${lakeId}/lakehouses/${cacheId}/datasets/${datasetId}/connections
+    - DELETE /products/lake/lakes/${lakeId}/lakehouses/${cacheId}/datasets/${datasetId}/connections
+    - DELETE /products/lake/lakes/${lakeId}/buckets/*
+    - DELETE /products/lake/lakes/${lakeId}/direct-access
+    - DELETE /products/lake/lakes/${lakeId}/sources/*
+    - DELETE /products/lake/lakes/${lakeId}/storage-locations/*
+  description: Can fully manage datasets
+  title: Admin
+
+CloudOrgResource:
+  args:
+    - action
+    - resource
+  template:
+    - '${action} /organization/${resource}'
+CloudWsResource:
+  args:
+    - workspaceId
+    - action
+    - resource
+  template:
+    - 'CloudOrgResource ${action} workspaces/${workspaceId}/${resource}'
+CloudProductResource:
+  args:
+    - product
+    - workspaceId
+    - action
+    - resource
+  template:
+    - 'CloudWsResource ${workspaceId} ${action} products/${product}/${resource}'
+
+InsightsAppAdminBase:
+  template:
+    - GET /admin/users/acl
+    - GET /system/info
+    - GET /system/users
+    - GET /system/users/*
+    - GET /system/teams
+    - GET /system/teams/*
+    - GET /system/policies
+    - GET /system/policies/*
+    - GET /system/roles
+    - GET /system/roles/*
+    - GET /products/insights/users
+    - GET /products/insights/users/*
+  description: Base Admin permissions for Insights Apps
+  title: Base Insights Admin
+InsightsBase:
+  template:
+    - GET /ui/*
+    - PATCH /ui/*
+    - GET /apps
+    - GET /app-ui
+    - POST /system/metrics/query
+    - POST /system/access
+    - GET /settings/features
+    - GET /settings/features/*
+    - GET /ai/settings/guard/selected-model
+    - GET /ai/settings/disabled
+    - GET /m/default_search/system-insights/ttl
+    - GET /m/default_search/settings/features
+    - GET /m/default_search/settings/features/*
+    - GET /products/*/groups
+    - GET /products/*/groups/*
+  description: Base for Insights sub-products
+  title: Base Insights
+InsightsSearchRead:
+  template:
+    - GET /m/default_search/search/docs
+    - GET /m/default_search/search/saved
+    - GET /m/default_search/search/datasets
+    - GET /m/default_search/search/query
+    - GET /m/default_search/search/macros
+    - GET /m/default_search/search/macros/*
+    - GET /m/default_search/lib/parsers
+    - GET /m/default_search/lib/parsers/*
+    - GET /m/default_search/lib/vars
+    - GET /m/default_search/lib/vars/*
+    - GET /m/default_search/functions
+    - GET /m/default_search/functions/*
+    - GET /m/default_search/pipelines
+    - GET /m/default_search/pipelines/*
+    - GET /m/default_search/search/jobs
+    - GET /m/default_search/search/jobs/*
+    - GET /m/default_search/search/datasets/cribl_logs
+    - GET /m/default_search/search/datasets/cribl_internal_logs
+  description: Read-only access to Search
+  title: Base Search Read Only access for Insights
+
+InsightsSystemRead:
+  template:
+    - Monitor
+    - InsightsBase
+    - InsightsSearchRead
+    - GET /system-insights/metrics
+    - GET /system-insights/metrics/*
+    - POST /m/default_search/search/jobs
+    - PATCH /m/default_search/search/jobs/*
+    - GET /m/default_search/packs
+    - GET /m/default_search/packs/*
+    - GET /m/default_search/routes
+    - GET /m/default_search/routes/*
+    - GET /products/lake/lakes/default/datasets
+  description: Read-only access to System Insights
+  title: Read Only
+InsightsSystemEditor:
+  template:
+    - InsightsSystemRead
+  description: Editor access for System Insights
+  title: Editor
+InsightsSystemAdmin:
+  template:
+    - InsightsSystemEditor
+    - InsightsAppAdminBase
+    - POST /products/insights/insights-apps/system-insights/acl/apply
+    - POST /products/insights/insights-apps/system-insights/acl/teams/apply
+  description: Admin for System Insights including member ACL for this subproduct only
+  title: Admin
+
+InsightsDataRead:
+  template:
+    - Monitor
+    - InsightsBase
+    - GET /insights/metrics
+    - GET /insights/metrics/*
+    - POST /insights/metrics/query
+    - GET /insights/inventory/*
+    - GET /master/groups
+    - GET /master/groups/*
+    - GET /m/default_search/alert/history
+    - GET /m/default_search/alert/history/*
+    - GET /m/default_search/alert/evaluations
+    - GET /m/default_search/alert/monitors
+    - GET /m/default_search/alert/monitors/*
+  description: Read-only access to Data Insights
+  title: Read Only
+InsightsDataEditor:
+  template:
+    - InsightsDataRead
+  description: Editor access for Data Insights
+  title: Editor
+InsightsDataAdmin:
+  template:
+    - InsightsDataEditor
+    - InsightsAppAdminBase
+    - POST /products/insights/insights-apps/data-insights/acl/apply
+    - POST /products/insights/insights-apps/data-insights/acl/teams/apply
+  description: Admin for Data Insights including member ACL for this subproduct only
+  title: Admin
+
+InsightsAlertsRead:
+  template:
+    - Monitor
+    - InsightsBase
+    - InsightsSearchRead
+    - GET /system/info
+    - GET /system/users
+    - GET /system/users/*
+    - GET /system/teams
+    - GET /system/teams/*
+    - GET /alert/monitors
+    - GET /alert/monitors/*
+    - GET /alert/silences
+    - GET /alert/silences/*
+    - GET /alert/history
+    - GET /alert/history/*
+    - GET /alert/history/stats
+    - GET /alert/evaluations
+    - GET /notifications
+    - GET /notifications/*
+    - GET /notification-targets
+    - GET /notification-targets/*
+    - GET /notification-templates
+    - GET /notification-templates/*
+    - GET /notification-policies
+    - GET /notification-policies/*
+    - GET /conditions
+    - GET /conditions/*
+    - GET /products/lake/lakes/default/datasets
+    - GET /products/lake/lakes/default/datasets/*
+    - GET /m/default_search/alert/monitors
+    - GET /m/default_search/alert/monitors/*
+    - GET /m/default_search/alert/silences
+    - GET /m/default_search/alert/silences/*
+    - GET /m/default_search/alert/history
+    - GET /m/default_search/alert/history/*
+    - GET /m/default_search/alert/history/stats
+    - GET /m/default_search/alert/evaluations
+    - GET /m/default_search/system-insights/metrics
+    - GET /m/default_search/system-insights/metrics/*
+    - GET /m/default_search/notification-targets
+    - GET /m/default_search/notification-targets/*
+    - GET /m/default_search/notification-templates
+    - GET /m/default_search/notification-templates/*
+    - GET /m/default_search/notification-policies
+    - GET /m/default_search/notification-policies/*
+    - GET /m/default_search/conditions
+    - GET /m/default_search/conditions/*
+  description: Read-only access to Insights Alerts
+  title: Read Only
+InsightsAlertsEditor:
+  template:
+    - InsightsAlertsRead
+    - POST /alert/monitors
+    - POST /alert/monitors/*/clone
+    - PATCH|DELETE /alert/monitors/*
+    - POST /alert/silences
+    - PATCH|DELETE /alert/silences/*
+    - POST /notifications
+    - PATCH /notifications/*
+    - POST /notification-templates
+    - PATCH /notification-templates/*
+    - POST /m/default_search/alert/monitors
+    - POST /m/default_search/alert/monitors/*/clone
+    - PATCH|DELETE /m/default_search/alert/monitors/*
+    - POST /m/default_search/alert/silences
+    - PATCH /m/default_search/alert/silences/*
+    - POST /m/default_search/notification-templates
+    - PATCH /m/default_search/notification-templates/*
+  description: Editor access for Insights Alerts
+  title: Editor
+InsightsAlertsAdmin:
+  template:
+    - InsightsAlertsEditor
+    - InsightsAppAdminBase
+    - DELETE /notification-templates/*
+    - DELETE /notification-policies/*
+    - POST /notification-targets
+    - PATCH|DELETE /notification-targets/*
+    - POST /notification-policies
+    - PATCH /notification-policies/*
+    - DELETE /m/default_search/alert/silences/*
+    - DELETE /m/default_search/notification-templates/*
+    - POST /m/default_search/notification-policies
+    - PATCH|DELETE /m/default_search/notification-policies/*
+    - POST /m/default_search/notification-targets
+    - PATCH|DELETE /m/default_search/notification-targets/*
+    - POST /products/insights/insights-apps/alerts/acl/apply
+    - POST /products/insights/insights-apps/alerts/acl/teams/apply
+  description: Admin for Insights Alerts including notification targets and member ACL for this subproduct only
+  title: Admin
+
+# Org product roles only (not assignable on insights-apps ACL rows)
+InsightsAllRead:
+  template:
+    - InsightsSystemRead
+    - InsightsDataRead
+    - InsightsAlertsRead
+  description: Read-only access to all Insights sub-products
+  title: Read Only
+InsightsAllEditor:
+  template:
+    - InsightsSystemEditor
+    - InsightsDataEditor
+    - InsightsAlertsEditor
+  description: Editor access across all Insights sub-products
+  title: Editor
+InsightsAllAdmin:
+  template:
+    - InsightsSystemAdmin
+    - InsightsDataAdmin
+    - InsightsAlertsAdmin
+  description: Full Insights admin including notification targets and member ACL on any sub-product
+  title: Admin
+
+AiWorkflowBase:
+  args:
+    - gid
+    - workflowId
+  template:
+    - GET /ai/workflows/${workflowId}
+    - GET /ai/workflows/${workflowId}/*
+    - POST /ai/workflows/${workflowId}/runs
+    - POST /ai/workflows/${workflowId}/runs/
+  description: Can view published workflow and start runs
+  title: Read Only
+AiWorkflowMaintain:
+  args:
+    - gid
+    - workflowId
+  template:
+    - '* /ai/workflows/${workflowId}'
+    - '* /ai/workflows/${workflowId}/*'
+  description: Can own, edit, publish, delete, and share the workflow
+  title: Maintainer
+AiWorkflowRunBase:
+  args:
+    - workflowId
+    - runId
+  template:
+    - GET /ai/workflows/${workflowId}/runs/${runId}
+    - GET /ai/workflows/${workflowId}/runs/${runId}/*
+    - POST /ai/workflows/${workflowId}/runs/${runId}/chat
+  description: Can view a shared workflow run and chat
+  title: Run Read Only
+AiWorkflowRunMaintain:
+  args:
+    - workflowId
+    - runId
+  template:
+    - '* /ai/workflows/${workflowId}/runs/${runId}'
+    - '* /ai/workflows/${workflowId}/runs/${runId}/*'
+  description: Can manage a shared workflow run
+  title: Run Maintainer
