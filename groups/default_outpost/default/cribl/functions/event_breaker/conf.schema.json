@@ -1,0 +1,308 @@
+{
+  "type": "object",
+  "title": "",
+  "required": ["existingOrNew"],
+  "properties": {
+    "existingOrNew":{
+      "title": "Existing or new?",
+      "description": "Whether to use an existing event breaker ruleset or create a new one inline.",
+      "type": "string",
+      "enum": ["existing", "new"],
+      "enumNames": ["Use Existing", "Create New"],
+      "default": "existing"
+    },
+    "shouldMarkCriblBreaker": {
+      "type": "boolean",
+      "title": "Add to cribl_breaker",
+      "description": "Add this Function name to the cribl_breaker field",
+      "default": true
+    }
+  },
+  "dependencies": {
+    "existingOrNew": {
+      "oneOf": [
+        {
+          "properties": {
+            "existingOrNew": {
+              "enum":["new"],
+              "description": "Whether to use an existing Event Breaker Ruleset or create a new one inline."
+            },
+            "ruleType": {
+              "type": "string",
+              "title": "Event Breaker type",
+              "description": "Type of event-breaking rule to apply when creating a new inline ruleset.",
+              "enum": ["regex", "json", "json_array", "header", "timestamp", "csv", "aws_cloudtrail", "aws_vpcflow", "azure_flowlog"],
+              "enumNames": ["Regex", "JSON Newline Delimited", "JSON Array", "File Header", "Timestamp", "CSV",  "AWS CloudTrail", "AWS VPC Flow Log", "Azure VNet Flow Log"],
+              "default": "regex"
+            },
+            "maxEventBytes": {
+              "type": "number",
+              "title": "Event byte limit",
+              "description": "The maximum number of bytes that an event can be before being flushed to the Pipelines",
+              "default": 51200,
+              "minimum": 1,
+              "maximum": 134217728
+            },
+            "timestampAnchorRegex": {
+              "type": "string",
+              "title": "Timestamp anchor",
+              "description": "Regex to match before attempting timestamp extraction. Use $ (end of string anchor) to not perform extraction.",
+              "default": "/^/",
+              "regexp": true
+            },
+            "timestamp": {
+              "type": "object",
+              "required": ["type"],
+              "title": "Timestamp format",
+              "description": "Configuration for extracting and parsing timestamps from events.",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "title": "Timestamp type",
+                  "default": "auto",
+                  "enum": ["auto", "format", "current"],
+                  "description": "Method to use for timestamp extraction. Use <code>auto</code> for automatic detection, <code>format</code> to specify a strptime format, or <code>current</code> to use the current system time."
+                },
+                "length": {
+                  "type": "number",
+                  "title": "Length",
+                  "minimum": 2,
+                  "default": 150,
+                  "uiPattern": "^\\d*$",
+                  "description": "Maximum number of characters to search for a timestamp value from the beginning of the match."
+                },
+                "format": {
+                  "type": "string",
+                  "title": "Format",
+                  "description": "Strptime format string for parsing timestamps (for example, <code>%Y-%m-%d %H:%M:%S</code>)."
+                }
+              },
+              "errorMessage": "Choose one of the timestamp options.",
+              "dependencies": {
+                "type": {
+                  "oneOf": [
+                    {
+                      "required": ["length"],
+                      "properties": {
+                        "type": { "enum": ["auto"], "description": "Method to use for timestamp extraction. Use <code>auto</code> for automatic detection, <code>format</code> to specify a strptime format, or <code>current</code> to use the current system time." }
+                      }
+                    },
+                    {
+                      "required": ["format"],
+                      "properties": {
+                        "type": { "enum": ["format"], "description": "Method to use for timestamp extraction. Use <code>auto</code> for automatic detection, <code>format</code> to specify a strptime format, or <code>current</code> to use the current system time." }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "type": { "enum": ["current"], "description": "Method to use for timestamp extraction. Use <code>auto</code> for automatic detection, <code>format</code> to specify a strptime format, or <code>current</code> to use the current system time." }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "timestampTimezone": {
+              "type": "string",
+              "title": "Default timezone",
+              "description": "Timezone to assign to timestamps without timezone info",
+              "default": "local"
+            },
+            "timestampEarliest": {
+              "title": "Earliest timestamp allowed",
+              "description": "The earliest timestamp value allowed relative to now, such as -42years. Parsed values prior to this date will be set to current time.",
+              "type": "string",
+              "default": "-420weeks",
+              "absoluteRelativeTime": true,
+              "absoluteRelativeEarliestTime": "timestampLatest"
+            },
+            "timestampLatest": {
+              "title": "Future timestamp allowed",
+              "description": "The latest timestamp value allowed relative to now, such as +42days. Parsed values after this date will be set to current time.",
+              "type": "string",
+              "default": "+1week",
+              "absoluteRelativeTime": true
+            }
+          },
+          "dependencies": {
+            "ruleType": {
+              "oneOf": [
+                {
+                  "required": ["eventBreakerRegex"],
+                  "properties": {
+                    "ruleType": {
+                      "enum": ["regex"],
+                      "description": "Type of event-breaking rule to apply when creating a new inline ruleset."
+                    },
+                    "eventBreakerRegex": {
+                      "type": "string",
+                      "title": "Event Breaker",
+                      "description": "The regex used to break the stream into events at the beginning of the match. Matched content will be consumed, unless you use a lookahead regex such as (?=pattern) to keep it. Do NOT use capturing groups in the pattern.",
+                      "default": "/[\\n\\r]+(?!\\s)/",
+                      "regexp": {
+                        "allowCapturingGroups": false,
+                        "capturingGroupErrorMessage": "Capturing groups are not allowed. Use non-capturing groups if needed."
+                      }
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "ruleType": {
+                      "enum": ["json", "timestamp", "aws_cloudtrail", "aws_vpcflow", "azure_flowlog"],
+                      "description": "Type of event-breaking rule to apply when creating a new inline ruleset."
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "ruleType": {
+                      "enum": ["json_array"],
+                      "description": "Type of event-breaking rule to apply when creating a new inline ruleset."
+                    },
+                    "jsonArrayField": {
+                      "type": "string",
+                      "title": "Array field",
+                      "description": "The path to an array in a JSON event with records to extract, such as Records or level1.level2.events. Leave blank if result itself is an array, such as [{...},{...}]"
+                    },
+                    "parentFieldsToCopy": {
+                      "title": "Parent fields to copy",
+                      "description": "Top-level fields to copy to the output events. Nested fields are not supported. 'Array field' is always excluded. If 'Array field' points to a nested array, the entire top-level object will be excluded. Supports * wildcards. Enclose field names containing special characters in single or double quotes.",
+                      "type": "array",
+                      "items": {"type": "string"}
+                    },
+                    "jsonExtractAll": {
+                      "type": "boolean",
+                      "title": "JSON extract fields",
+                      "description": "Automatically extract fields from JSON events. When disabled, only _raw and _time are defined on extracted events.",
+                      "default": false
+                    },
+                    "fieldsToRemove": {
+                      "title": "Fields to remove",
+                      "description": "List of fields to remove from the output events. Supports * wildcards. Enclose field names containing special characters in single or double quotes.",
+                      "type": "array",
+                      "items": {"type": "string"}
+                    }
+                  },
+                  "dependencies": {
+                    "jsonExtractAll": {
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "jsonExtractAll": { "enum": [true] },
+                            "jsonTimeField": {
+                              "type": "string",
+                              "title": "Timestamp field",
+                              "description": "Optional path to timestamp field in extracted events, such as eventTime or level1.level2.eventTime."
+                            }
+                          }
+                        },
+                        {
+                          "properties": {
+                            "jsonExtractAll": { "enum": [false] }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "required": ["delimiterRegex", "fieldsLineRegex", "headerLineRegex"],
+                  "properties": {
+                    "ruleType": {
+                      "enum": ["header"],
+                      "description": "Type of event-breaking rule to apply when creating a new inline ruleset."
+                    },
+                    "delimiterRegex": {
+                      "type": "string",
+                      "title": "Field delimiter",
+                      "description": "Field delimiter regex",
+                      "regexp": true,
+                      "default": "/\\t/"
+                    },
+                    "fieldsLineRegex": {
+                      "type": "string",
+                      "regexp": true,
+                      "title": "Fields regex",
+                      "description": "Regex with one capturing group that captures all fields (and delimiters) to be broken by field delimiter",
+                      "default": "/^#[Ff]ields[:]?\\s+(.*)/"
+                    },
+                    "headerLineRegex": {
+                      "type": "string",
+                      "regexp": true,
+                      "title": "Header line",
+                      "description": "Regex matching a file header line",
+                      "default": "/^#/"
+                    },
+                    "nullFieldVal": {
+                      "type": "string",
+                      "title": "Null value",
+                      "description": "Representation of a null value. Null fields are not added to events.",
+                      "default": "-"
+                    },
+                    "cleanFields": {
+                      "type": "boolean",
+                      "default": true,
+                      "title": "Clean fields",
+                      "description": "Clean field names by replacing non [a-zA-Z0-9] characters with _"
+                    }
+                  }
+                },
+                {
+                  "required": ["delimiter", "quoteChar", "escapeChar"],
+                  "properties": {
+                    "ruleType": {
+                      "enum": ["csv"],
+                      "description": "Type of event-breaking rule to apply when creating a new inline ruleset."
+                    },
+                    "delimiter": {
+                      "type": "string",
+                      "default": ",",
+                      "title": "Delimiter",
+                      "minLength": 1,
+                      "description": "Delimiter character to use to split values"
+                    },
+                    "quoteChar": {
+                      "type": "string",
+                      "default": "\"",
+                      "title": "Quote char",
+                      "minLength": 1,
+                      "description": "Character used to quote literal values"
+                    },
+                    "escapeChar": {
+                      "type": "string",
+                      "default": "\"",
+                      "title": "Escape char",
+                      "minLength": 1,
+                      "description": "Character used to escape the quote character in field values"
+                    },
+                    "timeField": {
+                      "type": "string",
+                      "title": "Timestamp field",
+                      "description": "Optional timestamp field name in extracted events"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "existingOrNew": {
+              "enum":["existing"],
+              "description": "Whether to use an existing Event Breaker Ruleset or create a new one inline."
+            },
+            "existingRule": {
+              "type": "string",
+              "default": "",
+              "title": "Existing ruleset",
+              "description": "ID of an existing event breaker ruleset to apply.",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

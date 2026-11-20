@@ -1,0 +1,62 @@
+{
+  "type": "object",
+  "title": "",
+  "required": ["templates"],
+  "properties": {
+    "templates": {
+      "type": "array",
+      "title": "Templates",
+      "description": "Array of template definitions. Uses event.__template_id to select template at runtime.",
+      "items": {
+        "type": "object",
+        "title": "Template definition",
+        "required": ["id", "content", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Template ID",
+            "description": "Unique identifier for this template",
+            "minLength": 1
+          },
+          "content": {
+            "type": "string",
+            "title": "Template content",
+            "description": "Handlebars template string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Optional description of what this template is used for"
+          },
+          "type": {
+            "type": "string",
+            "title": "Template type",
+            "description": "Type categorization for the template (e.g., Universal, Email, Slack)",
+            "default": "Universal"
+          }
+        }
+      }
+    },
+    "targetField": {
+      "type": "string",
+      "title": "Target field",
+      "description": "Field name to store the rendered template result. Defaults to _raw.",
+      "default": "_raw",
+      "jsExpression": "false"
+    },
+    "parseJson": {
+      "type": "boolean",
+      "title": "Parse as JSON",
+      "description": "Parse the rendered template as JSON and store as an object instead of a string. Useful for building structured data like Slack blocks.",
+      "default": false
+    },
+    "removeOnNull": {
+      "type": "boolean",
+      "title": "Remove field if empty",
+      "description": "Remove the target field if the rendered result is empty or null.",
+      "default": true
+    }
+  }
+}

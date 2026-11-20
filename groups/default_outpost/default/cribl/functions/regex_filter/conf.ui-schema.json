@@ -1,0 +1,16 @@
+{
+  "regex": {
+    "ui:widget": "RegexInput"
+  },
+  "regexList": {
+    "ui:field": "Table",
+    "items": {
+      "regex": {
+        "ui:widget": "RegexInput",
+        "ui:options": {
+          "columnWidth": "100%"
+        }
+      }
+    }
+  }
+}

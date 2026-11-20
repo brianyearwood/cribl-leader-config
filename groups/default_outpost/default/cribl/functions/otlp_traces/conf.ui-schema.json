@@ -1,0 +1,28 @@
+{
+  "dropNonTraceEvents": {
+    "ui:options": {
+      "labelInline": true,
+      "labelWidth": "150px",
+      "titleInlineStyle": {
+        "text-align": "left"
+      }
+    }
+  },
+  "batchOTLPTraces": {
+    "ui:options": {
+      "labelInline": true,
+      "labelWidth": "150px",
+      "titleInlineStyle": {
+        "text-align": "left"
+      }
+    }
+  },
+  "metadataKeys": {
+    "ui:field": "Tags"
+  },
+  "otlpVersion": {
+    "ui:options": {
+      "allowClear": false
+    }
+  }
+}

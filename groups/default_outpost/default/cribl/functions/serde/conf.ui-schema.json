@@ -1,0 +1,118 @@
+{
+  "mode": {
+    "ui:options": { "width": "100%" }
+  },
+  "type": {
+    "ui:widget": "ParserSelect",
+    "ui:title": false,
+    "ui:options": { "width": "100%", "autoParse": true }
+  },
+  "srcField": {
+    "ui:options": { "inline": true, "width": "40%", "inlineStyle": { "padding": "0" } },
+    "ui:emptyValue": ""
+  },
+  "dstField": {
+    "ui:options": "{ inline: true, width: conf.type === 'kvp' ? '40%' : '60%' }",
+    "ui:forceRender": true
+  },
+  "cleanFields": {
+    "ui:options": { "inline": true, "width": "20%", "labelInline": false }
+  },
+  "delimChar": {
+    "ui:options": { "inline": true, "width": "25%", "inlineStyle": { "padding": "0" } }
+  },
+  "escapeChar": {
+    "ui:options": { "inline": true, "width": "25%" }
+  },
+  "quoteChar": {
+    "ui:options": { "inline": true, "width": "25%" }
+  },
+  "nullValue": {
+    "ui:options": { "inline": true, "width": "25%" },
+    "ui:emptyValue": ""
+  },
+  "fieldFilterExpr": {
+    "ui:widget": "JsInput"
+  },
+  "fields": {
+    "ui:field": "Tags",
+    "ui:options": {
+      "tokenProcessingExp": "token.replace(/(^\\W+)|(\\W+$)/g, '').replace(/\\W+/g, '_')",
+      "separator": "value.indexOf(',') > -1 ? /[,]+/g : /[\\s]+/g",
+      "popupEditor": "ParserEditor",
+      "updateFormProperties": ["mode", "type", "srcField", "keep", "remove", "fieldFilterExpr"],
+      "parserFormPath": "conf"
+    }
+  },
+  "keep": {
+    "ui:field": "Tags",
+    "ui:options": {
+      "typeaheadItems": "fields"
+    }
+  },
+  "remove": {
+    "ui:field": "Tags",
+    "ui:options": {
+      "typeaheadItems": "fields"
+    }
+  },
+  "allowedKeyChars": {
+    "ui:field": "Tags",
+    "ui:options": { "inline": true, "width": "50%" }
+  },
+  "allowedValueChars": {
+    "ui:field": "Tags",
+    "ui:options": { "inline": true, "width": "50%" }
+  },
+  "pattern": {
+    "ui:widget": "GrokInput",
+    "ui:options": {
+      "numLines": 10,
+      "language": "grok",
+      "jsonSchema": true,
+      "popupEditor": "GrokEditor"
+    }
+  },
+  "patternList": {
+    "ui:field": "Table",
+    "items": {
+      "regex": {
+        "ui:options": {
+          "columnWidth": "100%"
+        }
+      }
+    }
+  },
+  "regex": {
+    "ui:widget": "RegexInput",
+    "ui:forceRender": true,
+    "ui:options": {
+      "eventFieldProperty": "srcField"
+    }
+  },
+  "regexList": {
+    "ui:field": "Table",
+    "ui:forceRender": true,
+    "items": {
+      "regex": {
+        "ui:widget": "RegexInput",
+        "ui:forceRender": true,
+        "ui:options": {
+          "eventFieldProperty": "srcField"
+        }
+      }
+    }
+  },
+  "fieldNameExpression": {
+    "ui:widget": "JsInput"
+  },
+  "ui:options": {
+    "groups": {
+      "advanced": {
+        "title": "Advanced Settings",
+        "collapsed": true,
+        "properties": ["allowedKeyChars", "allowedValueChars", "iterations", "fieldNameExpression", "overwrite"]
+      }
+    }
+  }
+}

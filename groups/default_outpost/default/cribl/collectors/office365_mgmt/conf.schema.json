@@ -1,0 +1,60 @@
+{
+  "type": "object",
+  "title": "",
+  "required": ["plan_type","tenant_id","app_id","client_secret","content_type"],
+  "properties": {
+    "plan_type": {
+      "type": "string",
+      "title": "Subscription plan",
+      "description": "Microsoft 365 subscription plan for your organization, typically Enterprise",
+      "enum": [ "enterprise_gcc", "gcc","gcc_high", "dod" ],
+      "enumNames": [ "Enterprise", "GCC Government Plan", "GCC High Government Plan", "DoD government plan" ],
+      "default": "enterprise_gcc"
+    },
+    "tenant_id": {
+      "type": "string",
+      "title": "Tenant identifier",
+      "minLength": 1,
+      "description": "Directory ID (tenant identifier) in Azure Active Directory"
+    },
+    "app_id": {
+      "type": "string",
+      "title": "Application identifier",
+      "minLength": 1,
+      "description": "Identifier of the registered application in Azure Active Directory."
+    },
+    "client_secret": {
+      "type": "string",
+      "title": "Client secret",
+      "description": "Application key of the registered application.",
+      "minLength": 1,
+      "encrypt": true
+    },
+    "publisher_identifier": {
+      "type": "string",
+      "title": "Publisher identifier",
+      "description": "Optional PublisherIdentifier to use in API requests, defaults to tenant id if not defined."
+    },
+    "content_type": {
+      "type": "string",
+      "title": "Content type",
+      "description": "The type of content to retrieve from the Microsoft 365 management communications API.",
+      "enum": [ "Audit.AzureActiveDirectory", "Audit.Exchange", "Audit.SharePoint", "Audit.General", "DLP.All" ],
+      "enumNames": [ "Active Directory", "Exchange", "SharePoint", "General", "Data Loss Prevention" ],
+      "default": "Audit.AzureActiveDirectory"
+    },
+    "ingestionLag": {
+      "type": "number",
+      "title": "Ingestion lag (minutes)",
+      "description": "This is necessary because there can be a delay of 60 - 90 minutes before Microsoft 365 events are available for retrieval. This setting will adjust the date range passed to the management activity API to account for the delay.",
+      "default": 0
+    },
+    "rejectUnauthorized": {
+      "type": "boolean",
+      "title": "Reject unauthorized certificates",
+      "description": "Reject certificates that cannot be verified against a valid CA (such as self-signed certificates)",
+      "default": false,
+      "defaultNew": true
+    }
+  }
+}

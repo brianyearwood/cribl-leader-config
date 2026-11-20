@@ -1,0 +1,14 @@
+{
+  "fieldConditions": {
+    "ui:field": "Table"
+  },
+  "hints":{
+    "ui:field": "KeyValue",
+    "key": {
+      "ui:placeholder": "Enter key"
+    },
+    "value": {
+      "ui:placeholder": "Enter value"
+    }
+  }
+}

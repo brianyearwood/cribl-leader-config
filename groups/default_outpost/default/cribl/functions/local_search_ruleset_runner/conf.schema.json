@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "title": "",
+  "additionalProperties": false,
+  "properties": {
+    "rulesetType": {
+      "type": "string",
+      "enum": ["dataset", "datatype"],
+      "title": "Ruleset Type",
+      "description": "Type of ruleset to apply: dataset or datatype."
+    },
+    "rulesetId": {
+      "type": "string",
+      "title": "Ruleset ID",
+      "description": "ID of the ruleset to apply."
+    },
+    "ruleset": {
+      "type": "object",
+      "title": "Full ruleset",
+      "description": "Full ruleset definition, used with live data capture for draft or unsaved rulesets."
+    },
+    "markAndIncludeDroppedEvents": {
+      "type": "boolean",
+      "title": "Mark and include dropped events",
+      "description": "Only for use with live data capture. Mark events that were dropped by dataset rules and still include them for capture",
+      "default": false
+    }
+  }
+}

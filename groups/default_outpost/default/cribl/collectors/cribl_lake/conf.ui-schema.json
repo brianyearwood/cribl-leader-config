@@ -1,0 +1,30 @@
+{
+  "ui:options": {
+    "groups": {
+      "lakeSettings": {
+        "title": "",
+        "collapsible": false,
+        "properties": ["storageLocationId", "dataset"]
+      }
+    }
+  },
+  "storageLocationId": {
+    "ui:widget": "CriblLakeLookup",
+    "ui:options": {
+      "resourceType": "storageLocation",
+      "ignoreContext": true,
+      "valueProp": "id"
+    }
+  },
+  "dataset": {
+    "ui:placeholder": "Select Lake Dataset",
+    "ui:widget": "CriblLakeLookup",
+    "ui:forceRender": true,
+    "ui:options": {
+      "resourceType": "dataset",
+      "ignoreContext": true,
+      "valueProp": "id",
+      "createType": "lakeDataset"
+    }
+  }
+}

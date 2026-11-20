@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "title": "Gen stats configuration",
+  "additionalProperties": false,
+  "properties": {
+    "fields":{
+      "type":"array",
+      "description": "List of field names from which to generate statistics.",
+      "items": {
+        "type":"string"
+      }
+    }
+  }
+}

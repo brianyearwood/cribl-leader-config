@@ -1,0 +1,52 @@
+{
+  "overwrite": {
+    "ui:options": { "inline": true }
+  },
+  "fields": {
+    "ui:field": "Table",
+    "ui:options": {
+      "addLabel": "Add to List"
+    },
+    "items": {
+      "inFieldName": {
+        "ui:options": {
+          "columnWidth": "35%"
+        }
+      },
+      "outFieldExpr": {
+        "ui:widget": "JsInput",
+        "ui:options": {
+          "columnWidth": "50%"
+        }
+      },
+      "metricType": {
+        "ui:options": {
+          "columnWidth": "15%"
+        }
+      }
+    }
+  },
+  "removeMetrics": {
+    "ui:field": "Tags"
+  },
+  "dimensions": {
+    "ui:field": "Tags"
+  },
+  "removeDimensions": {
+    "ui:field": "Tags"
+  },
+  "ui:options": {
+    "groups": {
+      "metrics": {
+        "title": "Metrics",
+        "collapsed": false,
+        "properties": ["fields", "removeMetrics"]
+      },
+      "dimensions": {
+        "title": "Dimensions",
+        "collapsed": false,
+        "properties": ["dimensions", "removeDimensions"]
+      }
+    }
+  }
+}
