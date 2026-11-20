@@ -1,0 +1,125 @@
+atlas_newton_cmdb_key_value:
+  type: collection
+  ttl: 24h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: false
+  schedule:
+    cronSchedule: 0 5 * * *
+    maxConcurrentRuns: 1
+    skippable: true
+    run:
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      logLevel: info
+      jobTimeout: 60m
+      mode: run
+      timeRangeType: relative
+      timeWarning: {}
+      expression: "true"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      stateTracking: {}
+      timestampTimezone: UTC
+    enabled: true
+  streamtags: []
+  workerAffinity: false
+  collector:
+    conf:
+      discovery:
+        discoverType: none
+      collectMethod: get
+      pagination:
+        type: response_body
+        maxPages: 0
+        attribute:
+          - count
+        lastPageExpr: count<10000
+        limit: 50
+        limitField: limit
+        nextRelationAttribute: '"next-page"'
+        offsetField: offset
+        zeroIndexed: false
+      authentication: basic
+      timeout: 0
+      useRoundRobinDns: false
+      disableTimeFilter: false
+      decodeUrl: false
+      rejectUnauthorized: false
+      captureHeaders: false
+      stopOnEmptyResults: true
+      safeHeaders: []
+      retryRules:
+        type: backoff
+        interval: 20000
+        limit: 5
+        multiplier: 2
+        maxIntervalMs: 20000
+        codes:
+          - 429
+          - 503
+        enableHeader: true
+        retryConnectTimeout: false
+        retryConnectReset: false
+        retryHeaderName: retry-after
+      microsoftGraphDelta: {}
+      __scheduling:
+        stateTracking: {}
+      authHeaderExpr: "`Bearer ${token}`"
+      authHeaderKey: Authorization
+      authRequestHeaders:
+        - name: Content-Type
+          value: "#42:UHrw+9a3UIwG/g0F+LPDl5ZEFtXKwfTLQTcD//DEXm8mzCkAAcWNqfHq6Yfy/iEs"
+        - name: x-snow-auth
+          value: "#42:Y9xhGNBPXQo0FFCDaL4OX6w121vI77/fbeEnuzxgWow="
+      collectBody: "'${token}'"
+      collectRequestHeaders:
+        - name: Content-Type
+          value: "#42:dq5K3dVPJYcCxvwg2XbkWJBT2hzrHMSMzorGwpFRdveWZfXCbeUYdQhzeWH1zzZY"
+        - name: token
+          value: "#42:z8+G//Z/aBFoREnw6DB4LJIL9dJtlkc+xySJkgxgJ7k="
+      collectRequestParams:
+        - name: collection
+          value: "'cmdb_key_value'"
+        - name: count
+          value: "10000"
+        - name: filter
+          value: "'{\"_deleted\": 0, \"key\": {\"$in\": [\"subType\",\"Last Seen
+            Online\",\"osType\",\"osImage\",\"cmdbReference\",\"application\",\
+            \"databricks-environment\",\"dbLifecycle\"]}}'"
+        - name: project
+          value: "'{\"configuration_item\":1,\"key\":1,\"tag\":1,\"value\":1,\"_timestamp\
+            \":1}'"
+        - name: cursor
+          value: "`splunk-key-value-cursor_${timestamp}`"
+      collectUrl: "`https://atlascache.ubs.net/api/v2/cursor/full`"
+      loginBody: '`{ "user": "${username}", "password": "${password}" }`'
+      loginUrl: "`https://atlascache.ubs.net/api/v1/login`"
+      password: "#42:QgBZIXyN2IWMgW6FwpHy1xqoAF3fpEqokMqX3fJ3KLMQqKGJEWKjoL0gUmvKrRXc"
+      tokenRespAttribute: $.token
+      username: "#42:yam7jS4/nmR2ZtWgybzycDRiELVBCmgnNsyyu9j8i6D1z9RqTe4/fhd/4A6skadn"
+    destructive: false
+    encoding: utf8
+    type: rest
+  input:
+    type: collection
+    staleChannelFlushMs: 10000
+    sendToRoutes: false
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    breakerRulesets:
+      - ELM Atlas
+    metadata:
+      - name: index
+        value: "'newton'"
+      - name: sourcetype
+        value: "'atlascache:newton:cmdb'"
+      - name: source
+        value: "'cmdb_key_value'"
+      - name: collection
+        value: "'cmdb_key_value'"
+    output: splunk_elm_us_sec
+    pipeline: passthru
+  savedState: {}
+  notifications: []
