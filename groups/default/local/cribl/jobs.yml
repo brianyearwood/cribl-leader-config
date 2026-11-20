@@ -91,7 +91,7 @@ atlas_newton_cmdb_key_value:
           value: "'{\"configuration_item\":1,\"key\":1,\"tag\":1,\"value\":1,\"_timestamp\
             \":1}'"
         - name: cursor
-          value: "`splunk-key-value-cursor_${timestamp}`"
+          value: "`splunk-key-value-cursor_${Date.now()}`"
       collectUrl: "`https://webhook.site/0e8a6a97-26c8-4e2b-978a-6af1a794a8b2`"
       loginBody: '`{ "user": "${username}", "password": "${password}" }`'
       loginUrl: "`https://atlascache.ubs.net/api/v1/login`"
