@@ -1,0 +1,1 @@
+exports.name="Detection Rules";exports.version="1.0.0";exports.group="Advanced";exports.hidden=true;exports.sync=true;exports.disabled=false;let engine;exports.init=e=>{engine=C.internal.DetectionRulesFactory.create("func:detection_rules");return engine.init(e)};exports.process=e=>engine.process(e);exports.unload=()=>engine.unload();

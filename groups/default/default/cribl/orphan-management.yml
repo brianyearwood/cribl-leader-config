@@ -1,0 +1,3 @@
+scanInterval: 1
+orphanDetectionThreshold: 20
+disabled: false

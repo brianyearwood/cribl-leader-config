@@ -1,0 +1,114 @@
+{
+  "type": "object",
+  "title": "Notification Policies Configuration",
+  "properties": {
+    "policies": {
+      "type": "array",
+      "title": "Policies",
+      "description": "List of notification routing policies evaluated in order",
+      "items": {
+        "type": "object",
+        "required": ["id", "templateTargetPairs", "order"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Policy ID",
+            "description": "Unique identifier for this policy",
+            "minLength": 1
+          },
+          "disabled": {
+            "type": "boolean",
+            "title": "Disabled",
+            "description": "If true, this policy will be skipped during evaluation",
+            "default": false
+          },
+          "waitToGroup": {
+            "type": "integer",
+            "title": "Wait to Group (Minutes)",
+            "description": "Time to wait (in minutes) to group similar alerts before sending",
+            "minimum": 0
+          },
+          "groupByLabels": {
+            "type": "array",
+            "title": "Group By Labels",
+            "description": "Event fields to use for grouping",
+            "items": {
+              "type": "string"
+            }
+          },
+          "conditions": {
+            "type": "array",
+            "title": "OR Conditions",
+            "description": "List of conditions. If ANY condition matches (OR), the policy applies. Each condition is a list of tags that must ALL match (AND).",
+            "items": {
+              "type": "array",
+              "title": "AND Group",
+              "items": {
+                "type": "object",
+                "required": ["key", "operator", "value"],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "title": "Field Name",
+                    "description": "Event field name to match against",
+                    "minLength": 1
+                  },
+                  "operator": {
+                    "type": "string",
+                    "title": "Operator",
+                    "description": "Comparison operator",
+                    "enum": ["=", "!=", "=~", "!~"],
+                    "x-speakeasy-enums": ["Equal", "NotEqual", "RegexMatch", "RegexNotMatch"]
+                  },
+                  "value": {
+                    "title": "Value",
+                    "description": "Value to compare against (string, number, boolean)",
+                    "oneOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "templateTargetPairs": {
+            "type": "array",
+            "title": "Template & Target Pairs",
+            "description": "List of targets to route to and the templates to use",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["templateId", "targetId"],
+              "properties": {
+                "templateId": {
+                  "type": "string",
+                  "title": "Template ID",
+                  "description": "ID of the notification template to use"
+                },
+                "targetId": {
+                  "type": "string",
+                  "title": "Target ID",
+                  "description": "ID of the notification target (output)"
+                }
+              }
+            }
+          },
+          "final": {
+            "type": "boolean",
+            "title": "Final",
+            "description": "If true, stop evaluating further policies after this one matches",
+            "default": false
+          },
+          "order": {
+            "type": "integer",
+            "title": "Order",
+            "description": "Evaluation order of this policy (lower numbers evaluated first)",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+# Metrics job-queue tuning. Governs per-engine search lane partitions and the
+# derived metrics_search socket pool.
+# A deployment with no file (or missing keys) falls back to the derived defaults.
+defaults:
+  userLanes: '25%'        # percent of engine cores -> user lanes
+  minUserLanes: 3
+  maxUserLanes: 16
+
+  classes:
+    monitor:
+      lanes: '40%'        # of userLanes; floor of 1; interactive gets the remainder
+
+# Waiting capacity is fixed at 300 interactive jobs and 2000 monitor jobs.
+# Expiry follows each query's overall deadline.
+# Internal concurrency is fixed at 2 lanes; automatic socket sizing uses a
+# fixed fan-out allowance of 12 per lane. Audit sweep policy uses code defaults.
+
+# Per-engine overrides (DeepPartial of the block above), e.g.:
+# engines:
+#   <engineId>:
+#     userLanes: '50%'

@@ -1,0 +1,1238 @@
+AWS Ruleset:
+  lib: cribl
+  description: Event breaking rules for common AWS data sources
+  tags: flowlogs,elb,alb,loadbalancer,cdn,cloudtrail
+  rules:
+    - name: AWS CloudTrail
+      condition: /CloudTrail/.test(source)
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: "%Y-%m-%dT%H:%M:%SZ"
+      timestampTimezone: utc
+      maxEventBytes: 51200
+      jsonExtractAll: false
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: Records
+      jsonTimeField: eventTime
+    - name: AWS VPC Flow
+      condition: sourcetype=='aws:cloudwatchlogs:vpcflow' || /^\d+\s+(?:\S+\s+){1,20}eni-[a-f0-9]{8,17}\b/m.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /\s(?=\d{10}\s\d{10}\s(?:ACCEPT|REJECT|-))/
+      timestamp:
+        type: format
+        length: 150
+        format: "%s"
+      timestampTimezone: utc
+      maxEventBytes: 1024
+    - name: AWS ALB
+      condition: sourcetype=='aws:alb:accesslogs' || /^(?:https?|h2|wss?)\s\d+-\d+-\d+.*?arn:aws:elasticloadbalancing/.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /\w+\s/
+      timestamp:
+        type: format
+        length: 150
+        format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+      timestampTimezone: local
+      maxEventBytes: 4096
+    - name: AWS ELB
+      condition: sourcetype=='aws:elb:accesslogs' ||/^\d+-\d+-\d+.*?(?:\d+\.\d+\s){3}/.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+      timestampTimezone: local
+      maxEventBytes: 4096
+    - name: AWS Cloudfront Web
+      condition: sourcetype=='aws:cloudfront:accesslogs' || /^\d+-\d+-\d+\t\d+:\d+:\d+\t[a-zA-Z]{3}[-\w]*\t\d+(?:\t[^\t]+)+$/m.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: "%Y-%m-%d\t%H:%M:%S"
+      timestampTimezone: utc
+      maxEventBytes: 4096
+Azure Ruleset:
+  lib: cribl
+  description: Event breaking rules for Azure VNet Flow Logs
+  tags: azure,flowlog,vnet,nsg
+  rules:
+    - name: Azure VNet Flow Log
+      condition: /"records"\s*:/.test(_raw) && /"flowRecords"/.test(_raw) && /"flowTuples"/.test(_raw)
+      type: azure_flowlog
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+      timestampTimezone: utc
+      maxEventBytes: 51200
+Apache Ruleset:
+  lib: cribl
+  description: Event breaking rules for Apache Common and Combined logs
+  tags: apache,common,combined
+  rules:
+    - name: Apache Common
+      condition: sourcetype=='access_common' || /^(\S+\s){3}\[[^\]]+\]\s"[^"]+"(\s+\S+){2}$/m.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /\[/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %d/%b/%Y:%H:%M:%S %Z
+      timestampTimezone: local
+      maxEventBytes: 4096
+    - name: Apache Combined
+      condition: sourcetype=='access_combined' || /^(\S+\s){3}\[[^\]]+\]\s"[^"]+"(\s+\S+){3,}/.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /\[/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %d/%b/%Y:%H:%M:%S %Z
+      timestampTimezone: local
+      maxEventBytes: 4096
+Cisco Ruleset:
+  lib: cribl
+  description: Event breaking rules for common Cisco data source
+  tags: cisco,asa,estreamer
+  rules:
+    - name: Cisco ASA
+      condition: sourcetype=='cisco:asa' || /%ASA-\d-\d{6}:/.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %b %d %H:%M:%S
+      timestampTimezone: local
+      maxEventBytes: 1024
+    - name: Cisco FWSM
+      condition: sourcetype=='cisco:fwsm' || /%FWSM-\d-\d{6}:/.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %b %d %H:%M:%S
+      timestampTimezone: local
+      maxEventBytes: 1024
+    - name: Cisco Estreamer
+      condition: sourcetype=='cisco:estreamer:data' || /^rec_type=.*?event_sec=/.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /event_sec=/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %s
+      timestampTimezone: utc
+      maxEventBytes: 8192
+Palo Alto Ruleset:
+  lib: cribl
+  description: Event breaking rules for common Palo Alto data source
+  tags: palo,traffic,threat,system,config
+  rules:
+    - name: Palo Alto Traffic
+      condition: sourcetype=='pan:traffic' || /^(?:[^,]+,)+TRAFFIC,.*?0x\d{2,}(?:,[^,]*)+$/m.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /^(?:[^,]*,){6}/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %Y/%m/%d %H:%M:%S
+      timestampTimezone: local
+      maxEventBytes: 8192
+    - name: Palo Alto Threat
+      condition: sourcetype=='pan:threat' || /^(?:[^,]+,)+THREAT,.*?0x\d{2,}(?:,[^,]*)+$/m.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /^(?:[^,]*,){6}/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %Y/%m/%d %H:%M:%S
+      timestampTimezone: local
+      maxEventBytes: 8192
+    - name: Palo Alto System
+      condition:  sourcetype=='pan:system' || /^(?:[^,]+,)+SYSTEM(?:,[^,]*)+$/m.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /^(?:[^,]*,){6}/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %Y/%m/%d %H:%M:%S
+      timestampTimezone: local
+      maxEventBytes: 1024
+    - name: Palo Alto Config
+      condition: sourcetype=='pan:config' || /^(?:[^,]+,)+CONFIG(?:,[^,]*)+$/m.test(_raw)
+      eventBreakerRegex: /[\n\r]+/
+      timestampAnchorRegex: /^(?:[^,]*,){6}/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %Y/%m/%d %H:%M:%S
+      timestampTimezone: local
+      maxEventBytes: 1024
+Bro Ruleset:
+  lib: cribl
+  description: Event breaking rules for Zeek (formerly Bro) logs
+  tags: bro
+  rules:
+    - name: Bro
+      condition: sourcetype=='bro' || sourcetype.startsWith('bro_') || /^\d{10}\.\d{6}(?:\t+[^\t]+)+/.test(_raw)
+      eventBreakerRegex: /[\r\n]+(?=\d{10}\.\d{6})/m
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: >-
+          %s.%f
+      timestampTimezone: utc
+      maxEventBytes: 4096
+Cribl:
+  lib: cribl
+  description: Event breaking rules for new line delimited json data
+  tags: cribl,ndjson
+  rules:
+    - condition: "true"
+      type: json
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      maxEventBytes: 1024000
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: ndjson
+      jsonTimeField: _time
+Lakehouse Engine Raw HTTP:
+  lib: cribl
+  description: Event breaking rules for the Lakehouse Engine Raw HTTP source. Splits on newlines, allows large events, and performs no timestamp extraction.
+  tags: cribl,lakehouse
+  rules:
+    - condition: "true"
+      type: regex
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: none
+      timestampTimezone: local
+      maxEventBytes: 1048576
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: rawHttp
+Netskope Transaction Events:
+  lib: cribl
+  description: Event breaking rules for Netskope data in CSV format
+  tags: csv, netskope
+  rules:
+    - condition: source.endsWith('csv') || source.endsWith('csv.gz') || cribl_archive_source.endsWith('csv')
+      type: csv
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: "%Y-%m-%d,%H:%M:%S"
+      timestampTimezone: utc
+      maxEventBytes: 1024000
+      disabled: false
+      delimiter: ","
+      quoteChar: '"'
+      escapeChar: '"'
+      name: netskope
+CSV Ruleset:
+  lib: custom
+  description: Event breaking rules for data in CSV format
+  tags: csv
+  rules:
+    - condition: "true"
+      type: csv
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      maxEventBytes: 1024000
+      disabled: false
+      delimiter: ","
+      quoteChar: '"'
+      escapeChar: '"'
+      name: csv
+Office 365:
+  lib: cribl
+  description: Event breaking rules for Office 365 sources
+  rules:
+    - condition: source.endsWith('healthOverviews') || source.endsWith('HistoricalStatus')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      maxEventBytes: 51200
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: status
+      jsonArrayField: value
+      jsonTimeField: StatusTime
+    - condition: source.endsWith('messages')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      maxEventBytes: 51200
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: value
+      jsonTimeField: lastModifiedDateTime
+      name: messages
+    - condition: source.includes('feed/audit')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+        format: ""
+      timestampTimezone: utc
+      maxEventBytes: 51200
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: mgmt-activity
+      jsonTimeField: CreationTime
+    - condition: source.includes('MessageTrace')
+      type: json_array
+      jsonArrayField: value
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: "%Y-%m-%dT%H:%M:%S.%f"
+      timestampTimezone: utc
+      maxEventBytes: 51200
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: msg-trace
+      jsonTimeField: Received
+OData JSON:
+  lib: cribl
+  description: Event breaking rules for OData JSON responses
+  rules:
+    - condition: /"value"\s*:\s*\[/.test(_raw)
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      maxEventBytes: 1048576
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: value
+      parentFieldsToCopy:
+        - '@odata.context'
+      name: generic
+    - condition: "true"
+      type: json
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      maxEventBytes: 1048576
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: single-object
+Cribl - Do Not Break Ruleset:
+  lib: cribl
+  description: Special rule to NOT break streams into events (capped by Max Event Bytes)
+  rules:
+    - condition: "true"
+      type: regex
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      maxEventBytes: 1048576
+      eventBreakerRegex: /^\b$/
+      name: noBreak1MB
+Splunk Search Ruleset:
+  lib: cribl
+  description: Event breaking rules for Splunk Search sources
+  tags: csv,json
+  rules:
+    - condition: __outputMode === "csv"
+      type: csv
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      maxEventBytes: 102400
+      delimiter: ","
+      quoteChar: '"'
+      escapeChar: '"'
+      name: csv
+    - condition: __outputMode === "json"
+      type: json
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      maxEventBytes: 102400
+      name: json
+Cribl Search:
+  lib: cribl
+  description: Event breaking rules for new line delimited json data
+  tags: cribl,ndjson
+  rules:
+    - condition: "true"
+      type: json
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      maxEventBytes: 1024000
+      eventBreakerRegex: /[\n\r]+/
+      name: ndjson
+Wiz Ruleset:
+  lib: cribl
+  minRawLength: 256
+  tags: wiz
+  description: Event breaking rules for data retrieved from the Wiz API
+  rules:
+    - condition: _raw.startsWith('{"data":{"configurationFindings":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.configurationFindings.nodes
+      name: configurationFindings
+      jsonTimeField: firstSeenAt
+    - condition: _raw.startsWith('{"data":{"issues":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.issues.nodes
+      jsonTimeField: createdAt
+      name: issues
+    - condition: _raw.startsWith('{"data":{"vulnerabilityFindings":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.vulnerabilityFindings.nodes
+      jsonTimeField: updatedAt
+      name: vulnerabilities
+    - condition: _raw.startsWith('{"data":{"auditLogEntries":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.auditLogEntries.nodes
+      jsonTimeField: timestamp
+      name: auditLogEntries
+    - condition: _raw.startsWith('{"data":{"detections":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.detections.nodes
+      jsonTimeField: updatedAt
+      name: detections
+      parentFieldsToCopy: []
+    - condition: _raw.startsWith('{"data":{"applicationEndpoints":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.applicationEndpoints.nodes
+      jsonTimeField: updatedAt
+      name: applicationEndpoints
+    - condition: _raw.startsWith('{"data":{"cloudResourcesV2":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: CloudResourcesV2
+      jsonArrayField: data.cloudResourcesV2.nodes
+      jsonTimeField: updatedAt
+Wiz Ruleset V2:
+  lib: cribl
+  minRawLength: 256
+  tags: wiz
+  description: Event breaking rules for data retrieved from the Wiz API (V2 - uses updatedAt/statusChangedAt)
+  rules:
+    - condition: _raw.startsWith('{"data":{"configurationFindings":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.configurationFindings.nodes
+      name: configurationFindings
+      jsonTimeField: updatedAt
+    - condition: _raw.startsWith('{"data":{"issues":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.issues.nodes
+      jsonTimeField: statusChangedAt
+      name: issues
+    - condition: _raw.startsWith('{"data":{"vulnerabilityFindings":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.vulnerabilityFindings.nodes
+      jsonTimeField: updatedAt
+      name: vulnerabilities
+    - condition: _raw.startsWith('{"data":{"auditLogEntries":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.auditLogEntries.nodes
+      jsonTimeField: timestamp
+      name: auditLogEntries
+    - condition: _raw.startsWith('{"data":{"detections":{"nodes":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.detections.nodes
+      jsonTimeField: updatedAt
+      name: detections
+      parentFieldsToCopy: []
+    - condition: _raw.startsWith('{"data":{"applicationEndpoints":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: data.applicationEndpoints.nodes
+      jsonTimeField: updatedAt
+      name: applicationEndpoints
+    - condition: _raw.startsWith('{"data":{"cloudResourcesV2":')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: CloudResourcesV2
+      jsonArrayField: data.cloudResourcesV2.nodes
+      jsonTimeField: updatedAt
+OpenAI API Ruleset:
+  lib: cribl
+  minRawLength: 256
+  tags: openai
+  description: Event breaking rules for data retrieved from OpenAI organization endpoints
+  rules:
+    - condition: source.includes('/organization/audit_logs') || _raw.includes('organization.audit_log')
+      type: json_array
+      timestampAnchorRegex: /effective_at/
+      jsonTimeField: 'effective_at'
+      timestamp:
+        type: auto
+        length: 20
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: audit_log
+      jsonArrayField: data
+      fields:
+        - name: __first_id
+          value: first_id
+        - name: __last_id
+          value: last_id
+    - condition: source.includes('/organization/usage/') || source.includes('/organization/costs') || /"object"\s*:\s*"organization\.usage\./.test(_raw) || /"object"\s*:\s*"organization\.costs\./.test(_raw)
+      type: json_array
+      timestampAnchorRegex: /end_time/
+      jsonTimeField: 'timestamp'
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: page
+      jsonArrayField: data.results
+    - condition: source.includes('/organization/users') || source.includes('/organization/projects') || /"object"\s*:\s*"list"/.test(_raw)
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: current
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: list
+      jsonArrayField: data
+    - condition: "true"
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: current
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: default
+      jsonArrayField: data
+OpenAI Compliance Logs:
+  lib: cribl
+  description: Event breaking rules for OpenAI Compliance Logs events
+  tags: openai,compliance
+  rules:
+    - condition: "true"
+      type: json
+      timestampAnchorRegex: /timestamp/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: UTC
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 1024000
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: compliance_log
+ServiceNow Table API Ruleset:
+  lib: cribl
+  minRawLength: 256
+  tags: servicenow,json
+  description: Event breaking rules for ServiceNow Table API JSON (result array per record)
+  rules:
+    - condition: "true"
+      type: json_array
+      timestampAnchorRegex: /"sys_updated_on"\s*:\s*\{[^}]*"value"\s*:\s*"/
+      timestamp:
+        type: format
+        length: 256
+        format: "%Y-%m-%d %H:%M:%S"
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: table_api_result
+      jsonArrayField: result
+Anthropic Compliance Ruleset:
+  lib: cribl
+  minRawLength: 256
+  tags: anthropic_compliance
+  description: Event breaking rules for Anthropic Compliance API
+  rules:
+    - condition: source.includes('/v1/compliance/activities')
+      type: json_array
+      jsonTimeField: created_at
+      timestampAnchorRegex: /created_at/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: activities
+      jsonArrayField: data
+    - condition: source.includes('/chats/') && source.includes('/messages')
+      type: json_array
+      jsonTimeField: created_at
+      timestampAnchorRegex: /created_at/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: chat_messages
+      jsonArrayField: chat_messages
+    - condition: source.includes('/v1/compliance/apps/chats')
+      type: json_array
+      jsonTimeField: updated_at
+      timestampAnchorRegex: /updated_at/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: chats
+      jsonArrayField: data
+    - condition: source.includes('/v1/compliance/apps/projects/')
+      type: json
+      jsonTimeField: updated_at
+      timestampAnchorRegex: /updated_at/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: project_details
+    - condition: source.includes('/v1/compliance/apps/projects')
+      type: json_array
+      jsonTimeField: updated_at
+      timestampAnchorRegex: /updated_at/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: projects
+      jsonArrayField: data
+    - condition: source.includes('/v1/compliance/groups')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: current
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: groups
+      jsonArrayField: data
+    - condition: source.includes('/v1/compliance/organizations/') && source.includes('/users')
+      type: json_array
+      jsonTimeField: created_at
+      timestampAnchorRegex: /created_at/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: org_users
+      jsonArrayField: data
+    - condition: source.includes('/v1/compliance/organizations/') && source.includes('/roles')
+      type: json_array
+      jsonTimeField: created_at
+      timestampAnchorRegex: /created_at/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: org_roles
+      jsonArrayField: data
+    - condition: source.includes('/v1/compliance/organizations')
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: current
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: organizations
+      jsonArrayField: data
+    - condition: "true"
+      type: json_array
+      jsonTimeField: created_at
+      timestampAnchorRegex: /created_at/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: default
+      jsonArrayField: data
+
+Claude Enterprise Analytics Ruleset:
+  lib: cribl
+  minRawLength: 256
+  tags: anthropic_enterprise_analytics
+  description: Breaks Anthropic Analytics API responses at data.results into flat metric events.
+  rules:
+    - condition: "true"
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: current
+        length: 150
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 1048576
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: analytics_data
+      jsonArrayField: data.results
+      parentFieldsToCopy:
+        - '*'
+      fields:
+        - name: _time
+          value: "Date.parse(ending_at) / 1000"
+      fieldsToRemove:
+        - has_more
+        - next_page
+
+Okta API Ruleset:
+  lib: cribl
+  minRawLength: 256
+  description: Event breakers for Okta logs
+  tags: okta
+  rules:
+    - condition: "true"
+      type: json_array
+      timestampAnchorRegex: /published":"/
+      timestamp:
+        type: format
+        length: 150
+        format: "%Y-%m-%dT%H:%M:%S.%LZ"
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: System Logs
+      jsonTimeField: published
+
+Netskope API Ruleset:
+  lib: cribl
+  description: Event breakers for Netskope data export API
+  tags: netskope
+  rules:
+    - condition: "true"
+      type: json_array
+      timestampAnchorRegex: /^"timestamp":/
+      timestamp:
+        type: auto
+      maxEventBytes: 100000000
+      disabled: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: Netskope Events
+      jsonArrayField: result
+
+Salesforce Ruleset:
+  minRawLength: 256
+  rules:
+    - condition: __collectible.attributes.type == 'EventLogFile'
+      type: csv
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: format
+        length: 150
+        format: '%Y%m%d%H%M%S.%f'
+      timestampTimezone: utc
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 1024000
+      disabled: false
+      delimiter: ","
+      quoteChar: '"'
+      escapeChar: '"'
+      timeField: TIMESTAMP
+      name: eventlogfile_csv
+    - condition: __collectible.cursor == 'LoginTime'
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: soql_json_logintime
+      jsonArrayField: records
+      fields: []
+      jsonTimeField: LoginTime
+    - condition: __collectible.cursor == 'CreatedDate'
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: records
+      fields: []
+      jsonTimeField: CreatedDate
+      name: soql_json_createddate
+    - condition: __collectible.cursor == 'LogDate'
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      jsonArrayField: records
+      fields: []
+      jsonTimeField: LogDate
+      name: soql_json_logdate
+    - condition: "true"
+      type: json_array
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: soql_json_default
+      jsonArrayField: records
+      fields: []
+      jsonTimeField: LastModifiedDate
+  description: "Breaks Salesforce SOQL JSON responses (by cursor timestamp field) and EventLogFile CSV blobs"
+  tags: salesforce
+  lib: cribl
+
+SentinelOne API Ruleset:
+  lib: cribl
+  minRawLength: 256
+  tags: sentinelone
+  description: Event breaking rules for SentinelOne Search
+  rules:
+    - condition: _raw.startsWith('{"data":{"alerts":{"edges":')
+      type: json_array
+      timestampAnchorRegex: /detectedAt|updatedAt/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: UTC
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: sentinelone_graphql_alerts
+      jsonArrayField: data.alerts.edges
+    - condition: _raw.startsWith('{"data":{"vulnerabilities":')
+      type: json_array
+      timestampAnchorRegex: /detectedAt|updatedAt/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: UTC
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: sentinelone_graphql_vulnerabilities
+      jsonArrayField: data.vulnerabilities.edges
+    - condition: "true"
+      type: json_array
+      timestampAnchorRegex: /updatedAt|lastScanDate/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 5000000
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: true
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: sentinelone_api
+      jsonArrayField: data
+# maxEventBytes must stay strictly above the Zoom Webhooks Source's accepted body size
+# (ZoomWebhookIn.MAX_BODY_BYTES, currently 1 MiB) because EventBreakerRule.isEventTooBig
+# compares with >=. 5 MiB leaves headroom and keeps every accepted envelope whole.
+Zoom Webhooks:
+  lib: cribl
+  description: Event breaking rules for Zoom webhooks. One envelope is one event, timestamped from event_ts.
+  tags: zoom,webhook
+  rules:
+    - condition: "true"
+      type: regex
+      eventBreakerRegex: /^\b$/
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: current
+      timestampTimezone: utc
+      maxEventBytes: 5242880
+      disabled: false
+      parserEnabled: true
+      parser:
+        mode: extract
+        type: json
+        srcField: _raw
+      fields:
+        - name: _time
+          value: "Number.isFinite(event_ts) && event_ts > 0 ? event_ts / 1000 : _time"
+      name: zoom-webhook

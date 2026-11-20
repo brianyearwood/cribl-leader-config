@@ -1,0 +1,39 @@
+{
+  "fieldFilterExpr": {
+    "ui:widget": "JsInput"
+  },
+  "type": {
+    "ui:widget": "ParserSelect"
+  },
+  "fields": {
+    "ui:field": "Tags"
+  },
+  "dstField": {
+    "ui:options": { "inline": true, "width": "40%" }
+  },
+  "srcField": {
+    "ui:options": { "inline": true, "width": "40%" }
+  },
+  "cleanFields": {
+    "ui:options": { "inline": true, "width": "20%" }
+  },
+  "delimChar": {
+    "ui:options": { "inline": true, "width": "25%" }
+  },
+  "escapeChar": {
+    "ui:options": { "inline": true, "width": "25%" }
+  },
+  "quoteChar": {
+    "ui:options": { "inline": true, "width": "25%" }
+  },
+  "nullValue": {
+    "ui:options": { "inline": true, "width": "25%" },
+    "ui:emptyValue": ""
+  },
+  "pairDelimiter": {
+    "ui:options": { "inline": true, "width": "40%", "inlineStyle": { "padding": "0" } }
+  },
+  "keyValueDelimiter": {
+    "ui:options": { "inline": true, "width": "40%" }
+  }
+}

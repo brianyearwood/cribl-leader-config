@@ -1,0 +1,71 @@
+# Cribl's own tool catalog. An agent lists a tool here by name, and listing it is what offers the
+# tool to that agent's model and lets the model call it. A tool that calls Cribl acts with the
+# agent's own policies.yml and gains nothing beyond it; the two file tools below act only inside
+# the agent's own saved directories.
+cribl_read_file:
+  title: Read file
+  description: >-
+    Reads a UTF-8 text file from one of your two saved directories. A long file is read only up to
+    the limit the agent host reads, and the result says so when it was cut short.
+  inputSchema:
+    type: object
+    required:
+      - path
+    additionalProperties: false
+    properties:
+      path:
+        type: string
+        description: An absolute path, or a path relative to your working directory.
+  annotations:
+    readOnlyHint: true
+  harness: read_file
+cribl_write_file:
+  title: Write file
+  description: >-
+    Writes a UTF-8 text file into one of your two saved directories, creating any missing parent
+    directories and replacing the file if it is already there. Returns the number of bytes written.
+  inputSchema:
+    type: object
+    required:
+      - path
+      - content
+    additionalProperties: false
+    properties:
+      path:
+        type: string
+        description: An absolute path, or a path relative to your working directory.
+      content:
+        type: string
+        description: The whole text of the file.
+  annotations:
+    readOnlyHint: false
+  harness: write_file
+cribl_shell:
+  title: Run a command
+  description: >-
+    Runs a command with /bin/sh in your working directory, and returns its exit status with
+    everything it wrote on stdout and stderr. A command that runs past its timeout is stopped,
+    along with any command it started. Long output is cut in the middle, keeping the start and the
+    end of it. A command you leave running in the background is not waited for, and is stopped
+    when this host is released. This command is not isolated: it runs as the user Cribl runs as,
+    and can reach anything that user can, including files and processes belonging to other
+    sessions.
+  inputSchema:
+    type: object
+    required:
+      - command
+    additionalProperties: false
+    properties:
+      command:
+        type: string
+        minLength: 1
+        description: The command line to run, as /bin/sh reads it.
+      timeoutSeconds:
+        type: integer
+        minimum: 1
+        maximum: 600
+        description: How long the command may run before it is stopped. Defaults to 120 seconds.
+  annotations:
+    readOnlyHint: false
+    openWorldHint: true
+  harness: shell

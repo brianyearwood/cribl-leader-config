@@ -1,0 +1,6490 @@
+# Default Search v2 datatypes
+cribl_internal_logs:
+  id: cribl_internal_logs
+  lib: cribl
+  description: Cribl internal process logs in JSON format
+  tags: internal,logs
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"cid"\s*:/ and _raw=/"channel"\s*:/ and _raw=/"level"\s*:/ and _raw=/"message"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"time"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+cribl_metrics:
+  id: cribl_metrics
+  lib: cribl
+  description: Cribl Stream metrics data in JSON format
+  tags: metrics
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"metric:/ and _raw=/"starttime"\s*:/ and _raw=/"endtime"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"starttime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+apache_httpd_accesslog_common:
+  id: apache_httpd_accesslog_common
+  lib: cribl
+  description: Datatype for Apache Common logs
+  tags: apache,common
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /\[/
+    format: "%d/%b/%Y:%H:%M:%S %Z"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - name: apache_common_fields
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<clientip>\S+)\s+(?<ident>\S+)\s+(?<user>\S+)\s+\[(?<timestamp>[^\]]+)\]\s+"(?<request>[^"]+)"\s+(?<status>\S+)\s+(?<bytes>\S+)$/
+  localSearch:
+    # Explicitly check for end of string after 2 fields (Common) to avoid matching Combined (which has more)
+    kustoExpression: '_raw=/^(\S+\s){3}\[[^\]]+\]\s"[^"]+"(\s+\S+){2}$/'
+    datagenSampleId: apache_common
+    fuzzkitGenerator:
+      vendor: standard
+      logType: apacheAccessCommon
+
+apache_httpd_accesslog_combined:
+  id: apache_httpd_accesslog_combined
+  lib: cribl
+  description: Datatype for Apache Combined logs
+  tags: apache,combined
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /\[/
+    format: "%d/%b/%Y:%H:%M:%S %Z"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - name: apache_combined_fields
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<clientip>\S+)\s+(?<ident>\S+)\s+(?<user>\S+)\s+\[(?<timestamp>[^\]]+)\]\s+"(?<request>[^"]+)"\s+(?<status>\S+)\s+(?<bytes>\S+)\s+"(?<referer>[^"]*)"\s+"(?<useragent>[^"]*)"/
+  localSearch:
+    kustoExpression: '_raw=/^\S+\s+(\S+\s){2}\[[^\]]+\]\s+"(?:GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH|CONNECT|TRACE)\s+\S+\s+HTTP\/\d\.\d"\s+\d{3}\s+(?:\d+|-)\s+"[^"]*"\s+"[^"]*"$/'
+    fuzzkitGenerator:
+      vendor: standard
+      logType: apacheAccess
+
+aws_alb_accesslog:
+  id: aws_alb_accesslog
+  lib: cribl
+  description: AWS Application Load Balancer Log Fields
+  tags: aws,alb,loadbalancer
+  dataFormat: delimited
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+    sourceField: timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ' '
+    nullValue: "-"
+    containsHeaderRow: false
+    fieldList:
+      - type
+      - timestamp
+      - elb
+      - client_port
+      - target_port
+      - request_processing_time
+      - target_processing_time
+      - response_processing_time
+      - elb_status_code
+      - target_status_code
+      - received_bytes
+      - sent_bytes
+      - request
+      - user_agent
+      - ssl_cipher
+      - ssl_protocol
+      - target_group_arn
+      - trace_id
+      - domain_name
+      - chosen_cert_arn
+      - matched_rule_priority
+      - request_creation_time
+      - actions_executed
+      - redirect_url
+      - error_reason
+  localSearch:
+    # ALB lines always include type, ISO time, and app/<name>/<id>; We originally keyed off the ARN format,
+    # i.e. "arn:aws:elasticloadbalancing/" but some error rows omit the target group ARN, so that's not reliable.
+    kustoExpression: '_raw=/^(?:https?|h2|wss?)\s\d{4}-\d{2}-\d{2}T\S+\s+app\/[^ ]+\/[^ ]+/'
+    fuzzkitGenerator:
+      vendor: aws
+      logType: alb
+
+aws_elb_accesslog:
+  id: aws_elb_accesslog
+  lib: cribl
+  description: AWS Classic Elastic Load Balancing Log Fields
+  tags: aws,elb,classic,loadbalancer
+  dataFormat: delimited
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+    sourceField: timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ' '
+    nullValue: "-"
+    containsHeaderRow: false
+    fieldList:
+      - timestamp
+      - elb
+      - client_port
+      - backend_port
+      - request_processing_time
+      - backend_processing_time
+      - response_processing_time
+      - elb_status_code
+      - backend_status_code
+      - received_bytes
+      - sent_bytes
+      - request
+      - user_agent
+      - ssl_cipher
+      - ssl_protocol
+  localSearch:
+    # Classic ELB: ISO timestamp, load balancer DNS name token, IPv4 client:port third field
+    # NOTE: Older patterns required three fractional timing tokens; -1 is common for those slots, so we anchor on timestamp + name + client_ip:port instead.
+    kustoExpression: '_raw=/^\d{4}-\d{2}-\d{2}T\S+\s+\S+\s+\d+\.\d+\.\d+\.\d+:\d+\s/'
+    fuzzkitGenerator:
+      vendor: aws
+      logType: elb
+
+aws_cloudfront_accesslog:
+  id: aws_cloudfront_accesslog
+  lib: cribl
+  tags: cloudfront
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+-\d+-\d+\t\d+:\d+:\d+\t[a-zA-Z]{3}[-\w]*\t\d+(?:\t[^\t]+)+$/'
+    fuzzkitGenerator:
+      vendor: aws
+      logType: cloudfront_accesslog
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: "\t"
+    quote: '"'
+    escape: '"'
+    nullValue: "-"
+    containsHeaderRow: false
+    fieldList:
+      - date
+      - time
+      - x_edge_location
+      - sc_bytes
+      - c_ip
+      - cs_method
+      - cs_host
+      - cs_uri_stem
+      - sc_status
+      - cs_referer
+      - cs_user_agent
+      - cs_uri_query
+      - cs_cookie
+      - x_edge_result_type
+      - x_edge_request_id
+      - x_host_header
+      - cs_protocol
+      - cs_bytes
+      - time_taken
+      - x_forwarded_for
+      - ssl_protocol
+      - ssl_cipher
+      - x_edge_response_result_type
+      - cs_protocol_version
+      - fle_status
+      - fle_encrypted_fields
+  timestampExtraction:
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y-%m-%d\t%H:%M:%S"
+
+# Migrated from breakers-search.yml
+# QUESTIONABLE: AWS CloudTrail - v1 has timestamp.type: current (use current time, not extract from event)
+# This was mapped to type: auto, but "current" might need special handling in v2
+# AWS CloudTrail:
+#   id: AWS CloudTrail
+#   lib: cribl
+#   tags: cloudtrail
+#   dataFormat: ndjson
+#   localSearch:
+#     kustoExpression: 'source matches regex /CloudTrail/'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+#   addFields:
+#     - fieldName: _time
+#       source: "C.Time.strptime(eventTime, '%Y-%m-%dT%H:%M:%SZ').getTime()/1000"
+
+cloudtrail_digest:
+  id: cloudtrail_digest
+  lib: cribl
+  description: AWS CloudTrail digest files for log validation
+  tags: aws,cloudtrail,digest,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "awsAccountId", "digestStartTime")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: digestEndTime
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+cloudtrail_event:
+  id: cloudtrail_event
+  lib: cribl
+  description: AWS CloudTrail event logs in JSON format
+  tags: aws,cloudtrail,audit,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"eventVersion"/ and _raw=/"eventSource"/'
+    fuzzkitGenerator:
+      vendor: standard
+      logType: cloudtrail
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"eventTime"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+aws_waf_log_json:
+  id: aws_waf_log_json
+  lib: cribl
+  tags: waf
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "webaclId", "terminatingRuleId")'
+    fuzzkitGenerator:
+      vendor: aws
+      logType: waf
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+
+aws_vpc_v2:
+  id: aws_vpc_v2
+  lib: cribl
+  description: AWS VPC Flow Logs version 2
+  tags: aws,vpc,flowlog,network
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^2\s+\d+\s+eni-/'
+    fuzzkitGenerator:
+      vendor: aws
+      logType: vpcflow
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ' '
+    containsHeaderRow: true
+    fieldList:
+      - version
+      - account_id
+      - interface_id
+      - srcaddr
+      - dstaddr
+      - srcport
+      - dstport
+      - protocol
+      - packets
+      - bytes
+      - start
+      - end
+      - action
+      - log_status
+  timestampExtraction:
+    type: manual
+    sourceField: start
+    format: "%s"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_vpc_v5:
+  id: aws_vpc_v5
+  lib: cribl
+  description: AWS VPC Flow Logs version 5
+  tags: aws,vpc,flowlog,network
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^5\s(.+?\s)?eni-/'
+    fuzzkitGenerator:
+      vendor: aws
+      logType: vpcflowV5
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ' '
+    containsHeaderRow: true
+    fieldList:
+      - version
+      - account_id
+      - interface_id
+      - srcaddr
+      - dstaddr
+      - srcport
+      - dstport
+      - protocol
+      - packets
+      - bytes
+      - start
+      - end
+      - action
+      - log_status
+      - vpc_id
+      - subnet_id
+      - instance_id
+      - tcp_flags
+      - type
+      - pkt_srcaddr
+      - pkt_dstaddr
+      - region
+      - az_id
+      - sublocation_type
+      - sublocation_id
+      - pkt_src_aws_service
+      - pkt_dst_aws_service
+      - flow_direction
+      - traffic_path
+  timestampExtraction:
+    type: manual
+    sourceField: start
+    format: "%s"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+azure_nsg_flowlog_json:
+  id: azure_nsg_flowlog_json
+  lib: cribl
+  description: Azure Network Security Group (NSG) Flow Logs
+  tags: anw,nsg
+  dataFormat: ndjson
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"time"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: json
+  localSearch:
+    # Matches logs containing the distinct Azure NSG category/operation names
+    kustoExpression: '_raw=/"category"\s*:\s*"NetworkSecurityGroupFlowEvent"/'
+    fuzzkitGenerator:
+      vendor: azure
+      logType: nsgFlowlog
+
+cisco_asa_syslog:
+  id: cisco_asa_syslog
+  lib: cribl
+  description: Cisco ASA syslog messages (ASA-* message IDs) with embedded event timestamp and various message formats
+  tags: cisco,asa,firewall,syslog
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: asa_event_timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 64
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_host>\S+)\s+(?<asa_payload>.*)$/
+    - sourceField: asa_payload
+      name: parse_asa_prefix
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<asa_event_timestamp>\w{3}\s+\d{1,2}\s+\d{4}\s+\d{2}:\d{2}:\d{2})\s+(?<asa_device_ip>\S+)\s*:\s*%(?<asa_product>ASA)-(?<asa_severity>\d+)-(?<asa_message_id>\d+):\s+(?<asa_message>.*)$/
+  localSearch:
+    kustoExpression: '_raw=/^[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+[A-Z][a-z]{2}\s+\d{2}\s+\d{4}\s+\d{2}:\d{2}:\d{2}\s+\S+\s*:\s*%ASA-\d+-\d+:/'
+    fuzzkitGenerator:
+      vendor: cisco
+      logType: asa
+
+cisco_fwsm_syslog:
+  id: cisco_fwsm_syslog
+  lib: cribl
+  description: Cisco Firewall Services Module (FWSM) logs
+  tags: cisco,fwsm,firewall
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^/
+    format: "%b %d %H:%M:%S"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - name: cisco_fwsm_fields
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?:(?<hostname>\S+)\s+)?%FWSM-(?<severity>\d)-(?<message_id>\d{6}):\s+(?<message>.*)/
+        - regexp: /^(?<timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<relay_host>\S+)\s+\w{3}\s+\d{1,2}\s+\d{4}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+:\s+%FWSM-(?<severity>\d)-(?<message_id>\d{6}):\s+(?<message>.*)/
+  localSearch:
+    kustoExpression: '_raw=/%FWSM-\d-\d{6}:/'
+
+cisco_estreamer:
+  id: cisco_estreamer
+  lib: cribl
+  description: Cisco eStreamer event logs (eNcore KVP format)
+  tags: cisco,estreamer
+  dataFormat: kvp
+  timestampExtraction:
+    type: manual
+    anchorRegex: /event_sec=/
+    format: "%s"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: kvp
+    delimiter: ' '
+    equals: '='
+  localSearch:
+    kustoExpression: '_raw=/^rec_type=\d+\s+event_sec=\d+/'
+
+cisco_fwsm_v2:
+  id: cisco_fwsm_v2
+  lib: cribl
+  description: Cisco Firewall Services Module (FWSM) syslog events (connection build/teardown, translations, denies)
+  tags: cisco,fwsm,firewall,syslog
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_fwsm_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<hostname>\S+)\s+%(?<cisco_facility>[A-Z0-9_]+)-(?<severity>\d+)-(?<message_id>\d+):\s+(?<__message>.*)$/
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<hostname>\S+)\s+(?<__message>.*)$/
+    - sourceField: __message
+      name: parse_fwsm_message_variants
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<action>Built)\s+(?<direction>inbound|outbound)\s+(?<protocol>\w+)\s+connection\s+(?<connection_id>\d+)\s+for\s+(?<src_interface>[^:]+):(?<src_ip>\d{1,3}(?:\.\d{1,3}){3})\/(?<src_port>\d+)\s+\((?<src_mapped_ip>\d{1,3}(?:\.\d{1,3}){3})\/(?<src_mapped_port>\d+)\)\s+to\s+(?<dst_interface>[^:]+):(?<dst_ip>\d{1,3}(?:\.\d{1,3}){3})\/(?<dst_port>\d+)\s+\((?<dst_mapped_ip>\d{1,3}(?:\.\d{1,3}){3})\/(?<dst_mapped_port>\d+)\)$/
+        - regexp: /^(?<action>Teardown)\s+(?<protocol>\w+)\s+connection\s+(?<connection_id>\d+)\s+for\s+(?<src_interface>[^:]+):(?<src_ip>\d{1,3}(?:\.\d{1,3}){3})\/(?<src_port>\d+)\s+to\s+(?<dst_interface>[^:]+):(?<dst_ip>\d{1,3}(?:\.\d{1,3}){3})\/(?<dst_port>\d+)\s+duration\s+(?<duration>\d+:\d{2}:\d{2})\s+bytes\s+(?<bytes>\d+)\s+(?<teardown_reason>.*)$/
+        - regexp: /^(?<action>Built)\s+static\s+translation\s+from\s+(?<src_interface>[^:]+):(?<src_ip>\d{1,3}(?:\.\d{1,3}){3})\s+to\s+(?<dst_interface>[^:]+):(?<dst_ip>\d{1,3}(?:\.\d{1,3}){3})$/
+        - regexp: /^(?<action>Denied)\s+(?<protocol>ICMP)\s+type=(?<icmp_type>\d+),\s+from\s+laddr\s+(?<src_ip>\d{1,3}(?:\.\d{1,3}){3})\s+on\s+interface\s+(?<src_interface>\S+)\s+to\s+(?<dst_ip>\d{1,3}(?:\.\d{1,3}){3}):\s+(?<reason>.*)$/
+        - regexp: /^(?<message>.*)$/
+  localSearch:
+    kustoExpression: _raw=/^[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+%FWSM-\d{1,2}-\d{6}:/
+
+cisco_ips_alert:
+  id: cisco_ips_alert
+  lib: cribl
+  description: Cisco IPS 4200 IDS/IPS alert events in comma-delimited key=value format
+  tags: cisco,ips,ids,alerts
+  dataFormat: kvp
+  automaticExtraction:
+    extractionType: kvp
+    delimiter: ","
+    equals: =
+  timestampExtraction: # this timestamp is in nanosecond formatting which we do not handle in the current logic
+    type: manual
+    anchorRegex: /$/
+    format: "%s"
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  localSearch:
+    kustoExpression: _raw=/^eventType="ev[^"]+",eventId="\d+",vendor="Cisco"/
+
+cisco_netflow_v9:
+  id: cisco_netflow_v9
+  lib: cribl
+  description: Cisco NetFlow v9 records exported with a syslog-like prefix and comma-separated key="value" pairs
+  tags: cisco,netflow,netflowv9,flow
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /unixSecs="/
+    format: "%Y-%m-%dT%H:%M:%S"
+    sourceField: timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_prefix_and_timestamp
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>\[NetFlow:\s+(?<netflow_port>\d+)\]\s+(?<__kvp_payload>.*)$/
+        - regexp: /unixSecs="(?<timestamp>[^"\]]+)"/
+    - sourceField: __kvp_payload
+      name: parse_kvp_fields
+      extractionType: kvp
+      delimiter: ","
+      equals: =
+  localSearch:
+    kustoExpression: _raw=/^<\d+>\[NetFlow:\s*\d+\]\s+version="9",sysUptime="\d+",unixSecs="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}",packetSequence="\d+",/
+
+exabeam_cim:
+  id: exabeam_cim
+  lib: cribl
+  description: Exabeam Common Information Model (CIM) normalized events in JSON format
+  tags: exabeam,cim,siem,security,normalized
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "activity_type", "product_category", "landscape")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"time"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+fortinet_fortigate_syslog_wrapped:
+  id: fortinet_fortigate_syslog_wrapped
+  lib: cribl
+  description: Fortinet FortiGate firewall logs wrapped in a syslog PRI header followed by FortiOS key=value pairs.
+  tags: fortinet,fortigate,firewall,fortios,syslog
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /date=/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    format: "%Y-%m-%d time=%H:%M:%S"
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_pri
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<payload>.*)$/
+    - sourceField: payload
+      name: parse_fortios_kvp
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^<\d{1,3}>.*\slogid="?\d{10}"?\s/'
+
+fortinet_fortigate_syslog:
+  id: fortinet_fortigate_syslog
+  lib: cribl
+  description: Fortinet FortiGate firewall logs in key=value format (FortiOS traffic/utm/event).
+  tags: fortinet,fortigate,firewall,fortios
+  dataFormat: kvp
+  timestampExtraction:
+    type: manual
+    anchorRegex: /date=/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    format: "%Y-%m-%d time=%H:%M:%S"
+  automaticExtraction:
+    extractionType: kvp
+    delimiter: " "
+    equals: =
+  localSearch:
+    kustoExpression: '_raw=/\slogid="?\d{10}"?\s/'
+
+falcon_events:
+  id: falcon_events
+  lib: cribl
+  description: CrowdStrike Falcon Event Streams API events in JSON format
+  tags: crowdstrike,falcon,edr,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"metadata"/ and _raw=/"customerIDString"/ and _raw=/"eventCreationTime"/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"eventCreationTime"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+falcon_fdr:
+  id: falcon_fdr
+  lib: cribl
+  description: CrowdStrike Falcon Data Replicator (FDR) sensor telemetry events in JSON format
+  tags: crowdstrike,falcon,fdr,edr,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"event_simpleName"\s*:/ and _raw=/"event_platform"\s*:/ and _raw=/"aid"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+falcon_fdr_external_api:
+  id: falcon_fdr_external_api
+  lib: cribl
+  description: CrowdStrike Falcon Data Replicator (FDR) external API events in JSON format
+  tags: crowdstrike,falcon,fdr,edr,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"ExternalApiType"\s*:/ and _raw=/"CustomerIdString"\s*:/ and _raw=/"eid"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"UTCTimestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+falcon_fdr_aidmaster:
+  id: falcon_fdr_aidmaster
+  lib: cribl
+  description: CrowdStrike Falcon Data Replicator (FDR) host/asset info records in JSON format
+  tags: crowdstrike,falcon,fdr,edr,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"AgentVersion"\s*:/ and _raw=/"ComputerName"\s*:/ and _raw=/"ConfigBuild"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"Time"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+falcon_rest_alerts:
+  id: falcon_rest_alerts
+  lib: cribl
+  description: CrowdStrike Falcon REST API alert events in JSON format
+  tags: crowdstrike,falcon,alerts,edr,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"source_vendors"\s*:/ and _raw=/"CrowdStrike"/ and _raw=/"product"\s*:\s*"(?:epp|idp|automated-lead-context)"/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+falcon_rest_devices:
+  id: falcon_rest_devices
+  lib: cribl
+  description: CrowdStrike Falcon Hosts API device inventory events in JSON format
+  tags: crowdstrike,falcon,devices,inventory,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"device_id"\s*:/ and _raw=/"device_policies"\s*:/ and _raw=/"rtr_state"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"modified_timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+falcon_rest_vulnerabilities:
+  id: falcon_rest_vulnerabilities
+  lib: cribl
+  description: CrowdStrike Falcon Spotlight API vulnerability assessment events in JSON format
+  tags: crowdstrike,falcon,vulnerabilities,spotlight,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"vulnerability_id"\s*:/ and _raw=/"data_providers"\s*:/ and _raw=/"cve"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"created_timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+linux_auditd_log:
+  id: linux_auditd_log
+  lib: cribl
+  description: Linux auditd events (audit logs) including PATH, AVC, SERVICE_START, and CRED_ACQ records
+  tags: linux,auditd,audit,security
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /msg=audit\(/
+    sourceField: audit_epoch
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    format: "%s.%L"
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_audit_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^type=(?<type>[^\s]+)\s+msg=audit\((?<audit_epoch>\d+(?:\.\d+)?):(?<audit_serial>\d+)\):\s+(?<__kvp_payload>.*)$/
+    - sourceField: __kvp_payload
+      name: split_inner_msg
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<__kvp_payload_no_msg>.*?)(?:\s+msg=(['\"])(?<__inner_msg>.*?)\2)?$/
+    - sourceField: __kvp_payload_no_msg
+      name: parse_avc_payload_prefix
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?:avc:\s+(?<avc_result>denied|granted)\s+\{\s*(?<avc_perms>[^}]+)\s*\}\s+for\s+)(?<__kvp_payload2>.*)$/
+    - sourceField: __kvp_payload_no_msg
+      name: parse_kvp_payload
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+    - sourceField: __kvp_payload2
+      name: parse_kvp_payload2
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+    - sourceField: __inner_msg
+      name: parse_inner_msg_kvp
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^type=[A-Z_]+\s+msg=audit\(\d+(?:\.\d+)?:\d+\):/'
+    fuzzkitGenerator:
+      vendor: auditd
+      logType: audit
+
+gcp_audit_logs:
+  id: gcp_audit_logs
+  lib: cribl
+  description: GCP Cloud Audit Logs in JSON format
+  tags: gcp,google,cloud,audit
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/cloudaudit\.googleapis\.com/ and _raw=/"protoPayload"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+gcp_firewall:
+  id: gcp_firewall
+  lib: cribl
+  description: GCP VPC Firewall Rules Logs in JSON format
+  tags: gcp,google,cloud,firewall,network
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/compute\.googleapis\.com%2Ffirewall/ and _raw=/"disposition"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+gcp_vpc_flow:
+  id: gcp_vpc_flow
+  lib: cribl
+  description: GCP VPC Flow Logs in JSON format
+  tags: gcp,google,cloud,vpc,flow,network
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/compute\.googleapis\.com%2Fvpc_flows/ and _raw=/"reporter"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+gws_activity_reports:
+  id: gws_activity_reports
+  lib: cribl
+  description: Google Workspace Activity Reports in JSON format
+  tags: google,workspace,activity,audit
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"kind"\s*:\s*"admin#reports#activity"/ and _raw=/"events"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"time"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+gws_alerts:
+  id: gws_alerts
+  lib: cribl
+  description: Google Workspace Alert Center alerts in JSON format
+  tags: google,workspace,alerts,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"alertId"\s*:/ and _raw=/"securityInvestigationToolLink"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"createTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+# COMMENTED OUT: Microsoft Graph Applications - relies on extracted '__collectStats.url' field
+# Microsoft Graph Applications:
+#   id: Microsoft Graph Applications
+#   lib: cribl
+#   tags: microsoft,graph
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: '__collectStats.url contains "/applications"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Graph Devices - relies on extracted '__collectStats.url' field
+# Microsoft Graph Devices:
+#   id: Microsoft Graph Devices
+#   lib: cribl
+#   tags: microsoft,graph
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: '__collectStats.url contains "/devices"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Graph Groups - relies on extracted '__collectStats.url' field
+# Microsoft Graph Groups:
+#   id: Microsoft Graph Groups
+#   lib: cribl
+#   tags: microsoft,graph
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: '__collectStats.url contains "/groups"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Graph Messages - relies on extracted '__collectStats.url' field
+# Microsoft Graph Messages:
+#   id: Microsoft Graph Messages
+#   lib: cribl
+#   tags: microsoft,graph
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: '__collectStats.url contains "/me/messages"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Graph Security Alert - relies on extracted '__collectStats.url' field
+# Microsoft Graph Security Alert:
+#   id: Microsoft Graph Security Alert
+#   lib: cribl
+#   tags: microsoft,graph
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: '__collectStats.url contains "/security/alert_v2"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Graph Security Alert Legacy - relies on extracted '__collectStats.url' field
+# Microsoft Graph Security Alert Legacy:
+#   id: Microsoft Graph Security Alert Legacy
+#   lib: cribl
+#   tags: microsoft,graph
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: '__collectStats.url contains "/security/alert"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Graph Service Health - relies on extracted '__collectStats.url' field
+# Microsoft Graph Service Health:
+#   id: Microsoft Graph Service Health
+#   lib: cribl
+#   tags: microsoft,graph
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: '__collectStats.url contains "/admin/serviceAnnouncement/healthOverviews"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Graph Service Issues - relies on extracted '__collectStats.url' field
+# Microsoft Graph Service Issues:
+#   id: Microsoft Graph Service Issues
+#   lib: cribl
+#   tags: microsoft,graph
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: '__collectStats.url contains "/admin/serviceAnnouncement/issues"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Graph Users - relies on extracted '__collectStats.url' field
+# Microsoft Graph Users:
+#   id: Microsoft Graph Users
+#   lib: cribl
+#   tags: microsoft,graph
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: '__collectStats.url contains "/users"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Office 365 Management Activity - relies on extracted 'source' field
+# Microsoft Office 365 Management Activity:
+#   id: Microsoft Office 365 Management Activity
+#   lib: cribl
+#   tags: microsoft,o365
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: 'source contains "feed/audit"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Office 365 Message Trace - relies on extracted 'source' field
+# Microsoft Office 365 Message Trace:
+#   id: Microsoft Office 365 Message Trace
+#   lib: cribl
+#   tags: microsoft,o365
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: 'source contains "MessageTrace"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     scanDepth: 150
+#     type: manual
+#     format: '%Y-%m-%dT%H:%M:%S.%f'
+
+# COMMENTED OUT: Microsoft Office 365 Messages - relies on extracted 'source' field
+# Microsoft Office 365 Messages:
+#   id: Microsoft Office 365 Messages
+#   lib: cribl
+#   tags: microsoft,o365
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: 'source endswith "messages"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     scanDepth: 150
+#     type: auto
+
+# COMMENTED OUT: Microsoft Office 365 Status - relies on extracted 'source' field
+# Microsoft Office 365 Status:
+#   id: Microsoft Office 365 Status
+#   lib: cribl
+#   tags: microsoft,o365
+#   dataFormat: json_array
+#   localSearch:
+#     kustoExpression: 'source endswith "healthOverviews" or source endswith "HistoricalStatus"'
+#   automaticExtraction:
+#     extractionType: json
+#   timestampExtraction:
+#     anchorRegex: /^/
+#     timezone: UTC
+#     scanDepth: 150
+#     type: auto
+
+netskope_alert_json:
+  id: netskope_alert_json
+  lib: cribl
+  description: Netskope alert events (DLP, malware, malicious site, policy) in JSON/NDJSON format
+  tags: netskope,alert,security
+  dataFormat: ndjson
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: json
+  localSearch:
+    kustoExpression: '_raw=/"alert_name"\s*:/ and _raw=/"type"\s*:\s*"(?:malsite|malware|dlp|nspolicy|policy|anomaly|compromised_credential|uba|quarantine|remediation|ctep|watchlist)"/'
+
+netskope_event_json:
+  id: netskope_event_json
+  lib: cribl
+  description: Netskope event logs (page, application, audit, infrastructure) in JSON/NDJSON format
+  tags: netskope,event,application,page,audit,infrastructure
+  dataFormat: ndjson
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: json
+  localSearch:
+    kustoExpression: '_raw=/"type"\s*:\s*"(?:audit|page|application|infrastructure|network|connection|incident)"/ and (_raw=/"ur_normalized"\s*:/ or _raw=/"alarm_name"\s*:/)'
+
+nginx_accesslog:
+  id: nginx_accesslog
+  lib: cribl
+  description: nginx access logs in combined (remote_addr - remote_user [time] "request" status bytes "referer" "user_agent") format
+  dataFormat: raw
+  localSearch:
+    fuzzkitGenerator:
+      vendor: standard
+      logType: apacheAccess
+  timestampExtraction:
+    type: auto
+    anchorRegex: /\[/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_nginx_access
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<remote_addr>\S+)\s+(?<remote_ident>\S+)\s+(?<remote_user>\S+)\s+\[(?<time_local>[^\]]+)\]\s+"(?<request_method>\S+)\s+(?<request_uri>[^\s\"]+)(?:\s+HTTP\/(?<http_version>[^\"]+))?"\s+(?<status>\d{3})\s+(?<body_bytes_sent>\S+)\s+"(?<http_referer>[^"]*)"\s+"(?<http_user_agent>[^"]*)"\s*$/
+# nginx is parser only because it shares a format with Apache Combined, Local Search section was removed 
+
+pan_config_csv:
+  id: pan_config_csv
+  lib: cribl
+  tags: palo,config
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]*,)+CONFIG(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: config-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - subtype
+      - future_use_1
+      - generated_time
+      - host
+      - virtual_system
+      - command
+      - admin
+      - client
+      - result
+      - configuration_path
+      - before_change_detail
+      - after_change_detail
+      - sequence_number
+      - action_flags
+      - device_group_hierarchy_level_1
+      - device_group_hierarchy_level_2
+      - device_group_hierarchy_level_3
+      - device_group_hierarchy_level_4
+      - virtual_system_name
+      - device_name
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_system_csv:
+  id: pan_system_csv
+  lib: cribl
+  tags: palo,system
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]+,)+SYSTEM(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: system-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - content_threat_type
+      - future_use_1
+      - generated_time
+      - virtual_system
+      - event_id
+      - object
+      - future_use_2
+      - future_use_3
+      - module
+      - severity
+      - description
+      - sequence_number
+      - action_flags
+      - device_group_hierarchy_level_1
+      - device_group_hierarchy_level_2
+      - device_group_hierarchy_level_3
+      - device_group_hierarchy_level_4
+      - virtual_system_name
+      - device_name
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_threat_csv:
+  id: pan_threat_csv
+  lib: cribl
+  tags: palo,threat
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]+,)+THREAT,.+0x[0-9a-fA-F]{2,}(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: threat-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - threat_content_type
+      - future_use_1
+      - generated_time
+      - source_ip
+      - destination_ip
+      - nat_source_ip
+      - nat_destination_ip
+      - rule_name
+      - source_user
+      - destination_user
+      - application
+      - virtual_system
+      - source_zone
+      - destination_zone
+      - inbound_interface
+      - outbound_interface
+      - log_action
+      - future_use_2
+      - session_id
+      - repeat_count
+      - source_port
+      - destination_port
+      - nat_source_port
+      - nat_destination_port
+      - flags
+      - protocol
+      - action
+      - url_filename
+      - threat_id
+      - category
+      - severity
+      - direction
+      - sequence_number
+      - action_flags
+      - source_location
+      - destination_location
+      - future_use_3
+      - content_type
+      - pcap_id
+      - file_digest
+      - cloud
+      - url_index
+      - user_agent
+      - file_type
+      - x_forwarded_for
+      - referer
+      - sender
+      - subject
+      - recipient
+      - report_id
+      - device_group_hierarchy_level_1
+      - device_group_hierarchy_level_2
+      - device_group_hierarchy_level_3
+      - device_group_hierarchy_level_4
+      - virtual_system_name
+      - device_name
+      - future_use_4
+      - source_vm_uuid
+      - destination_vm_uuid
+      - http_method
+      - tunnel_id_imsi
+      - monitor_tag_imei
+      - parent_session_id
+      - parent_start_time
+      - tunnel_type
+      - threat_category
+      - content_version
+      - future_use_5
+      - sctp_association_id
+      - payload_protocol_id
+      - http_headers
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_traffic_csv:
+  id: pan_traffic_csv
+  lib: cribl
+  tags: palo,traffic
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]+,)+TRAFFIC,.+0x[0-9a-fA-F]+(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: traffic-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    quote: '"'
+    escape: "\\"
+    nullValue: ''
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - threat_content_type
+      - future_use_1
+      - generated_time
+      - source_ip
+      - destination_ip
+      - nat_source_ip
+      - nat_destination_ip
+      - rule_name
+      - source_user
+      - destination_user
+      - application
+      - virtual_system
+      - source_zone
+      - destination_zone
+      - inbound_interface
+      - outbound_interface
+      - log_action
+      - future_use_2
+      - session_id
+      - repeat_count
+      - source_port
+      - destination_port
+      - nat_source_port
+      - nat_destination_port
+      - flags
+      - protocol
+      - action
+      - bytes
+      - bytes_sent
+      - bytes_received
+      - packets
+      - start_time
+      - elapsed_time
+      - category
+      - future_use_3
+      - sequence_number
+      - action_flags
+      - source_location
+      - destination_location
+      - future_use_4
+      - packets_sent
+      - packets_received
+      - session_end_reason
+      - device_group_hierarchy_level_1
+      - device_group_hierarchy_level_2
+      - device_group_hierarchy_level_3
+      - device_group_hierarchy_level_4
+      - virtual_system_name
+      - device_name
+      - action_source
+      - source_vm_uuid
+      - destination_vm_uuid
+      - tunnel_id_imsi
+      - monitor_tag_imei
+      - parent_session_id
+      - parent_start_time
+      - tunnel_type
+      - sctp_association_id
+      - sctp_chunks
+      - sctp_chunks_sent
+      - sctp_chunks_received
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_authentication_csv:
+  id: pan_authentication_csv
+  lib: cribl
+  tags: palo,authentication
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]+,)+AUTHENTICATION(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: authentication-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - subtype
+      - future_use_1
+      - generated_time
+      - virtual_system
+      - source_ip
+      - source_user
+      - normalize_user
+      - object
+      - authentication_policy
+      - repeat_count
+      - authentication_id
+      - vendor
+      - log_action
+      - server_profile
+      - description
+      - client_type
+      - event_type
+      - factor_number
+      - sequence_number
+      - action_flags
+      - device_group_hierarchy_level_1
+      - device_group_hierarchy_level_2
+      - device_group_hierarchy_level_3
+      - device_group_hierarchy_level_4
+      - virtual_system_name
+      - device_name
+      - virtual_system_id
+      - authentication_protocol
+      - rule_uuid
+      - high_resolution_timestamp
+      - source_device_category
+      - source_device_profile
+      - source_device_model
+      - source_device_vendor
+      - source_device_os_family
+      - source_device_os_version
+      - source_device_host
+      - source_device_mac
+      - region
+      - future_use_2
+      - user_agent
+      - session_id
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_correlation_csv:
+  id: pan_correlation_csv
+  lib: cribl
+  tags: palo,correlation
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]+,)+CORRELATION(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: correlation-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - subtype
+      - future_use_1
+      - generated_time
+      - source_ip
+      - source_user
+      - virtual_system
+      - object_name
+      - severity
+      - device_group_hierarchy_level_1
+      - device_group_hierarchy_level_2
+      - device_group_hierarchy_level_3
+      - device_group_hierarchy_level_4
+      - virtual_system_name
+      - device_name
+      - virtual_system_id
+      - object_id
+      - evidence
+      - description
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_globalprotect_csv:
+  id: pan_globalprotect_csv
+  lib: cribl
+  tags: palo,globalprotect
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]+,)+GLOBALPROTECT(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: globalprotect-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - subtype
+      - future_use_1
+      - generated_time
+      - virtual_system
+      - event_id
+      - stage
+      - auth_method
+      - tunnel_type
+      - source_user
+      - source_region
+      - machine_name
+      - public_ip
+      - public_ipv6
+      - private_ip
+      - private_ipv6
+      - host_id
+      - serial_number_device
+      - client_version
+      - client_os
+      - client_os_version
+      - repeat_count
+      - reason
+      - error
+      - description
+      - status
+      - location
+      - login_duration
+      - connect_method
+      - error_code
+      - portal
+      - sequence_number
+      - action_flags
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_hipmatch_csv:
+  id: pan_hipmatch_csv
+  lib: cribl
+  tags: palo,hipmatch
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]+,)+HIPMATCH(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: hipmatch-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - subtype
+      - future_use_1
+      - generated_time
+      - source_user
+      - virtual_system
+      - machine_name
+      - os
+      - source_ip
+      - match_name
+      - repeat_count
+      - hip_type
+      - future_use_2
+      - future_use_3
+      - sequence_number
+      - action_flags
+      - device_group_hierarchy_level_1
+      - device_group_hierarchy_level_2
+      - device_group_hierarchy_level_3
+      - device_group_hierarchy_level_4
+      - virtual_system_name
+      - device_name
+      - virtual_system_id
+      - ipv6
+      - host_mac
+      - endpoint_serial_number
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_iptag_csv:
+  id: pan_iptag_csv
+  lib: cribl
+  tags: palo,iptag
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]+,)+IPTAG(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: iptag-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - subtype
+      - future_use_1
+      - generated_time
+      - virtual_system
+      - source_ip
+      - tag_name
+      - event_id
+      - repeat_count
+      - timeout
+      - data_source_name
+      - data_source_type
+      - data_source_subtype
+      - sequence_number
+      - action_flags
+      - device_group_hierarchy_level_1
+      - device_group_hierarchy_level_2
+      - device_group_hierarchy_level_3
+      - device_group_hierarchy_level_4
+      - virtual_system_name
+      - device_name
+      - virtual_system_id
+      - high_resolution_timestamp
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_tunnel_csv:
+  id: pan_tunnel_csv
+  lib: cribl
+  tags: palo,tunnel
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d+,(?:[^,]+,)+START(?:,[^,]*)+$/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: tunnel-csv
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+    fieldList:
+      - future_use_0
+      - receive_time
+      - serial_number
+      - type
+      - subtype
+      - future_use_1
+      - generated_time
+      - source_ip
+      - destination_ip
+      - nat_source_ip
+      - nat_destination_ip
+      - rule_name
+      - source_user
+      - destination_user
+      - application
+      - virtual_system
+      - source_zone
+      - destination_zone
+      - inbound_interface
+      - outbound_interface
+      - log_action
+      - future_use_2
+      - session_id
+      - repeat_count
+      - source_port
+      - destination_port
+      - nat_source_port
+      - nat_destination_port
+      - flags
+      - protocol
+      - action
+      - severity
+      - sequence_number
+      - action_flags
+      - source_location
+      - destination_location
+      - device_group_hierarchy_level_1
+      - device_group_hierarchy_level_2
+      - device_group_hierarchy_level_3
+      - device_group_hierarchy_level_4
+      - virtual_system_name
+      - device_name
+      - tunnel_id_imsi
+      - monitor_tag_imei
+      - parent_session_id
+      - parent_start_time
+      - tunnel
+      - bytes
+      - bytes_sent
+      - bytes_received
+      - packets
+      - packets_sent
+      - packets_received
+      - maximum_encapsulation
+      - unknown_protocol
+      - strict_check
+      - tunnel_fragment
+      - sessions_created
+      - sessions_closed
+      - session_end_reason
+      - action_source
+      - start_time
+      - elapsed_time
+      - tunnel_inspection_rule
+      - remote_user_ip
+      - remote_user_id
+      - rule_uuid
+      - pcap_id
+      - dynamic_user_group
+      - source_external_dynamic_list
+      - destination_external_dynamic_list
+      - high_resolution_timestamp
+      - a_slice_differentiator
+      - a_slice_service_type
+      - pdu_session_id
+      - application_subcategory
+      - application_category
+      - application_technology
+      - application_risk
+      - application_characteristic
+      - application_container
+      - application_saas
+      - application_sanctioned_state
+      - cluster_name
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_config_syslog:
+  id: pan_config_syslog
+  lib: cribl
+  tags: palo,config,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,CONFIG,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: config-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - host
+        - virtual_system
+        - command
+        - admin
+        - client
+        - result
+        - configuration_path
+        - before_change_detail
+        - after_change_detail
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_config_syslog_nopri:
+  id: pan_config_syslog_nopri
+  lib: cribl
+  tags: palo,config,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,CONFIG,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: config-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - host
+        - virtual_system
+        - command
+        - admin
+        - client
+        - result
+        - configuration_path
+        - before_change_detail
+        - after_change_detail
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_system_syslog:
+  id: pan_system_syslog
+  lib: cribl
+  tags: palo,system,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,SYSTEM,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: system-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - content_threat_type
+        - future_use_1
+        - generated_time
+        - virtual_system
+        - event_id
+        - object
+        - future_use_2
+        - future_use_3
+        - module
+        - severity
+        - description
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_system_syslog_nopri:
+  id: pan_system_syslog_nopri
+  lib: cribl
+  tags: palo,system,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,SYSTEM,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: system-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - content_threat_type
+        - future_use_1
+        - generated_time
+        - virtual_system
+        - event_id
+        - object
+        - future_use_2
+        - future_use_3
+        - module
+        - severity
+        - description
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_threat_syslog:
+  id: pan_threat_syslog
+  lib: cribl
+  tags: palo,threat,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,THREAT,.+0x[0-9a-fA-F]{2,}/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: threat-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - threat_content_type
+        - future_use_1
+        - generated_time
+        - source_ip
+        - destination_ip
+        - nat_source_ip
+        - nat_destination_ip
+        - rule_name
+        - source_user
+        - destination_user
+        - application
+        - virtual_system
+        - source_zone
+        - destination_zone
+        - inbound_interface
+        - outbound_interface
+        - log_action
+        - future_use_2
+        - session_id
+        - repeat_count
+        - source_port
+        - destination_port
+        - nat_source_port
+        - nat_destination_port
+        - flags
+        - protocol
+        - action
+        - url_filename
+        - threat_id
+        - category
+        - severity
+        - direction
+        - sequence_number
+        - action_flags
+        - source_location
+        - destination_location
+        - future_use_3
+        - content_type
+        - pcap_id
+        - file_digest
+        - cloud
+        - url_index
+        - user_agent
+        - file_type
+        - x_forwarded_for
+        - referer
+        - sender
+        - subject
+        - recipient
+        - report_id
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - future_use_4
+        - source_vm_uuid
+        - destination_vm_uuid
+        - http_method
+        - tunnel_id_imsi
+        - monitor_tag_imei
+        - parent_session_id
+        - parent_start_time
+        - tunnel_type
+        - threat_category
+        - content_version
+        - future_use_5
+        - sctp_association_id
+        - payload_protocol_id
+        - http_headers
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_threat_syslog_nopri:
+  id: pan_threat_syslog_nopri
+  lib: cribl
+  tags: palo,threat,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,THREAT,.+0x[0-9a-fA-F]{2,}/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: threat-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - threat_content_type
+        - future_use_1
+        - generated_time
+        - source_ip
+        - destination_ip
+        - nat_source_ip
+        - nat_destination_ip
+        - rule_name
+        - source_user
+        - destination_user
+        - application
+        - virtual_system
+        - source_zone
+        - destination_zone
+        - inbound_interface
+        - outbound_interface
+        - log_action
+        - future_use_2
+        - session_id
+        - repeat_count
+        - source_port
+        - destination_port
+        - nat_source_port
+        - nat_destination_port
+        - flags
+        - protocol
+        - action
+        - url_filename
+        - threat_id
+        - category
+        - severity
+        - direction
+        - sequence_number
+        - action_flags
+        - source_location
+        - destination_location
+        - future_use_3
+        - content_type
+        - pcap_id
+        - file_digest
+        - cloud
+        - url_index
+        - user_agent
+        - file_type
+        - x_forwarded_for
+        - referer
+        - sender
+        - subject
+        - recipient
+        - report_id
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - future_use_4
+        - source_vm_uuid
+        - destination_vm_uuid
+        - http_method
+        - tunnel_id_imsi
+        - monitor_tag_imei
+        - parent_session_id
+        - parent_start_time
+        - tunnel_type
+        - threat_category
+        - content_version
+        - future_use_5
+        - sctp_association_id
+        - payload_protocol_id
+        - http_headers
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_traffic_syslog:
+  id: pan_traffic_syslog
+  lib: cribl
+  tags: palo,traffic,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,TRAFFIC,.+0x[0-9a-fA-F]+/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: traffic-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      quote: '"'
+      escape: "\\"
+      nullValue: ''
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - threat_content_type
+        - future_use_1
+        - generated_time
+        - source_ip
+        - destination_ip
+        - nat_source_ip
+        - nat_destination_ip
+        - rule_name
+        - source_user
+        - destination_user
+        - application
+        - virtual_system
+        - source_zone
+        - destination_zone
+        - inbound_interface
+        - outbound_interface
+        - log_action
+        - future_use_2
+        - session_id
+        - repeat_count
+        - source_port
+        - destination_port
+        - nat_source_port
+        - nat_destination_port
+        - flags
+        - protocol
+        - action
+        - bytes
+        - bytes_sent
+        - bytes_received
+        - packets
+        - start_time
+        - elapsed_time
+        - category
+        - future_use_3
+        - sequence_number
+        - action_flags
+        - source_location
+        - destination_location
+        - future_use_4
+        - packets_sent
+        - packets_received
+        - session_end_reason
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - action_source
+        - source_vm_uuid
+        - destination_vm_uuid
+        - tunnel_id_imsi
+        - monitor_tag_imei
+        - parent_session_id
+        - parent_start_time
+        - tunnel_type
+        - sctp_association_id
+        - sctp_chunks
+        - sctp_chunks_sent
+        - sctp_chunks_received
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_traffic_syslog_nopri:
+  id: pan_traffic_syslog_nopri
+  lib: cribl
+  tags: palo,traffic,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,TRAFFIC,.+0x[0-9a-fA-F]+/'
+    datagenSampleId: palo_alto_traffic
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: traffic-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      quote: '"'
+      escape: "\\"
+      nullValue: ''
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - threat_content_type
+        - future_use_1
+        - generated_time
+        - source_ip
+        - destination_ip
+        - nat_source_ip
+        - nat_destination_ip
+        - rule_name
+        - source_user
+        - destination_user
+        - application
+        - virtual_system
+        - source_zone
+        - destination_zone
+        - inbound_interface
+        - outbound_interface
+        - log_action
+        - future_use_2
+        - session_id
+        - repeat_count
+        - source_port
+        - destination_port
+        - nat_source_port
+        - nat_destination_port
+        - flags
+        - protocol
+        - action
+        - bytes
+        - bytes_sent
+        - bytes_received
+        - packets
+        - start_time
+        - elapsed_time
+        - category
+        - future_use_3
+        - sequence_number
+        - action_flags
+        - source_location
+        - destination_location
+        - future_use_4
+        - packets_sent
+        - packets_received
+        - session_end_reason
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - action_source
+        - source_vm_uuid
+        - destination_vm_uuid
+        - tunnel_id_imsi
+        - monitor_tag_imei
+        - parent_session_id
+        - parent_start_time
+        - tunnel_type
+        - sctp_association_id
+        - sctp_chunks
+        - sctp_chunks_sent
+        - sctp_chunks_received
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_authentication_syslog:
+  id: pan_authentication_syslog
+  lib: cribl
+  tags: palo,authentication,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,AUTHENTICATION,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: authentication-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - virtual_system
+        - source_ip
+        - source_user
+        - normalize_user
+        - object
+        - authentication_policy
+        - repeat_count
+        - authentication_id
+        - vendor
+        - log_action
+        - server_profile
+        - description
+        - client_type
+        - event_type
+        - factor_number
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - virtual_system_id
+        - authentication_protocol
+        - rule_uuid
+        - high_resolution_timestamp
+        - source_device_category
+        - source_device_profile
+        - source_device_model
+        - source_device_vendor
+        - source_device_os_family
+        - source_device_os_version
+        - source_device_host
+        - source_device_mac
+        - region
+        - future_use_2
+        - user_agent
+        - session_id
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_authentication_syslog_nopri:
+  id: pan_authentication_syslog_nopri
+  lib: cribl
+  tags: palo,authentication,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,AUTHENTICATION,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: authentication-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - virtual_system
+        - source_ip
+        - source_user
+        - normalize_user
+        - object
+        - authentication_policy
+        - repeat_count
+        - authentication_id
+        - vendor
+        - log_action
+        - server_profile
+        - description
+        - client_type
+        - event_type
+        - factor_number
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - virtual_system_id
+        - authentication_protocol
+        - rule_uuid
+        - high_resolution_timestamp
+        - source_device_category
+        - source_device_profile
+        - source_device_model
+        - source_device_vendor
+        - source_device_os_family
+        - source_device_os_version
+        - source_device_host
+        - source_device_mac
+        - region
+        - future_use_2
+        - user_agent
+        - session_id
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_correlation_syslog:
+  id: pan_correlation_syslog
+  lib: cribl
+  tags: palo,correlation,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,CORRELATION,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: correlation-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - source_ip
+        - source_user
+        - virtual_system
+        - object_name
+        - severity
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - virtual_system_id
+        - object_id
+        - evidence
+        - description
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_correlation_syslog_nopri:
+  id: pan_correlation_syslog_nopri
+  lib: cribl
+  tags: palo,correlation,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,CORRELATION,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: correlation-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - source_ip
+        - source_user
+        - virtual_system
+        - object_name
+        - severity
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - virtual_system_id
+        - object_id
+        - evidence
+        - description
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_globalprotect_syslog:
+  id: pan_globalprotect_syslog
+  lib: cribl
+  tags: palo,globalprotect,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,GLOBALPROTECT,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: globalprotect-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - virtual_system
+        - event_id
+        - stage
+        - auth_method
+        - tunnel_type
+        - source_user
+        - source_region
+        - machine_name
+        - public_ip
+        - public_ipv6
+        - private_ip
+        - private_ipv6
+        - host_id
+        - serial_number_device
+        - client_version
+        - client_os
+        - client_os_version
+        - repeat_count
+        - reason
+        - error
+        - description
+        - status
+        - location
+        - login_duration
+        - connect_method
+        - error_code
+        - portal
+        - sequence_number
+        - action_flags
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_globalprotect_syslog_nopri:
+  id: pan_globalprotect_syslog_nopri
+  lib: cribl
+  tags: palo,globalprotect,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,GLOBALPROTECT,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: globalprotect-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - virtual_system
+        - event_id
+        - stage
+        - auth_method
+        - tunnel_type
+        - source_user
+        - source_region
+        - machine_name
+        - public_ip
+        - public_ipv6
+        - private_ip
+        - private_ipv6
+        - host_id
+        - serial_number_device
+        - client_version
+        - client_os
+        - client_os_version
+        - repeat_count
+        - reason
+        - error
+        - description
+        - status
+        - location
+        - login_duration
+        - connect_method
+        - error_code
+        - portal
+        - sequence_number
+        - action_flags
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_hipmatch_syslog:
+  id: pan_hipmatch_syslog
+  lib: cribl
+  tags: palo,hipmatch,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,HIPMATCH,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: hipmatch-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - source_user
+        - virtual_system
+        - machine_name
+        - os
+        - source_ip
+        - match_name
+        - repeat_count
+        - hip_type
+        - future_use_2
+        - future_use_3
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - virtual_system_id
+        - ipv6
+        - host_mac
+        - endpoint_serial_number
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_hipmatch_syslog_nopri:
+  id: pan_hipmatch_syslog_nopri
+  lib: cribl
+  tags: palo,hipmatch,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,HIPMATCH,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: hipmatch-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - source_user
+        - virtual_system
+        - machine_name
+        - os
+        - source_ip
+        - match_name
+        - repeat_count
+        - hip_type
+        - future_use_2
+        - future_use_3
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - virtual_system_id
+        - ipv6
+        - host_mac
+        - endpoint_serial_number
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_iptag_syslog:
+  id: pan_iptag_syslog
+  lib: cribl
+  tags: palo,iptag,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,IPTAG,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: iptag-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - virtual_system
+        - source_ip
+        - tag_name
+        - event_id
+        - repeat_count
+        - timeout
+        - data_source_name
+        - data_source_type
+        - data_source_subtype
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - virtual_system_id
+        - high_resolution_timestamp
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_iptag_syslog_nopri:
+  id: pan_iptag_syslog_nopri
+  lib: cribl
+  tags: palo,iptag,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,IPTAG,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: iptag-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - virtual_system
+        - source_ip
+        - tag_name
+        - event_id
+        - repeat_count
+        - timeout
+        - data_source_name
+        - data_source_type
+        - data_source_subtype
+        - sequence_number
+        - action_flags
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - virtual_system_id
+        - high_resolution_timestamp
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_tunnel_syslog:
+  id: pan_tunnel_syslog
+  lib: cribl
+  tags: palo,tunnel,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+/ and _raw=/,START,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: tunnel-syslog
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - source_ip
+        - destination_ip
+        - nat_source_ip
+        - nat_destination_ip
+        - rule_name
+        - source_user
+        - destination_user
+        - application
+        - virtual_system
+        - source_zone
+        - destination_zone
+        - inbound_interface
+        - outbound_interface
+        - log_action
+        - future_use_2
+        - session_id
+        - repeat_count
+        - source_port
+        - destination_port
+        - nat_source_port
+        - nat_destination_port
+        - flags
+        - protocol
+        - action
+        - severity
+        - sequence_number
+        - action_flags
+        - source_location
+        - destination_location
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - tunnel_id_imsi
+        - monitor_tag_imei
+        - parent_session_id
+        - parent_start_time
+        - tunnel
+        - bytes
+        - bytes_sent
+        - bytes_received
+        - packets
+        - packets_sent
+        - packets_received
+        - maximum_encapsulation
+        - unknown_protocol
+        - strict_check
+        - tunnel_fragment
+        - sessions_created
+        - sessions_closed
+        - session_end_reason
+        - action_source
+        - start_time
+        - elapsed_time
+        - tunnel_inspection_rule
+        - remote_user_ip
+        - remote_user_id
+        - rule_uuid
+        - pcap_id
+        - dynamic_user_group
+        - source_external_dynamic_list
+        - destination_external_dynamic_list
+        - high_resolution_timestamp
+        - a_slice_differentiator
+        - a_slice_service_type
+        - pdu_session_id
+        - application_subcategory
+        - application_category
+        - application_technology
+        - application_risk
+        - application_characteristic
+        - application_container
+        - application_saas
+        - application_sanctioned_state
+        - cluster_name
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+pan_tunnel_syslog_nopri:
+  id: pan_tunnel_syslog_nopri
+  lib: cribl
+  tags: palo,tunnel,syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\d+,/ and _raw=/,START,/'
+    fuzzkitGenerator:
+      vendor: paloalto
+      logType: tunnel-syslog-nopri
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_hostname>\S+)\s+(?<__payload>.+)$/
+    - sourceField: __payload
+      name: parse_csv_fields
+      extractionType: delimited
+      delimiter: ','
+      fieldList:
+        - future_use_0
+        - receive_time
+        - serial_number
+        - type
+        - subtype
+        - future_use_1
+        - generated_time
+        - source_ip
+        - destination_ip
+        - nat_source_ip
+        - nat_destination_ip
+        - rule_name
+        - source_user
+        - destination_user
+        - application
+        - virtual_system
+        - source_zone
+        - destination_zone
+        - inbound_interface
+        - outbound_interface
+        - log_action
+        - future_use_2
+        - session_id
+        - repeat_count
+        - source_port
+        - destination_port
+        - nat_source_port
+        - nat_destination_port
+        - flags
+        - protocol
+        - action
+        - severity
+        - sequence_number
+        - action_flags
+        - source_location
+        - destination_location
+        - device_group_hierarchy_level_1
+        - device_group_hierarchy_level_2
+        - device_group_hierarchy_level_3
+        - device_group_hierarchy_level_4
+        - virtual_system_name
+        - device_name
+        - tunnel_id_imsi
+        - monitor_tag_imei
+        - parent_session_id
+        - parent_start_time
+        - tunnel
+        - bytes
+        - bytes_sent
+        - bytes_received
+        - packets
+        - packets_sent
+        - packets_received
+        - maximum_encapsulation
+        - unknown_protocol
+        - strict_check
+        - tunnel_fragment
+        - sessions_created
+        - sessions_closed
+        - session_end_reason
+        - action_source
+        - start_time
+        - elapsed_time
+        - tunnel_inspection_rule
+        - remote_user_ip
+        - remote_user_id
+        - rule_uuid
+        - pcap_id
+        - dynamic_user_group
+        - source_external_dynamic_list
+        - destination_external_dynamic_list
+        - high_resolution_timestamp
+        - a_slice_differentiator
+        - a_slice_service_type
+        - pdu_session_id
+        - application_subcategory
+        - application_category
+        - application_technology
+        - application_risk
+        - application_characteristic
+        - application_container
+        - application_saas
+        - application_sanctioned_state
+        - cluster_name
+  timestampExtraction:
+    anchorRegex: /^(?:[^,]*,){6}/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%Y/%m/%d %H:%M:%S"
+
+unifi_stahtd:
+  id: unifi_stahtd
+  lib: cribl
+  description: Ubiquiti UniFi station tracking daemon (stahtd) logs with STA_ASSOC_TRACKER events
+  tags: ubiquiti,unifi,wireless,network,stahtd
+  dataFormat: raw
+  localSearch:
+    kustoExpression: _raw=/"message_type"\s*:\s*"STA_ASSOC_TRACKER"/
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_stahtd_json
+      extractionType: regexp
+      regexpList:
+        - regexp: /stahtd_dump_event\(\):\s*(?<stahtd_json>\{[^}]+\})/
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"auth_ts"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 500
+
+unifi_other:
+  id: unifi_other
+  lib: cribl
+  description: Ubiquiti UniFi access point logs (mcad, hostapd, wevent, kernel)
+  tags: ubiquiti,unifi,wireless,network
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^[0-9a-f]{12},[A-Za-z][A-Za-z0-9-]*-\d+\.\d+/' 
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+vmware_nsx_firewall_syslog:
+  id: vmware_nsx_firewall_syslog
+  lib: cribl
+  description: VMWare NSX Firewall logs in RFC5424 syslog format with NSX structured data and firewall packet message fields
+  tags: VMWare,NSX,syslog,RFC5424,FIREWALL
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_rfc5424
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<hostname>\S+)\s+(?<app_name>\S+)\s+(?<procid>\S+)\s+(?<msgid>\S+)\s+(?<structured_data>\[[^\]]*\]|-)(?:\s+(?<message>.+))?$/
+    - sourceField: structured_data
+      name: parse_structured_data
+      extractionType: regexp
+      regexpList:
+        - regexp: /^\[(?<sd_id>[^\s\]]+)\s+(?<sd_kvp_payload>[^\]]*)\]$/
+    - sourceField: sd_kvp_payload
+      name: parse_sd_kvps
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+    - sourceField: message
+      name: parse_firewall_message
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<fw_subtype>\d+)\s+(?<fw_session_id>[^>]+)>\s+(?<ip_family>\S+)\s+(?<reason>\S+)\s+(?<action>\S+)\s+(?<rule_id>\d+)\s+(?<direction>\S+)(?:\s+(?<bytes>\d+))?\s+(?<protocol>\S+)\s+(?<src_ip>(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9A-Fa-f:.]+))\/(?<src_port>\d+)->(?<dest_ip>(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9A-Fa-f:.]+))\/(?<dest_port>\d+)(?:\s+(?<tcp_flags>\S+))?$/
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>1\s+\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z\s+\S+\s+NSX\s+\d+\s+FIREWALL\s+\[nsx@\d+(\s|$)/'
+    fuzzkitGenerator:
+      vendor: vmware
+      logType: nsxFirewall
+
+# VMware NSX SYSTEM logs (RFC5424 format)
+vmware_nsx_system_rfc:
+  id: vmware_nsx_system_rfc
+  lib: cribl
+  description: VMware NSX SYSTEM logs in RFC5424 syslog format with NSX structured data
+  tags: VMWare,NSX,syslog,RFC5424,SYSTEM
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_rfc5424
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<hostname>\S+)\s+(?<app_name>\S+)\s+(?<procid>\S+)\s+(?<msgid>\S+)\s+(?<structured_data>\[[^\]]*\]|-)(?:\s+(?<message>.+))?$/
+    - sourceField: structured_data
+      name: parse_structured_data
+      extractionType: regexp
+      regexpList:
+        - regexp: /^\[(?<sd_id>[^\s\]]+)\s+(?<sd_kvp_payload>[^\]]*)\]$/
+    - sourceField: sd_kvp_payload
+      name: parse_sd_kvps
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>1\s+\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z\s+\S+\s+NSX\s+\d+\s+SYSTEM\s+\[nsx@\d+(\s|$)/'
+    fuzzkitGenerator:
+      vendor: vmware
+      logType: nsxSystem
+
+# VMware NSX FABRIC logs (RFC5424 format)
+vmware_nsx_fabric_rfc:
+  id: vmware_nsx_fabric_rfc
+  lib: cribl
+  description: VMware NSX FABRIC logs in RFC5424 syslog format with NSX structured data
+  tags: VMWare,NSX,syslog,RFC5424,FABRIC
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_rfc5424
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<hostname>\S+)\s+(?<app_name>\S+)\s+(?<procid>\S+)\s+(?<msgid>\S+)\s+(?<structured_data>\[[^\]]*\]|-)(?:\s+(?<message>.+))?$/
+    - sourceField: structured_data
+      name: parse_structured_data
+      extractionType: regexp
+      regexpList:
+        - regexp: /^\[(?<sd_id>[^\s\]]+)\s+(?<sd_kvp_payload>[^\]]*)\]$/
+    - sourceField: sd_kvp_payload
+      name: parse_sd_kvps
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>1\s+\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z\s+\S+\s+NSX\s+\d+\s+FABRIC\s+\[nsx@\d+(\s|$)/'
+    fuzzkitGenerator:
+      vendor: vmware
+      logType: nsxFabric
+
+# VMware NSX ROUTING logs (RFC5424 format)
+vmware_nsx_routing_rfc:
+  id: vmware_nsx_routing_rfc
+  lib: cribl
+  description: VMware NSX ROUTING logs in RFC5424 syslog format with NSX structured data
+  tags: VMWare,NSX,syslog,RFC5424,ROUTING
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_rfc5424
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<hostname>\S+)\s+(?<app_name>\S+)\s+(?<procid>\S+)\s+(?<msgid>\S+)\s+(?<structured_data>\[[^\]]*\]|-)(?:\s+(?<message>.+))?$/
+    - sourceField: structured_data
+      name: parse_structured_data
+      extractionType: regexp
+      regexpList:
+        - regexp: /^\[(?<sd_id>[^\s\]]+)\s+(?<sd_kvp_payload>[^\]]*)\]$/
+    - sourceField: sd_kvp_payload
+      name: parse_sd_kvps
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>1\s+\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z\s+\S+\s+NSX\s+\d+\s+ROUTING\s+\[nsx@\d+(\s|$)/'
+    fuzzkitGenerator:
+      vendor: vmware
+      logType: nsxRouting
+
+# Checkpoint firewall logs (key:"value"; format, without syslog wrapper)
+checkpoint_firewall:
+  id: checkpoint_firewall
+  lib: cribl
+  description: Check Point firewall logs in native key:"value"; semicolon-delimited format
+  tags: checkpoint,firewall
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /time:"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    format: "%s"
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_checkpoint_kvp
+      extractionType: kvp
+      delimiter: "; "
+      equals: ":"
+  localSearch:
+    kustoExpression: '_raw=/^\w+:"[^"]*";\s*\w+:"[^"]*";.*(?:ifdir:|ifname:|loguid:|originsicname:|rule_uid:)/'
+
+# Checkpoint firewall logs in RFC5424 syslog format
+checkpoint_firewall_rfc_5424:
+  id: checkpoint_firewall_rfc_5424
+  lib: cribl
+  description: Check Point firewall logs wrapped in RFC5424 syslog format
+  tags: checkpoint,firewall,syslog,RFC5424
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_rfc5424_checkpoint
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<hostname>\S+)\s+(?<app_name>CheckPoint)\s+(?<procid>\S+)\s+(?<msgid>\S+)\s+\[(?<checkpoint_payload>.*)\]$/
+    - sourceField: checkpoint_payload
+      name: parse_checkpoint_kvp
+      extractionType: kvp
+      delimiter: "; "
+      equals: ":"
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>1\s+\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z\s+\S+\s+CheckPoint\s+\d+\s+-\s+\[/'
+
+# Imperva DAM (Database Activity Monitor) - SecureSphere CEF format with syslog wrapper
+imperva_dam:
+  id: imperva_dam
+  lib: cribl
+  description: Imperva SecureSphere Database Activity Monitor logs in CEF format with syslog prefix
+  tags: imperva,dam,cef,security,database
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_cef_wrapper
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2})\s+(?<syslog_host>\S+)\s+CEF:(?<cef_version>\d+)\|(?<vendor>[^|]+)\|(?<product>[^|]+)\|(?<product_version>[^|]+)\|(?<signature_id>[^|]+)\|(?<name>[^|]+)\|(?<severity>[^|]+)\|(?<__cef_payload>.*)$/
+    - sourceField: __cef_payload
+      name: parse_cef_kvp
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/CEF:\d+\|Imperva\sInc\.\|SecureSphere\|/'
+
+# Imperva Incapsula WAF - Cloud WAF CEF format
+imperva_incapsula_waf:
+  id: imperva_incapsula_waf
+  lib: cribl
+  description: Imperva Incapsula Cloud WAF logs in CEF format
+  tags: imperva,incapsula,waf,cef,security,cloud
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /\sstart=/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 500
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_cef_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^CEF:(?<cef_version>\d+)\|(?<vendor>[^|]+)\|(?<product>[^|]+)\|(?<product_version>[^|]+)\|(?<signature_id>[^|]+)\|(?<name>[^|]+)\|(?<severity>[^|]+)\|(?<__cef_payload>.*)$/
+    - sourceField: __cef_payload
+      name: parse_cef_kvp
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^CEF:\d+\|Incapsula\|SIEMintegration\|/'
+
+# Infoblox syslog format (standard syslog with named process)
+infoblox_syslog:
+  id: infoblox_syslog
+  lib: cribl
+  description: Infoblox DNS/DHCP appliance logs in standard syslog format
+  tags: infoblox,dns,dhcp,syslog
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^<\d+>/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    format: "%b %d %H:%M:%S"
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_infoblox_syslog
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<hostname>\S+)\s+(?<process>\S+)\[(?<pid>\d+)\]:\s+(?<message>.*)$/
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+(?:named|dhcpd|httpd|ntpd|radiusd|sshd|snmpd|ha_manager|threat-protect)\[/'
+
+# Infoblox LEEF format (Log Event Extended Format)
+infoblox_leef:
+  id: infoblox_leef
+  lib: cribl
+  description: Infoblox logs in LEEF (Log Event Extended Format) format
+  tags: infoblox,leef,dns,security
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /$/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_leef_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^LEEF:(?<leef_version>[^|]+)\|(?<vendor>[^|]+)\|(?<product>[^|]+)\|(?<product_version>[^|]+)\|(?<event_id>[^|]+)\|(?<leef_payload>.*)$/
+    - sourceField: leef_payload
+      name: parse_leef_kvp
+      extractionType: kvp
+      delimiter: "\t"
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^LEEF:[^\|]+\|Infoblox\|/'
+
+# Infoblox CEF format (Common Event Format)
+infoblox_cef:
+  id: infoblox_cef
+  lib: cribl
+  description: Infoblox logs in CEF (Common Event Format) format
+  tags: infoblox,cef,dns,security
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /$/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_cef_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^CEF:(?<cef_version>\d+)\|(?<vendor>[^|]+)\|(?<product>[^|]+)\|(?<product_version>[^|]+)\|(?<signature_id>[^|]+)\|(?<name>[^|]+)\|(?<severity>[^|]+)\|(?<__cef_payload>.*)$/
+    - sourceField: __cef_payload
+      name: parse_cef_kvp
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^CEF:\d+\|Infoblox\|/'
+
+proofpoint_pps_log:
+  id: proofpoint_pps_log
+  lib: cribl
+  description: Proofpoint PPS native logs with full-month timestamps and space-delimited key=value fields
+  tags: proofpoint,email,security
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^(?:January|February|March|April|May|June|July|August|September|October|November|December)\s\d{1,2}\s\d{2}:\d{2}:\d{2}\s/ and _raw=/\s[A-Za-z_][A-Za-z0-9_]*=/'
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_proofpoint_log_payload
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<timestamp>(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+.*?\b(?<__proofpoint_kvp_payload>[A-Za-z_][A-Za-z0-9_]*=.*)$/
+    - sourceField: __proofpoint_kvp_payload
+      name: parse_proofpoint_kvp
+      extractionType: kvp
+      delimiter: " "
+      equals: "="
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^/
+    format: "%B %d %H:%M:%S"
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+proofpoint_pps_module:
+  id: proofpoint_pps_module
+  lib: cribl
+  description: Proofpoint PPS module/filter logs with ISO timestamps and process names
+  tags: proofpoint,email,security
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\d{4}\/\d{2}\/\d{2}T\d{2}:\d{2}:\d{2}\./ and _raw=/\s(mod=|module=|eid=)/'
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_proofpoint_module_payload
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<module_timestamp>\d{4}\/\d{2}\/\d{2}T\d{2}:\d{2}:\d{2}\.\S+)\s+.*?:\s+.*?\b(?<__proofpoint_kvp_payload>[A-Za-z_][A-Za-z0-9_]*=[^ ].*)$/
+    - sourceField: __proofpoint_kvp_payload
+      name: parse_proofpoint_kvp
+      extractionType: kvp
+      delimiter: " "
+      equals: "="
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+proofpoint_pps_sendmail:
+  id: proofpoint_pps_sendmail
+  lib: cribl
+  description: Proofpoint PPS sendmail/MTA queue logs with comma-delimited fields
+  tags: proofpoint,email,security,sendmail,mta
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\d{4}\/\d{2}\/\d{2}T\d{2}:\d{2}:\d{2}\./ and _raw=/\b[A-Za-z_][A-Za-z0-9_]*=[^,]+(?:,\s*[A-Za-z_][A-Za-z0-9_]*=[^,]+)+/'
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_proofpoint_sendmail_payload
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<sendmail_timestamp>\d{4}\/\d{2}\/\d{2}T\d{2}:\d{2}:\d{2}\.\S+)\s+.*?\b(?<__proofpoint_kvp_payload>[A-Za-z_][A-Za-z0-9_]*=[^ ].*)$/
+    - sourceField: __proofpoint_kvp_payload
+      name: parse_proofpoint_kvp
+      extractionType: kvp
+      delimiter: ", "
+      equals: "="
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+proofpoint_tap_clicks:
+  id: proofpoint_tap_clicks
+  lib: cribl
+  description: Proofpoint TAP click events in JSON format
+  tags: proofpoint,tap,email,security,clicks,json
+  dataFormat: ndjson
+  automaticExtraction:
+    extractionType: json
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "clickTime", "threatTime")'
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"clickTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+proofpoint_tap_messages:
+  id: proofpoint_tap_messages
+  lib: cribl
+  description: Proofpoint TAP message events in JSON format
+  tags: proofpoint,tap,email,security,messages,json
+  dataFormat: ndjson
+  automaticExtraction:
+    extractionType: json
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "messageTime", "threatsInfoMap")'
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"messageTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+proofpoint_tap_rfc5424:
+  id: proofpoint_tap_rfc5424
+  lib: cribl
+  description: Proofpoint TAP events in RFC5424 syslog format
+  tags: proofpoint,tap,email,security,syslog,rfc5424
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>1\s+\d{4}-\d{2}-\d{2}T/ and _raw=/\sProofpointTAP\s+-\s+\S+\s+\[[^\]]+\]/'
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_proofpoint_tap_rfc5424
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d{1,3})>(?<version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<hostname>\S+)\s+(?<appname>\S+)\s+(?<procid>\S+)\s+(?<msgid>\S+)\s+\[(?<__proofpoint_tap_payload>.*)\]\s*$/
+    - sourceField: __proofpoint_tap_payload
+      name: parse_proofpoint_tap_kvp
+      extractionType: kvp
+      delimiter: " "
+      equals: "="
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^<\d+>1\s+/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+
+# Infoblox CEF format wrapped in RFC 5424 syslog header
+infoblox_cef_rfc5424:
+  id: infoblox_cef_rfc5424
+  lib: cribl
+  description: Infoblox logs in CEF format with RFC 5424 syslog header
+  tags: infoblox,cef,dns,security,rfc5424
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_rfc5424_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<syslog_version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<hostname>\S+)\s+(?<app_name>\S+)\s+(?<proc_id>\S+)\s+(?<msg_id>\S+)\s+(?<structured_data>\S+)\s+(?<__cef_message>.*)$/
+    - sourceField: __cef_message
+      name: parse_cef_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^CEF:(?<cef_version>\d+)\|(?<vendor>[^|]+)\|(?<product>[^|]+)\|(?<product_version>[^|]+)\|(?<signature_id>[^|]+)\|(?<name>[^|]+)\|(?<severity>[^|]+)\|(?<__cef_payload>.*)$/
+    - sourceField: __cef_payload
+      name: parse_cef_kvp
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>1\s+\d{4}-\d{2}-\d{2}T\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+CEF:\d+\|Infoblox\|/'
+
+# Infoblox LEEF format wrapped in RFC 5424 syslog header
+infoblox_leef_rfc5424:
+  id: infoblox_leef_rfc5424
+  lib: cribl
+  description: Infoblox logs in LEEF format with RFC 5424 syslog header
+  tags: infoblox,leef,dns,security,rfc5424
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_rfc5424_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<syslog_version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<hostname>\S+)\s+(?<app_name>\S+)\s+(?<proc_id>\S+)\s+(?<msg_id>\S+)\s+(?<structured_data>\S+)\s+(?<__leef_message>.*)$/
+    - sourceField: __leef_message
+      name: parse_leef_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^LEEF:(?<leef_version>[^|]+)\|(?<vendor>[^|]+)\|(?<product>[^|]+)\|(?<product_version>[^|]+)\|(?<event_id>[^|]+)\|(?<__leef_payload>.*)$/
+    - sourceField: __leef_payload
+      name: parse_leef_kvp
+      extractionType: kvp
+      delimiter: "\t"
+      equals: =
+  localSearch:
+    kustoExpression: '_raw=/^<\d+>1\s+\d{4}-\d{2}-\d{2}T\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+LEEF:[^\|]+\|Infoblox\|/'
+
+# Infoblox BSD syslog format without priority (no PRI header)
+infoblox_syslog_bsd_nopri:
+  id: infoblox_syslog_bsd_nopri
+  lib: cribl
+  description: Infoblox DNS/DHCP appliance logs in BSD syslog format without PRI header
+  tags: infoblox,dns,dhcp,syslog
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    format: "%b %d %H:%M:%S"
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_infoblox_syslog_bsd_nopri
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<hostname>\S+)\s+(?<process>[^\s\[:]+)(?:\[(?<pid>\d+)\])?:\s+(?<message>.*)$/
+  localSearch:
+    kustoExpression: '_raw=/^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+(?:named|dhcpd|httpd|ntpd|radiusd|sshd|snmpd|ha_manager|threat-protect|cloud_api|monitor|idns_healthd|mssyncd)[\[:]/'
+
+# Infoblox syslog format with ISO 8601 timestamp
+infoblox_syslog_iso8601:
+  id: infoblox_syslog_iso8601
+  lib: cribl
+  description: Infoblox DNS/DHCP appliance logs with ISO 8601 timestamps
+  tags: infoblox,dns,dhcp,syslog
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_infoblox_syslog_iso8601
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<syslog_timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2})\s+(?<facility>\S+)\s+(?<hostname>\S+)\s+(?<process>[^\s\[]+)\[(?<pid>\d*)\]:\s+(?<message>.*)$/
+  localSearch:
+    kustoExpression: '_raw=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}\s+\S+\s+\S+\s+(?:named|dhcpd|httpd|ntpd|radiusd|sshd|snmpd|ha_manager|threat-protect|python|mdxml_translate)\[/'
+
+
+ibm_os400_syslog:
+  id: ibm_os400_syslog
+  lib: cribl
+  description: IBM i (OS/400) logs in syslog-like format with key/value pairs
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^<\d+>/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<timestamp>\d{4}\/\d{2}\/\d{2}\s+\d{2}:\d{2}:\d{2}\s+[+-]\d{2}:\d{2})\s+(?<hostname>\S+)\s+(?<app>[^\[\s:]+)\[(?<pid>\d+)\]:\s+(?<__payload>.*)$/
+    - sourceField: __payload
+      name: parse_os400_prefix
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<platform>OS400)\s+(?<os_release>\S+)\s+CCSID=(?<ccsid>\d+)\s*(?<__kvpairs>.*)$/
+    - sourceField: __kvpairs
+      name: extract_kv_fields
+      extractionType: kvp
+      delimiter: " "
+      equals: ":"
+      quote: "\""
+  localSearch:
+    kustoExpression: _raw=/^<\d+>\d{4}\/\d{2}\/\d{2}\s+\d{2}:\d{2}:\d{2}\s+[+-]\d{2}:\d{2}\s+\S+\s+\S+\[\d+\]:\s+OS400\s+V\d+R\d+M\d+\s+CCSID=\d+/
+
+ibm_aix_audit:
+  id: ibm_aix_audit
+  lib: cribl
+  description: IBM AIX audit log events (AIX audit subsystem)
+  tags: ibm,aix,audit
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /(?:OK|FAIL)\s+/
+    format: "%a %b %d %H:%M:%S %Y"
+    sourceField: timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_aix_audit_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<event_action>\S+)\s+(?<user>\S+)\s+(?<result>OK|FAIL)\s+(?<timestamp>\w+\s+\w+\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\d{4})(?:\s+(?<component>\S+)(?:\s+(?<message>.*))?)?$/
+  localSearch:
+    kustoExpression: _raw=/^[A-Z][A-Za-z0-9_]+\s+\S+\s+(?:OK|FAIL)\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\d{4}/
+
+ibm_db2_audit_context:
+  id: ibm_db2_audit_context
+  lib: cribl
+  description: IBM Db2 audit CONTEXT events recording SQL statements and database operations such as COMMIT, ROLLBACK, CONNECT, and EXECUTE.
+  tags: ibm,db2,audit,db2audit,context
+  dataFormat: delimited
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^!/
+    format: "%Y-%m-%d-%H.%M.%S"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ","
+    containsHeaderRow: false
+    quote: "!"
+    fieldList:
+      - timestamp
+      - category
+      - audit_event
+      - event_correlator
+      - database
+      - userid
+      - authid
+      - origin_node
+      - coord_node
+      - app_id
+      - app_name
+      - pkg_schema
+      - pkg_name
+      - pkg_section
+      - stmt_text
+      - pkg_version
+  localSearch:
+    kustoExpression: _raw=/^!\d{4}-\d{2}-\d{2}-\d{2}\.\d{2}\.\d{2}\.\d{6}!,!CONTEXT!/
+
+ibm_db2_audit_objmaint:
+  id: ibm_db2_audit_objmaint
+  lib: cribl
+  description: IBM Db2 audit OBJMAINT events recording object maintenance actions such as CREATE_OBJECT, DROP_OBJECT, and RENAME_OBJECT.
+  tags: ibm,db2,audit,db2audit,objmaint
+  dataFormat: delimited
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^!/
+    format: "%Y-%m-%d-%H.%M.%S"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ","
+    containsHeaderRow: false
+    quote: "!"
+    fieldList:
+      - timestamp
+      - category
+      - audit_event
+      - event_correlator
+      - event_status
+      - database
+      - userid
+      - authid
+      - origin_node
+      - coord_node
+      - app_id
+      - app_name
+      - pkg_schema
+      - pkg_name
+      - pkg_section
+      - obj_schema
+      - obj_name
+      - obj_type
+      - pkg_version
+  localSearch:
+    kustoExpression: _raw=/^!\d{4}-\d{2}-\d{2}-\d{2}\.\d{2}\.\d{2}\.\d{6}!,!OBJMAINT!/
+
+ibm_db2_audit_secmaint:
+  id: ibm_db2_audit_secmaint
+  lib: cribl
+  description: IBM Db2 audit SECMAINT events recording security maintenance actions such as GRANT, REVOKE, and IMPLICIT_GRANT of privileges and authorities.
+  tags: ibm,db2,audit,db2audit,secmaint
+  dataFormat: delimited
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^!/
+    format: "%Y-%m-%d-%H.%M.%S"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ","
+    containsHeaderRow: false
+    quote: "!"
+    fieldList:
+      - timestamp
+      - category
+      - audit_event
+      - event_correlator
+      - event_status
+      - database
+      - userid
+      - authid
+      - origin_node
+      - coord_node
+      - app_id
+      - app_name
+      - pkg_schema
+      - pkg_name
+      - pkg_section
+      - obj_schema
+      - obj_name
+      - obj_type
+      - grantor
+      - grantee
+      - grantee_type
+      - privilege
+      - pkg_version
+  localSearch:
+    kustoExpression: _raw=/^!\d{4}-\d{2}-\d{2}-\d{2}\.\d{2}\.\d{2}\.\d{6}!,!SECMAINT!/
+
+ibm_db2_audit_sysadmin:
+  id: ibm_db2_audit_sysadmin
+  lib: cribl
+  description: IBM Db2 audit SYSADMIN events recording system administration actions such as DB2SET, DB2AUDIT, START_DB2, STOP_DB2, and GET_SNAPSHOT.
+  tags: ibm,db2,audit,db2audit,sysadmin
+  dataFormat: delimited
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^!/
+    format: "%Y-%m-%d-%H.%M.%S"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ","
+    containsHeaderRow: false
+    quote: "!"
+    fieldList:
+      - timestamp
+      - category
+      - audit_event
+      - event_correlator
+      - event_status
+      - database
+      - userid
+      - authid
+      - origin_node
+      - coord_node
+      - app_id
+      - app_name
+      - pkg_schema
+      - pkg_name
+      - pkg_section
+      - pkg_version
+  localSearch:
+    kustoExpression: _raw=/^!\d{4}-\d{2}-\d{2}-\d{2}\.\d{2}\.\d{2}\.\d{6}!,!SYSADMIN!/
+
+ibm_db2_audit_validate:
+  id: ibm_db2_audit_validate
+  lib: cribl
+  description: IBM Db2 audit VALIDATE events recording authentication and user validation activities such as AUTHENTICATION, CHECK_GROUP_MEMBERSHIP, and GET_USERID.
+  tags: ibm,db2,audit,db2audit,validate
+  dataFormat: delimited
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^!/
+    format: "%Y-%m-%d-%H.%M.%S"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ","
+    containsHeaderRow: false
+    quote: "!"
+    fieldList:
+      - timestamp
+      - category
+      - audit_event
+      - event_correlator
+      - event_status
+      - database
+      - userid
+      - authid
+      - execution_id
+      - origin_node
+      - coord_node
+      - app_id
+      - app_name
+      - auth_type
+      - pkg_schema
+      - pkg_name
+      - pkg_section
+      - pkg_version
+      - plugin_name
+  localSearch:
+    kustoExpression: _raw=/^!\d{4}-\d{2}-\d{2}-\d{2}\.\d{2}\.\d{2}\.\d{6}!,!VALIDATE!/
+
+ibm_racf_syslog:
+  id: ibm_racf_syslog
+  lib: cribl
+  description: IBM z/OS (OS/390) RACF audit events in syslog format with key-value payload
+  tags: os390,racf,mainframe,security
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^<\d+>/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<hostname>\S+)\s+(?<program>\S+?):\s+(?<__kvp_payload>.*)$/
+    - sourceField: __kvp_payload
+      name: parse_kvp_payload
+      extractionType: kvp
+      delimiter: " "
+      equals: =
+  localSearch:
+    kustoExpression: _raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+RACF:\s+EVENT_TYPE="[^"]+"\s+EVENT_QUAL="[^"]+".*\sDATE_WRITTEN="\d{4}-\d{2}-\d{2}"/
+
+syncsort_zos_smf:
+  id: syncsort_zos_smf
+  lib: cribl
+  description: IBM z/OS SMF records exported by Syncsort in JSON format (multiple SMF record types)
+  tags: syncsort,smf,zos,mainframe,json
+  dataFormat: ndjson
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"DATETIME"\s*:\s*"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 250
+  automaticExtraction:
+    extractionType: json
+  localSearch:
+    kustoExpression: _raw=/"MFSOURCETYPE":"SMF\d{3}".*"DATETIME":"\d{4}-\d{2}-\d{2}/
+
+syncsort_zos_smf_racf:
+  id: syncsort_zos_smf_racf
+  lib: cribl
+  description: IBM z/OS SMF type 80 RACF security audit records exported by Syncsort in JSON format
+  tags: syncsort,smf,zos,mainframe,json,racf,security
+  dataFormat: ndjson
+  timestampExtraction:
+    type: manual
+    anchorRegex: /"DATETIME":"/
+    format: "%Y_%m_%d %H:%M:%S.%f"
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  automaticExtraction:
+    extractionType: json
+  localSearch:
+    kustoExpression: _raw=/"MFSOURCETYPE":"SMF080".*"DATETIME":"\d{4}_\d{2}_\d{2}/
+
+syncsort_zos_syslog:
+  id: syncsort_zos_syslog
+  lib: cribl
+  description: IBM z/OS SYSLOG records exported by Syncsort in JSON format
+  tags: sycnsort,syslog,zos,mainframe,json
+  dataFormat: ndjson
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"DATETIME"\s*:\s*"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 250
+  automaticExtraction:
+    extractionType: json
+  localSearch:
+    kustoExpression: _raw=/"MFSOURCETYPE":"SYSLOG".*"SYSLOGSYSTEMNAME":"[^"]+".*"SYSPLEX":"[^"]+"/
+
+microsoft_windows_eventlog_classic:
+  id: microsoft_windows_eventlog_classic
+  lib: cribl
+  tags: windows,eventlogclassic
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\d+\/\d+\/\d+\s\d+:\d+:\d+\s\w+\s*(?:(?:\r?\n|(?:\\r)?\\n)\s*)?LogName=(?:Security|Application|System|Setup)/'
+  additionalExtractions:
+    - name: split_header_and_message
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^\d+\/\d+\/\d+\s+\d+:\d+:\d+\s+\w+\s*(?:(?:\r?\n|(?:\\r)?\\n)\s*)?(?<__header>[\s\S]+?)(?:\s+|(?:\\r)?\\n)+Message=(?<message>[\s\S]*)$/
+    - name: extract_header_kvp
+      sourceField: __header
+      extractionType: kvp
+      delimiter: ' '
+      equals: '='
+  addFields:
+    - fieldName: log_name
+      source: LogName
+    - fieldName: source_name
+      source: SourceName
+    - fieldName: event_code
+      source: EventCode
+    - fieldName: event_type
+      source: EventType
+    - fieldName: type
+      source: Type
+    - fieldName: computer_name
+      source: ComputerName
+    - fieldName: task_category
+      source: TaskCategory
+    - fieldName: opcode
+      source: OpCode
+    - fieldName: record_number
+      source: RecordNumber
+    - fieldName: keywords
+      source: Keywords
+  timestampExtraction:
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: auto
+
+
+
+microsoft_windows_eventlog_xml:
+  id: microsoft_windows_eventlog_xml
+  lib: cribl
+  tags: windows,eventlogxml
+  dataFormat: xml
+  localSearch:
+    kustoExpression: '_raw=/^<Event\s+xmlns=/'
+  automaticExtraction:
+    extractionType: xml
+    keepAttr: true
+    keepMetadata: false
+    nonValues: ['0x0', '-']
+    transformer: win_event
+  timestampExtraction:
+    anchorRegex: /SystemTime="/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: auto
+  addFields:
+    - fieldName: EventID
+      source: 'Event.System.EventID'
+    - fieldName: EventRecordID
+      source: 'Event.System.EventRecordID'
+    - fieldName: ProcessName
+      source: 'Event.EventData.Data.ProcessName'
+    - fieldName: ProviderGuid
+      source: 'Event.System.Provider.Guid'
+    - fieldName: ProviderEventSourceName
+      source: 'Event.System.Provider.EventSourceName'
+    - fieldName: ProviderName
+      source: 'Event.System.Provider.Name'
+    - fieldName: ActivityID
+      source: 'Event.System.Correlation.ActivityID'
+    - fieldName: SubjectUserName
+      source: 'Event.EventData.Data.SubjectUserName'
+    - fieldName: SubjectUserSid
+      source: 'Event.EventData.Data.SubjectUserSid'
+    - fieldName: SubjectLogonId
+      source: 'Event.EventData.Data.SubjectLogonId'
+    - fieldName: SubjectDomainName
+      source: 'Event.EventData.Data.SubjectDomainName'
+    - fieldName: TargetUserName
+      source: 'Event.EventData.Data.TargetUserName'
+    - fieldName: TargetUserSid
+      source: 'Event.EventData.Data.TargetUserSid'
+    - fieldName: TargetLogonId
+      source: 'Event.EventData.Data.TargetLogonId'
+    - fieldName: TargetDomainName
+      source: 'Event.EventData.Data.TargetDomainName'
+    - fieldName: PrivilegeList
+      source: 'Event.EventData.Data.PrivilegeList'
+    - fieldName: AuthenticationPackageName
+      source: 'Event.EventData.Data.AuthenticationPackageName'
+    - fieldName: LogonProcessName
+      source: 'Event.EventData.Data.LogonProcessName'
+
+microsoft_windows_eventlog_json:
+  id: microsoft_windows_eventlog_json
+  lib: cribl
+  description: Windows Event Log events in the JSON format the Cribl Edge Windows Event Logs source emits by default (Event format = JSON)
+  tags: windows,eventlogjson
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/^\{"Id":\d+,/ and _raw=/"ProviderName":"/'
+  automaticExtraction:
+    extractionType: json
+  additionalExtractions:
+    # Properties[] find-by-name: schema maps cannot iterate arrays, so each EventData field
+    # the OCSF map reads is lifted out of _raw with a named-group regex (same approach as
+    # microsoft_windows_eventlog_classic's regexp extractions). Captured values keep their
+    # JSON string escapes; the map unescapes path-like fields with replace_string.
+    - name: extract_properties
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /"Name":"ProcessName","Value":"(?!(?:0x0|-)")(?<ProcessName>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"SubjectUserName","Value":"(?!(?:0x0|-)")(?<SubjectUserName>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"SubjectUserSid","Value":"(?!(?:0x0|-)")(?<SubjectUserSid>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"SubjectLogonId","Value":"(?!(?:0x0|-)")(?<SubjectLogonId>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"SubjectDomainName","Value":"(?!(?:0x0|-)")(?<SubjectDomainName>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"TargetUserName","Value":"(?!(?:0x0|-)")(?<TargetUserName>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"TargetUserSid","Value":"(?!(?:0x0|-)")(?<TargetUserSid>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"TargetLogonId","Value":"(?!(?:0x0|-)")(?<TargetLogonId>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"TargetDomainName","Value":"(?!(?:0x0|-)")(?<TargetDomainName>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"PrivilegeList","Value":"(?!(?:0x0|-)")(?<PrivilegeList>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"AuthenticationPackageName","Value":"(?!(?:0x0|-)")(?<AuthenticationPackageName>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"LogonProcessName","Value":"(?!(?:0x0|-)")(?<LogonProcessName>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"IpAddress","Value":"(?!(?:0x0|-)")(?<IpAddress>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"IpPort","Value":"(?!(?:0x0|-)")(?<IpPort>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"LogonGuid","Value":"(?!(?:0x0|-)")(?<LogonGuid>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"LogonType","Value":"(?!(?:0x0|-)")(?<LogonType>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"Status","Value":"(?!(?:0x0|-)")(?<Status>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"SubStatus","Value":"(?!(?:0x0|-)")(?<SubStatus>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"WorkstationName","Value":"(?!(?:0x0|-)")(?<WorkstationName>(?:[^"\\]|\\.)*)"/
+        - regexp: /"Name":"ProcessId","Value":"(?!(?:0x0|-)")(?<EventDataProcessId>(?:[^"\\]|\\.)*)"/
+        - regexp: /"TimeCreated":"\/Date\((?<TimeCreatedMs>\d+)\)\//
+  timestampExtraction:
+    anchorRegex: /"TimeCreated":"\/Date\(/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 300
+    type: auto
+
+microsoft_dhcp_syslog:
+  id: microsoft_dhcp_syslog
+  lib: cribl
+  description: Microsoft DHCP Server events forwarded as MSWinEventLog syslog with tab-delimited payload
+  tags: microsoft,dhcp,windows,eventlog,syslog
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /MSWinEventLog[\s\t]+\d[\s\t]+\S+[\s\t]+\d+[\s\t]+/
+    format: "%a %b %d %H:%M:%S %Y"
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<syslog_host>\S+)\s+(?<app>\S+)(?:\s+|\t+)(?<__payload>.*)$/
+    - sourceField: __payload
+      name: parse_eventlog_payload
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<event_type_code>\S+)(?:\s*\t+\s*|\s{2,})(?<log_name>\S+)(?:\s*\t+\s*|\s{2,}|\s+)(?<record_number>\d+)(?:\s*\t+\s*|\s{2,})(?<event_time>(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\d{4})(?:\s*\t+\s*|\s{2,})(?<event_id>\d+)(?:\s*\t+\s*|\s{2,})(?<source_name>\S+)(?:\s*\t+\s*|\s{2,})(?<user>.*?)(?:\s*\t+\s*|\s{2,})(?<user_sid>\S+)(?:\s*\t+\s*|\s{2,})(?<severity>\S+)(?:\s*\t+\s*|\s{2,}|\s+)(?<computer>\S+)(?:\s*\t+\s*|\s{2,})(?<category>\S+)\s*\t+\s*(?<raw_data>[^\t]*)\s*\t+\s*(?<message>[^\t]*)\s*\t+\s*(?<event_category_id>\d+)\s*$/
+  localSearch:
+    kustoExpression: _raw=/^<\d+>[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\d{1,3}(?:\.\d{1,3}){3}\s+MSWinEventLog\s[\s\S]*\sDhcpServer/
+
+microsoft_dns_server_eventlog:
+  id: microsoft_dns_server_eventlog
+  lib: cribl
+  description: Microsoft Windows DNS Server Service events in key=value style Windows Event Log export format
+  tags: dns,windows,eventlog
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^/
+    format: "%m/%d/%Y %I:%M:%S %p"
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_windows_dns_event
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<timestamp>\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2}\s+(?:AM|PM))\s+LogName=(?<log_name>.*?)\s+SourceName=(?<source_name>[^ ]+)\s+EventCode=(?<event_code>\d+)\s+EventType=(?<event_type>\d+)\s+Type=(?<severity>[^ ]+)\s+ComputerName=(?<computer_name>[^ ]+)\s+TaskCategory=(?<task_category>[^ ]+)\s+OpCode=(?<opcode>[^ ]+)\s+RecordNumber=(?<record_number>\d+)\s+Keywords=(?<keywords>[^ ]+)\s+Message=(?<message>.*)$/
+  localSearch:
+    kustoExpression: _raw=/^\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2}\s+(?:AM|PM)\s+LogName=DNS\s+Server\s+SourceName=Microsoft-Windows-DNS-Server-Service\s+EventCode=\d+.*\sMessage=/
+
+microsoft_iis_accesslog:
+  id: microsoft_iis_accesslog
+  lib: cribl
+  description: Microsoft IIS 7.5 W3C HTTP access logs (space-delimited fields)
+  tags: microsoft,iis,web,access
+  dataFormat: delimited
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^/
+    format: "%Y-%m-%d %H:%M:%S"
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: " "
+    containsHeaderRow: false
+    fieldList:
+      - date
+      - time
+      - s_ip
+      - cs_method
+      - cs_uri_stem
+      - cs_uri_query
+      - s_port
+      - cs_username
+      - c_ip
+      - cs_user_agent
+      - cs_referer
+      - cs_host
+      - sc_status
+      - sc_substatus
+      - sc_win32_status
+      - time_taken
+  localSearch:
+    kustoExpression: _raw=/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s+\d+(?:\.\d+){3}\s+\S+\s+\S+\s+\S+\s+\d+\s+\S+\s+\d+(?:\.\d+){3}\s+\S+\s+\S+\s+\S+\s+\d{3}\s+\d+\s+\d+\s+\d+$/
+
+# Timestamp extraction is not supported for this datatype.
+# microsoft_sccm_cmtrace:
+#   id: microsoft_sccm_cmtrace
+#   lib: cribl
+#   description: Microsoft SCCM/ConfigMgr CMTrace-formatted logs (<![LOG[message]LOG]!> with attribute block)
+#   tags: sccm,configmgr,cmtrace,windows
+#   dataFormat: parquet
+#   timestampExtraction:
+#     type: manual
+#     anchorRegex: /date="/
+#     format: "%m-%d-%Y"
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#   additionalExtractions:
+#     - sourceField: _raw
+#       name: parse_cmtrace
+#       extractionType: regexp
+#       regexpList:
+#         - regexp: /^<!\[LOG\[(?<message>.*?)\]LOG\]!><time="(?<time>\d{2}:\d{2}:\d{2}\.\d{3})(?<tz_offset>[+-]\d+)"\s+date="(?<date>\d{2}-\d{2}-\d{4})"\s+component="(?<component>[^"]*)"\s+context="(?<context>[^"]*)"\s+type="(?<type>\d+)"\s+thread="(?<thread>\d+)"\s+file="(?<file>[^"]*)"\s*>$/
+#   addFields:
+#     - fieldName: datetime
+#       source: 'strcat(date," ",time)'
+#   localSearch:
+#     kustoExpression: _raw=/^<!\[LOG\[.*\]LOG\]!><time="\d{2}:\d{2}:\d{2}\.\d{3}\+\d+"\s+date="\d{2}-\d{2}-\d{4}"\s+component="[^"]+"/
+
+zeek_tsv:
+  id: zeek_tsv
+  lib: cribl
+  tags: bro,zeek
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^\d{10}\.\d{6}(?:\t+[^\t]+)+/'
+    fuzzkitGenerator:
+      vendor: zeek
+      logType: conn
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: "\t"
+    containsHeaderRow: false
+  timestampExtraction:
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: manual
+    format: "%s.%f"
+
+zeek_json:
+  id: zeek_json
+  lib: cribl
+  description: Zeek (Bro) network security monitor logs in JSON/NDJSON format
+  tags: zeek,bro
+  dataFormat: ndjson
+  timestampExtraction:
+    type: auto
+    anchorRegex: /\"ts\"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: json
+  localSearch:
+    kustoExpression: '_raw=/^\{.*("uid":"[A-Za-z][A-Za-z0-9]{10,}"|"fuid":"[A-Za-z][A-Za-z0-9]{10,}"|"id\.orig_h":|"id\.resp_h":|"ts_delta":)/'
+
+# ** broken without multicharacter delimiter support **
+# zscaler_zia:
+#   id: zscaler_zia
+#   lib: cribl
+#   description: Zscaler Internet Access (ZIA) NSS web logs with custom delimiter format
+#   tags: zscaler,zia,proxy,web,security
+#   dataFormat: raw
+#   localSearch:
+#     kustoExpression: '_raw=/ZSCALERNSS:/ and _raw=/\^\^action=/'
+#   additionalExtractions:
+#     - sourceField: _raw
+#       name: parse_zscaler_fields
+#       extractionType: kvp
+#       delimiter: "^^"
+#       equals: "="
+#   timestampExtraction:
+#     type: auto
+#     anchorRegex: /time=/
+#     sourceField: _raw
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+
+okta_system_log:
+  id: okta_system_log
+  lib: cribl
+  description: Okta System Log events in JSON format
+  tags: okta,system,log
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "uuid", "published") and _raw==/"eventType"\s*:\s*"(?:access|account|analytics|app|application|certification|core|credential|device|directory|event_hook|group|iam|inline_hook|integration|master_application|mim|network_zone|oauth2|org|pam|personal|pki|plugin|policy|resource_servers|scheduled_action|security|self_service|support|system|task|user|workflows|workload_principal|zone)\./'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"published"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+salesforce_eventlogfile_callout:
+  id: salesforce_eventlogfile_callout
+  lib: cribl
+  description: Salesforce Event Log File ApexCallout events in CSV format
+  tags: salesforce,eventlog,apex,callout,csv
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/,ApexCallout,/'
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: true
+    fieldList:
+      - client_ip
+      - cpu_time
+      - event_type
+      - login_key
+      - method
+      - organization_id
+      - request_id
+      - request_size
+      - response_size
+      - run_time
+      - session_key
+      - status_code
+      - success
+      - time
+      - timestamp
+      - timestamp_derived
+      - type
+      - uri
+      - uri_id_derived
+      - url
+      - user_id
+      - user_id_derived
+  timestampExtraction:
+    type: auto
+    anchorRegex: /\d{14}\.\d{3},/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+salesforce_eventlogfile_execution:
+  id: salesforce_eventlogfile_execution
+  lib: cribl
+  description: Salesforce Event Log File ApexExecution events in CSV format
+  tags: salesforce,eventlog,apex,execution,csv
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/,ApexExecution,/'
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: true
+    fieldList:
+      - callout_time
+      - client_ip
+      - cpu_time
+      - db_total_time
+      - entry_point
+      - event_type
+      - exec_time
+      - is_long_running_request
+      - login_key
+      - number_soql_queries
+      - organization_id
+      - quidduity
+      - request_id
+      - run_time
+      - session_key
+      - timestamp
+      - timestamp_derived
+      - uri
+      - uri_id_derived
+      - user_id
+      - user_id_derived
+  timestampExtraction:
+    type: auto
+    anchorRegex: /\d{14}\.\d{3},/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+salesforce_eventlogfile_restapi:
+  id: salesforce_eventlogfile_restapi
+  lib: cribl
+  description: Salesforce Event Log File ApexRestApi events in CSV format
+  tags: salesforce,eventlog,apex,restapi,csv
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/,ApexRestApi,/'
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: true
+    fieldList:
+      - client_ip
+      - connected_app_id
+      - client_name
+      - cpu_time
+      - db_blocks
+      - db_cpu_time
+      - db_total_time
+      - entity_name
+      - event_type
+      - exception_message
+      - login_key
+      - media_type
+      - method
+      - number_fields
+      - organization_id
+      - query
+      - request_size
+      - request_status
+      - request_id
+      - response_size
+      - rows_processed
+      - run_time
+      - session_key
+      - status_code
+      - timestamp
+      - timestamp_derived
+      - uri
+      - uri_id_derived
+      - user_agent
+      - user_id
+      - user_id_derived
+      - user_type
+  timestampExtraction:
+    type: auto
+    anchorRegex: /\d{14}\.\d{3},/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+salesforce_loginhistory:
+  id: salesforce_loginhistory
+  lib: cribl
+  description: Salesforce Login History records in JSON format
+  tags: salesforce,login,history
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"type"\s*:\s*"LoginHistory"/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"LoginTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+salesforce_setupaudittrail:
+  id: salesforce_setupaudittrail
+  lib: cribl
+  description: Salesforce Setup Audit Trail records in JSON format
+  tags: salesforce,audit,trail
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"type"\s*:\s*"SetupAuditTrail"/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"CreatedDate"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+openai_audit:
+  id: openai_audit
+  lib: cribl
+  description: OpenAI organization audit logs in JSON format
+  tags: openai,audit
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"object"\s*:\s*"organization\.audit_log"/ and _raw=/"effective_at"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"effective_at"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+openai_completions:
+  id: openai_completions
+  lib: cribl
+  description: OpenAI API completions usage data in JSON format
+  tags: openai,completions,usage
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"object"\s*:\s*"bucket"/ and _raw=/"start_time_iso"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"start_time_iso"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+openai_costs:
+  id: openai_costs
+  lib: cribl
+  description: OpenAI organization cost data in JSON format
+  tags: openai,costs
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"object"\s*:\s*"bucket"/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"start_time"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+openai_projects:
+  id: openai_projects
+  lib: cribl
+  description: OpenAI organization project data in JSON format
+  tags: openai,projects
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"object"\s*:\s*"organization\.project"/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"created_at"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+openai_users:
+  id: openai_users
+  lib: cribl
+  description: OpenAI organization user data in JSON format
+  tags: openai,users
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"object"\s*:\s*"organization\.user"/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"added_at"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+trellix_edr_event:
+  id: trellix_edr_event
+  lib: cribl
+  description: Trellix EDR endpoint detection events in JSON format
+  tags: trellix,edr,event
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "_serverId", "_eventType", "_deviceId")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"_time"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+trellix_epo_device:
+  id: trellix_epo_device
+  lib: cribl
+  description: Trellix ePO device inventory data in JSON format
+  tags: trellix,epo,device
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"type"\s*:\s*"devices"/ and _raw=/manage\.trellix\.com/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"lastUpdate"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+trellix_epo_event:
+  id: trellix_epo_event
+  lib: cribl
+  description: Trellix ePO security events in JSON format
+  tags: trellix,epo,event
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _raw==/"type"\s*:\s*"MVEvents"/ and _hasFields("json", "analyzername")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"timestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+trellix_epo_group:
+  id: trellix_epo_group
+  lib: cribl
+  description: Trellix ePO group hierarchy data in JSON format
+  tags: trellix,epo,group
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/epo\/v2\/groups/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+trellix_epo_syslog_xml:
+  id: trellix_epo_syslog_xml
+  lib: cribl
+  description: Trellix ePO syslog events in XML format
+  tags: trellix,epo,syslog,xml
+  dataFormat: xml
+  localSearch:
+    kustoExpression: '_raw=/<MachineInfo>/ and _raw=/<AgentGUID>/'
+  automaticExtraction:
+    extractionType: xml
+    keepAttr: true
+    keepMetadata: false
+  timestampExtraction:
+    type: auto
+    anchorRegex: /<GMTTime>/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 500
+
+aws_network_firewall:
+  id: aws_network_firewall
+  lib: cribl
+  description: AWS Network Firewall logs (Suricata EVE JSON with AWS metadata)
+  tags: aws,networkfirewall,suricata,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "firewall_name", "availability_zone", "event_timestamp")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%s"
+    sourceField: event_timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_route53_resolver:
+  id: aws_route53_resolver
+  lib: cribl
+  description: AWS Route 53 Resolver query logs in JSON format
+  tags: aws,route53,resolver,dns
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "query_timestamp", "vpc_id", "query_name")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: query_timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_route53_public:
+  id: aws_route53_public
+  lib: cribl
+  description: AWS Route 53 public DNS query logs (space-delimited)
+  tags: aws,route53,public,dns
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^1\.0\s\d{4}-\d{2}-\d{2}T\S+Z\s+Z[A-Za-z0-9]+/'
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ' '
+    containsHeaderRow: false
+    fieldList:
+      - log_format_version
+      - query_timestamp
+      - hosted_zone_id
+      - query_name
+      - query_type
+      - response_code
+      - layer_4_protocol
+      - route53_edge_location
+      - resolver_ip_address
+      - edns_client_subnet
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+    sourceField: query_timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_s3_access:
+  id: aws_s3_access
+  lib: cribl
+  description: AWS S3 server access logs
+  tags: aws,s3,access
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/REST\.\w+\.\w+|BATCH\.DELETE\.OBJECT|WEBSITE\.\w+/'
+  additionalExtractions:
+    - name: s3_access_fields
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<bucket_owner>\S+)\s+(?<bucket>\S+)\s+\[(?<timestamp>[^\]]+)\]\s+(?<remote_ip>\S+)\s+(?<requester>\S+)\s+(?<request_id>\S+)\s+(?<operation>\S+)\s+(?<key>\S+)\s+(?:"(?<request_uri>[^"]*)"|(?<request_uri_raw>\S+))\s+(?<http_status>\S+)\s+(?<error_code>\S+)\s+(?<bytes_sent>\S+)\s+(?<object_size>\S+)\s+(?<total_time>\S+)\s+(?<turn_around_time>\S+)\s+(?:"(?<referer>[^"]*)"|(?<referer_raw>\S+))\s+(?:"(?<user_agent>[^"]*)"|(?<user_agent_raw>\S+))\s+(?<version_id>\S+)\s+(?<host_id>\S+)\s+(?<signature_version>\S+)\s+(?<cipher_suite>\S+)\s+(?<authentication_type>\S+)\s+(?<host_header>\S+)\s+(?<tls_version>\S+)/
+  timestampExtraction:
+    type: manual
+    format: "%d/%b/%Y:%H:%M:%S %Z"
+    sourceField: timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_guardduty:
+  id: aws_guardduty
+  lib: cribl
+  description: AWS GuardDuty finding events in JSON format
+  tags: aws,guardduty,security,threat
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "schemaVersion", "detectorId", "severity")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+    sourceField: createdAt
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_security_hub:
+  id: aws_security_hub
+  lib: cribl
+  description: AWS Security Hub findings in ASFF format
+  tags: aws,securityhub,security,asff
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "ProductArn", "AwsAccountId", "SchemaVersion")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+    sourceField: CreatedAt
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_config:
+  id: aws_config
+  lib: cribl
+  description: AWS Config configuration item change notifications
+  tags: aws,config,compliance,resource
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "configurationItemCaptureTime", "resourceType", "configurationItemStatus")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+    sourceField: configurationItemCaptureTime
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+# Parsing only - no localSearch because EC2 system logs are generic Linux syslog
+# and would collide with syslog datatypes. Use this datatype for manual assignment.
+aws_ec2:
+  id: aws_ec2
+  lib: cribl
+  description: AWS EC2 system logs (syslog with ISO 8601 prefix)
+  tags: aws,ec2,syslog
+  dataFormat: raw
+  additionalExtractions:
+    - name: ec2_syslog_fields
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<iso_timestamp>\S+)\s+(?<syslog_timestamp>\w+\s+\d+\s\d+:\d+:\d+)\s+(?<hostname>\S+)\s+(?<process>[^\[:]+)(?:\[(?<pid>\d+)\])?:\s+(?<message>.*)$/
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+    sourceField: iso_timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_nlb_accesslog:
+  id: aws_nlb_accesslog
+  lib: cribl
+  description: AWS Network Load Balancer TLS access logs
+  tags: aws,nlb,loadbalancer,tls
+  dataFormat: delimited
+  localSearch:
+    # Log format TLS version aligns with NLB TLS log spec (docs use 2.0 fields, seen some 1.0 examples out there)
+    kustoExpression: '_raw=/^tls\s(?:1|2)\.[0-9]+\s\d{4}-\d{2}-\d{2}T/'
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ' '
+    containsHeaderRow: false
+    fieldList:
+      - type
+      - version
+      - time
+      - elb
+      - listener
+      - client_port
+      - destination_port
+      - connection_time
+      - tls_handshake_time
+      - received_bytes
+      - sent_bytes
+      - incoming_tls_alert
+      - chosen_cert_arn
+      - chosen_cert_serial
+      - tls_cipher
+      - tls_protocol_version
+      - tls_named_group
+      - domain_name
+      - alpn_fe_protocol
+      - alpn_be_protocol
+      - alpn_client_preference_list
+      - tls_connection_creation_time
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S.%f%Z"
+    sourceField: time
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_rds_audit_mysql:
+  id: aws_rds_audit_mysql
+  lib: cribl
+  description: AWS RDS MySQL audit logs (MariaDB audit plugin format)
+  tags: aws,rds,mysql,audit,database
+  dataFormat: delimited
+  localSearch:
+    # First three fields are 14-digit time, server host, username (possibly single-quoted)
+    kustoExpression: '_raw=/^\d{14},[^,]+,[^,]+,/'
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    quote: "'"
+    containsHeaderRow: false
+    fieldList:
+      - timestamp
+      - serverhost
+      - username
+      - host
+      - connectionid
+      - queryid
+      - operation
+      - database
+      - object
+      - retcode
+  timestampExtraction:
+    type: manual
+    format: "%Y%m%d%H%M%S"
+    sourceField: timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_rds_audit_postgresql:
+  id: aws_rds_audit_postgresql
+  lib: cribl
+  description: AWS RDS PostgreSQL pgAudit logs
+  tags: aws,rds,postgresql,pgaudit,audit,database
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/AUDIT\s*:/'
+  additionalExtractions:
+    - name: rds_postgresql_audit_fields
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<timestamp>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2}\s\w+):(?<remote_host>[^:]*):(?<user_db>[^:]*):(?<pid>\[[^\]]*\]):(?<log_level>\w+):\s+AUDIT:\s+(?<audit_type>\w+),(?<statement_id>\d+),(?<substatement_id>\d+),(?<class>\w+),(?<command>[^,]*),(?<object_type>[^,]*),(?<object_name>[^,]*),(?<statement>[^,]*),(?<parameter>.*)$/
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%d %H:%M:%S %Z"
+    sourceField: timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+ocsf:
+  id: ocsf
+  lib: cribl
+  description: Open Cybersecurity Schema Framework (OCSF) events in JSON format
+  tags: ocsf,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "class_uid", "category_uid", "activity_id")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"time"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+sentinelone_cloudfunnel_v1:
+  id: sentinelone_cloudfunnel_v1
+  lib: cribl
+  description: SentinelOne Cloud Funnel v1 EDR telemetry events in JSON format
+  tags: sentinelone,cloudfunnel,edr,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "meta", "event") and _raw==/sentinelone\.net/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"@timestamp"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+sentinelone_cloudfunnel_v2:
+  id: sentinelone_cloudfunnel_v2
+  lib: cribl
+  description: SentinelOne Cloud Funnel v2 EDR telemetry events in flat JSON format
+  tags: sentinelone,cloudfunnel,edr,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"dataSource\.name"\s*:\s*"SentinelOne"/ and _raw=/"event\.type"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"event\.time"/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+azure_graph_alerts:
+  id: azure_graph_alerts
+  lib: cribl
+  description: Microsoft Azure Graph Security API alert events in JSON format
+  tags: azure,graph,alerts,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "azureTenantId", "vendorInformation")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"createdDateTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+azure_graph_devices:
+  id: azure_graph_devices
+  lib: cribl
+  description: Microsoft Azure Graph API device records in JSON format
+  tags: azure,graph,devices
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "deviceId", "profileType", "extensionAttributes")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"createdDateTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+azure_graph_directory_audits:
+  id: azure_graph_directory_audits
+  lib: cribl
+  description: Microsoft Azure Graph API directory audit logs in JSON format
+  tags: azure,graph,audit,directory
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "activityDisplayName", "loggedByService", "targetResources")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"activityDateTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+azure_graph_signins:
+  id: azure_graph_signins
+  lib: cribl
+  description: Microsoft Azure Graph API sign-in logs in JSON format
+  tags: azure,graph,signins,authentication
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "conditionalAccessStatus", "appliedConditionalAccessPolicies")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"createdDateTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+azure_graph_user_registration:
+  id: azure_graph_user_registration
+  lib: cribl
+  description: Microsoft Azure Graph API user authentication registration details in JSON format
+  tags: azure,graph,mfa,registration
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "isMfaRegistered", "isSsprRegistered", "methodsRegistered")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"lastUpdatedDateTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+azure_graph_users:
+  id: azure_graph_users
+  lib: cribl
+  description: Microsoft Azure Graph API user profile records in JSON format
+  tags: azure,graph,users,identity
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "businessPhones", "userPrincipalName", "surname")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+zia_alerts:
+  id: zia_alerts
+  lib: cribl
+  description: Zscaler Internet Access (ZIA) NSS alert messages in syslog format
+  tags: zscaler,zia,alerts
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/ZscalerNSS:/ and _raw=/^<\d+>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\[[\d.]+\]/'
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_zia_alert_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d+)>(?<timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+\[(?<src_ip>[\d.]+)\]\s+(?<message>.*)/
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^<\d+>/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+zia_csv:
+  id: zia_csv
+  lib: cribl
+  description: Zscaler Internet Access (ZIA) firewall logs in CSV format
+  tags: zscaler,zia,firewall,csv
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^zscalernss-\w+,/'
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    containsHeaderRow: false
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^[^,]+,/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+zia_json:
+  id: zia_json
+  lib: cribl
+  description: Zscaler Internet Access (ZIA) web logs in JSON format with nested event object
+  tags: zscaler,zia,web,json
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"sourcetype"\s*:\s*"zscalernss-/ and _raw=/"event"\s*:/'
+    fuzzkitGenerator:
+      vendor: zscaler
+      logType: firewall
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"time"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+zia_tsv:
+  id: zia_tsv
+  lib: cribl
+  description: Zscaler Internet Access (ZIA) firewall logs in TSV format
+  tags: zscaler,zia,firewall,tsv
+  dataFormat: delimited
+  localSearch:
+    kustoExpression: '_raw=/^zscalernss-\w+\t/'
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: "\t"
+    containsHeaderRow: false
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^[^\t]+\t/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+zpa_app_connector:
+  id: zpa_app_connector
+  lib: cribl
+  description: Zscaler Private Access (ZPA) App Connector status logs in JSON format
+  tags: zscaler,zpa,connector
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"SessionType"\s*:\s*"ZPN_/ and _raw=/"CPUUtilization"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"LogTimestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+zpa_audit:
+  id: zpa_audit
+  lib: cribl
+  description: Zscaler Private Access (ZPA) audit logs in JSON format
+  tags: zscaler,zpa,audit
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"AuditOperationType"\s*:/ and _raw=/"ClientAuditUpdate"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"CreationTime"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+zpa_browser_access:
+  id: zpa_browser_access
+  lib: cribl
+  description: Zscaler Private Access (ZPA) Browser Access logs in JSON format
+  tags: zscaler,zpa,browser
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"TotalTimeRequestReceive"\s*:/ and _raw=/"TotalTimeResponseReceive"\s*:/ and _raw=/"NameID"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"LogTimestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+zpa_user_activity:
+  id: zpa_user_activity
+  lib: cribl
+  description: Zscaler Private Access (ZPA) user activity logs in JSON format
+  tags: zscaler,zpa,activity
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"ConnectorZEN"\s*:/ and _raw=/"PolicyProcessingTime"\s*:/ and _raw=/"ConnectionSetupTime"\s*:/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"LogTimestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+zpa_user_status:
+  id: zpa_user_status
+  lib: cribl
+  description: Zscaler Private Access (ZPA) user status logs in JSON format
+  tags: zscaler,zpa,status
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '_raw=/"SessionStatus"\s*:\s*"ZPN_/ and _raw=/"ClientType"\s*:\s*"zpn_client_type_/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    anchorRegex: /"LogTimestamp"\s*:/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+cloudflare_audit:
+  id: cloudflare_audit
+  lib: cribl
+  description: Cloudflare account audit logs from Logpush in JSON format
+  tags: cloudflare,audit,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "ActionResult", "ActorEmail", "ResourceType", "ActorType")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: When
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+cloudflare_firewall_event:
+  id: cloudflare_firewall_event
+  lib: cribl
+  description: Cloudflare firewall and WAF security events from Logpush in JSON format
+  tags: cloudflare,firewall,waf,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "Action", "ClientIP", "RayID", "EdgeColoCode") and _raw==/"Kind"\s*:\s*"firewall"/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: Datetime
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+cloudflare_http_request:
+  id: cloudflare_http_request
+  lib: cribl
+  description: Cloudflare CDN HTTP request logs from Logpush in JSON format
+  tags: cloudflare,http,cdn,access
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "ClientIP", "EdgeStartTimestamp", "RayID", "EdgeColoCode", "ZoneName")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: EdgeStartTimestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+cloudflare_workers_trace:
+  id: cloudflare_workers_trace
+  lib: cribl
+  description: Cloudflare Workers trace events from Logpush in JSON format
+  tags: cloudflare,workers,serverless
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "ScriptName", "Outcome", "EventTimestampMs", "EventType")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: auto
+    sourceField: EventTimestampMs
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+
+cloudflare_gateway_dns:
+  id: cloudflare_gateway_dns
+  lib: cribl
+  description: Cloudflare Zero Trust Gateway DNS query logs from Logpush in JSON format
+  tags: cloudflare,zerotrust,gateway,dns
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "QueryName", "QueryTypeName", "RCode", "ResolverDecision")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: Datetime
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+cloudflare_gateway:
+  id: cloudflare_gateway
+  lib: cribl
+  description: Cloudflare Zero Trust Gateway HTTP and network session logs from Logpush in JSON format
+  tags: cloudflare,zerotrust,gateway,proxy
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "AccountID", "Action", "DestinationIP", "DeviceID", "SessionID")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: Datetime
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+cloudflare_access_request:
+  id: cloudflare_access_request
+  lib: cribl
+  description: Cloudflare Zero Trust Access authentication events from Logpush in JSON format
+  tags: cloudflare,zerotrust,access,authentication
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "AppDomain", "AppUUID", "Allowed", "IPAddress")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: CreatedAt
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+cloudflare_zero_trust_network_session:
+  id: cloudflare_zero_trust_network_session
+  lib: cribl
+  description: Cloudflare Zero Trust network session telemetry from Logpush in JSON format
+  tags: cloudflare,zerotrust,network,session
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "SessionStartTime", "SessionEndTime", "Offramp", "EgressColoName")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: SessionStartTime
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+gitlab_audit_streaming:
+  id: gitlab_audit_streaming
+  lib: cribl
+  description: GitLab audit events via streaming (HTTP webhook) for DevOps activity in JSON format
+  tags: gitlab,audit,devops,security,streaming
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "author_id", "entity_id", "entity_type", "created_at", "event_type")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S"
+    sourceField: created_at
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+gitlab_audit_log:
+  id: gitlab_audit_log
+  lib: cribl
+  description: GitLab audit events from audit_json.log file for DevOps activity in JSON format
+  tags: gitlab,audit,devops,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "severity", "author_id", "entity_id", "entity_type", "change", "time")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S"
+    sourceField: time
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+terraform_enterprise_audit:
+  id: terraform_enterprise_audit
+  lib: cribl
+  description: HashiCorp Terraform Enterprise audit log events for infrastructure changes in JSON format
+  tags: terraform,hashicorp,audit,infrastructure,iac
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "resource", "action", "resource_id", "organization_id", "actor", "actor_ip")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%SZ"
+    sourceField: timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+confluent_audit:
+  id: confluent_audit
+  lib: cribl
+  description: Confluent Cloud Kafka audit log events following CloudEvents v1.0 spec in JSON format
+  tags: confluent,kafka,audit,security,cloudevents
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "id", "specversion", "source", "type", "data", "time") and _raw==/"type"\s*:\s*"io\.confluent\./'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S"
+    sourceField: time
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+gong_audit:
+  id: gong_audit
+  lib: cribl
+  description: Gong Revenue Intelligence Platform audit logs (UserActivityLog and AccessLog) in JSON format
+  tags: gong,audit,security,revenue-intelligence
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "userId", "userEmailAddress", "userFullName", "eventTime", "logRecord")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S"
+    sourceField: eventTime
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+slack_audit:
+  id: slack_audit
+  lib: cribl
+  description: Slack Workspace Audit Logs from the Slack Audit Logs API in JSON format
+  tags: slack,audit,security,workspace
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "id", "date_create", "action", "actor", "entity", "context")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%s"
+    sourceField: date_create
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+aws_eks_audit:
+  id: aws_eks_audit
+  lib: cribl
+  description: AWS EKS Kubernetes control plane audit logs in JSON format
+  tags: aws,eks,kubernetes,audit,security
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "auditID", "stage", "requestURI", "objectRef", "requestReceivedTimestamp")'
+    fuzzkitGenerator:
+      vendor: aws
+      logType: eks_audit
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S"
+    sourceField: requestReceivedTimestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+n8n_log_streaming:
+  id: n8n_log_streaming
+  lib: cribl
+  description: n8n workflow automation log streaming events in JSON format
+  tags: n8n,workflow,automation,audit
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "id", "eventName", "ts", "message")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S"
+    sourceField: ts
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+workday_activity:
+  id: workday_activity
+  lib: cribl
+  description: Workday user activity logs from the Activity Logging API in JSON format
+  tags: workday,activity,audit,hr
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "taskId", "taskDisplayName", "activityAction", "requestTime", "systemAccount")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S"
+    sourceField: requestTime
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+workday_signon:
+  id: workday_signon
+  lib: cribl
+  description: Workday sign-on and authentication logs in JSON format
+  tags: workday,signon,authentication,hr
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "Signon", "Session_Start", "Session_IP_Address", "Authentication_Type_for_Signon")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%Y-%m-%dT%H:%M:%S"
+    sourceField: Session_Start
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+wordpress_activity_log:
+  id: wordpress_activity_log
+  lib: cribl
+  description: WordPress activity logs from WP Activity Log plugin in JSON format
+  tags: wordpress,activity,audit,cms
+  dataFormat: ndjson
+  localSearch:
+    kustoExpression: '| where _hasFields("json", "alert_id", "created_on", "EventType", "Object", "Severity")'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    type: manual
+    format: "%s"
+    sourceField: created_on
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+
+isc_bind_query:
+  id: isc_bind_query
+  lib: cribl
+  description: ISC BIND9 named DNS query logs
+  tags: bind,dns,isc,query
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^\d{2}-\w{3}-\d{4}\s+\d{2}:\d{2}:\d{2}\.\d+\s+queries:\s+info:\s+client\s/'
+  additionalExtractions:
+    - name: bind_query_fields
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<timestamp>\d{2}-\w{3}-\d{4}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+queries:\s+info:\s+client\s+(?:@0x[0-9a-f]+\s+)?(?<client_ip>[^\s#]+)#(?<client_port>\d+)\s+\((?<query_name_paren>[^)]+)\):\s+(?:view\s+(?<view>\S+):\s+)?query:\s+(?<query_name>\S+)\s+(?<query_class>\S+)\s+(?<query_type>\S+)\s+(?<query_flags>\S+)\s+\((?<server_ip>[^)]+)\)/
+  timestampExtraction:
+    type: manual
+    format: "%d-%b-%Y %H:%M:%S"
+    sourceField: timestamp
+    timezone: local
+    earliest: "0"
+    latest: +10years
+
+# RFC 3164 object generated by Copilot; duplicates handwritten datatype
+# RFC 3164 (Copilot):
+#   id: syslog_rfc_3164
+#   lib: cribl
+#   description: RFC 3164 syslog messages with PRI, timestamp, hostname, appname[pid], and message
+#   dataFormat: parquet
+#   timestampExtraction:
+#     type: auto
+#     anchorRegex: /^<\d+>/
+#     sourceField: _raw
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 150
+#   additionalExtractions:
+#     - sourceField: _raw
+#       name: parse_rfc3164_header
+#       extractionType: regexp
+#       regexpList:
+#         - regexp: /^<(?<priority>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<hostname>\S+)\s+(?<appname>[^\[\]:]+)(?:\[(?<pid>\d+)\])?:\s+(?<message>.*)$/
+#   localSearch:
+#     kustoExpression: _raw matches regex @"/^<\d+>[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\S+\[\d+\]:\s/"
+
+mysql_server_audit:
+  id: mysql_server_audit
+  lib: cribl
+  description: MySQL/MariaDB server audit log in CSV format (timestamp, server host, user, client host, connection id, query id, operation, database, object/query, return code)
+  dataFormat: delimited
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^/
+    format: "%Y%m%d %H:%M:%S"
+    sourceField: timestamp
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ","
+    containsHeaderRow: false
+    fieldList:
+      - timestamp
+      - server_host
+      - user
+      - client_host
+      - connection_id
+      - query_id
+      - operation
+      - database
+      - object
+      - return_code
+  localSearch:
+    kustoExpression: _raw=/^\d{8}\s+\d{2}:\d{2}:\d{2},[^,]*,[^,]*,(?:localhost|\d{1,3}(?:\.\d{1,3}){3}),\d+,\d+,(?:QUERY|DISCONNECT|CONNECT|FAILED_CONNECT),/
+
+netapp_filer_syslog:
+  id: netapp_filer_syslog
+  lib: cribl
+  description: NetApp log messages with leading weekday timestamp and bracketed event key and severity
+  tags: netapp
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^/
+    format: "%a %b %d %H:%M:%S %Z"
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_netapp_log
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<timestamp>\w+\s+\w+\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\w+)\s+\[(?<event>[^:\]]+):(?<severity>[^\]]+)\]:\s+(?<message>.*)$/
+  localSearch:
+    kustoExpression: _raw=/^[A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+\[[A-Za-z0-9_.]+:[A-Za-z0-9_.]+\]:\s+.+$/
+
+netapp_filer_cfoa:
+  id: netapp_filer_cfoa
+  lib: cribl
+  description: NetApp filer cfoa event logs (weekday/month/day/time/tz prefix with bracketed cfoa event and severity)
+  tags: netappfiler,cfoa
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s/
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_cfoa
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<timestamp>\w{3}\s+\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\w+)\s+\[(?<facility>cfoa):\s*(?<event>[^:]+):(?<severity>[A-Za-z]+)\]:\s+(?<message>.*)$/
+        - regexp: /^(?<timestamp>\w{3}\s+\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\w+)\s+(?<message>last message repeated \d+ times)$/
+  localSearch:
+    kustoExpression: _raw=/[A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+(?:\[cfoa:|last\s+message\s+repeated)/
+
+snort_alert_syslog:
+  id: snort_alert_syslog
+  lib: cribl
+  description: Snort IDS/IPS alert logs in syslog format
+  tags: snort,ids,ips,syslog
+  dataFormat: raw
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^</
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_syslog_header
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<syslog_pri>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<host>\S+)\s+(?<app>\w+)(?:\[(?<pid>\d+)\])?:\s+(?<__snort_payload>.*)$/
+        - regexp: /^<(?<syslog_pri>\d+)>(?<syslog_timestamp>\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})\s+(?<host>\S+)\s+(?<app>\w+)(?:\[(?<pid>\d+)\])?:(?<message>last message repeated \d+ times)$/
+    - sourceField: __snort_payload
+      name: parse_snort_alert
+      extractionType: regexp
+      regexpList:
+        - regexp: /^\[(?<rule_gid>\d+):(?<rule_sid>\d+):(?<rule_rev>\d+)\]\s*(?:\((?<alert_tag>[^)]+)\)\s*)?(?<alert_msg>.*?)(?:\s*\[Classification:\s*(?<classification>[^\]]+)\])?\s*\[Priority:\s*(?<snort_priority>\d+)\]:\s*\{(?<protocol>[^\}]+)\}\s+(?<src_ip>\d{1,3}(?:\.\d{1,3}){3})(?::(?<src_port>\d+))?\s+->\s+(?<dst_ip>\d{1,3}(?:\.\d{1,3}){3})(?::(?<dst_port>\d+))?\s*$/
+  localSearch:
+    kustoExpression: _raw=/^<\d+>[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+snort\[\d+\]:/
+
+snort_alert_full:
+  id: snort_alert_full
+  lib: cribl
+  description: Snort IDS/IPS alert logs in Snort fast alert format (non-syslog)
+  tags: snort,ids,ips
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /\[Priority:\s*\d+\]\s+/
+    format: "%m/%d-%H:%M:%S.%f"
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_snort_fast_alert
+      extractionType: regexp
+      regexpList:
+        - regexp: /^\[\*\*\]\s+\[(?<rule_gid>\d+):(?<rule_sid>\d+):(?<rule_rev>\d+)\]\s+(?<alert_msg>.*?)\s+\[\*\*\]\s+\[Classification:\s+(?<classification>[^\]]+)\]\s+\[Priority:\s+(?<snort_priority>\d+)\]\s+(?<timestamp>\d{2}\/\d{2}-\d{2}:\d{2}:\d{2}\.\d+)\s+(?<src_ip>\d{1,3}(?:\.\d{1,3}){3})(?::(?<src_port>\d+))?\s+->\s+(?<dst_ip>\d{1,3}(?:\.\d{1,3}){3})(?::(?<dst_port>\d+))?\s+(?<protocol>\w+)(?:\s+TTL:(?<ttl>\d+)\s+TOS:(?<tos>0x[0-9A-Fa-f]+)\s+ID:(?<ip_id>\d+)\s+IpLen:(?<ip_len>\d+)\s+DgmLen:(?<dgm_len>\d+)\s+(?:(?<frag_flag>DF)\s+)?(?<tcp_flags>\*{3,4}[A-Z\*]{1,8}\*{3,4})\s+Seq:\s+(?<seq>0x[0-9A-Fa-f]+)\s+Ack:\s+(?<ack>0x[0-9A-Fa-f]+)\s+Win:\s+(?<win>0x[0-9A-Fa-f]+)\s+TcpLen:\s+(?<tcp_len>\d+))?(?:\s+\[Xref.*)?$/
+  localSearch:
+    kustoExpression: _raw=/^\[\*\*\]\s+\[\d+:\d+:\d+\]\s+.*\[\*\*\]\s+\[Classification:.*\]\s+\[Priority:\s*\d+\]\s+\d{2}\/\d{2}-\d{2}:\d{2}:\d{2}\.\d+\s+\d+\.\d+\.\d+\.\d+:\d+\s+->\s+\d+\.\d+\.\d+\.\d+:\d+\s+TCP/
+
+squid_access:
+  id: squid_access
+  lib: cribl
+  description: Squid proxy access.log events (default native format)
+  tags: squid,proxy,web,access
+  dataFormat: raw
+  timestampExtraction:
+    type: manual
+    anchorRegex: /^/
+    format: "%s.%L"
+    sourceField: _raw
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+  additionalExtractions:
+    - sourceField: _raw
+      name: parse_squid_access
+      extractionType: regexp
+      regexpList:
+        - regexp: /^(?<timestamp>\d{10}\.\d+)\s+(?<elapsed_ms>\d+)\s+(?<client_ip>\d{1,3}(?:\.\d{1,3}){3})\s+(?<cache_result>[^\/\s]+)\/(?<http_status>\d{3})\s+(?<bytes>\d+)\s+(?<http_method>\S+)\s+(?<url>\S+)\s+(?<ident>\S+)\s+(?<hierarchy_status>[^\/\s]+)\/(?<server>\S+)\s+(?<mime_type>\S+)\s*$/
+  localSearch:
+    kustoExpression: _raw=/^\d{10}\.\d{3}\s+\d+\s+\d{1,3}(?:\.\d{1,3}){3}\s+\S+\/\d{3}\s+\d+\s+(?:GET|POST|PUT|DELETE|HEAD|CONNECT|OPTIONS|PATCH)\s+\S+\s+-\s+\S+\/\S+\s+\S+$/
+
+syslog_rfc5424:
+  id: syslog_rfc5424
+  lib: cribl
+  tags: syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<(?:\d{1,3})>(?:\d{1,3})\s+(?:\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:.\d{1,6})?(?:Z|[+\-\d:]+))\s+(?:[\w.-]+)\s+(?:[\w.-]+)\s+(?:[\w.-]+)\s+(?:[\w.-]+)\s+(?:-|\[.*\])\s?(?:.*)/'
+    fuzzkitGenerator:
+      vendor: syslog
+      logType: syslog5424
+  additionalExtractions:
+    - name: rfc5424_fields
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d{1,3})>(?<version>\d{1,3})\s+(?<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:.\d{1,6})?(?:Z|[+\-\d:]+))\s+(?<hostname>[\w.-]+)\s+(?<appname>[\w.-]+)\s+(?<procid>[\w.-]+)\s+(?<msgid>[\w.-]+)\s+(?<structured_data>-|\[.*\])\s?(?<message>.*)$/
+  timestampExtraction:
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: auto
+
+# RFC 5424 object generated by Copilot; duplicates handwritten datatype
+# RFC 5424 (Copilot):
+#   id: syslog_rfc_5424
+#   lib: cribl
+#   description: RFC 5424 syslog messages with PRI, version, ISO8601 timestamp, hostname, appname, procid, msgid, structured
+#     data, and message
+#   dataFormat: parquet
+#   timestampExtraction:
+#     type: auto
+#     anchorRegex: /^<\d+>\d+\s/
+#     sourceField: _raw
+#     timezone: UTC
+#     earliest: "0"
+#     latest: +10years
+#     scanDepth: 200
+#   additionalExtractions:
+#     - sourceField: _raw
+#       name: parse_rfc5424_header
+#       extractionType: regexp
+#       regexpList:
+#         - regexp: /^<(?<priority>\d+)>(?<version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<hostname>\S+)\s+(?<appname>\S+)\s+(?<pid>\S+)\s+(?<msgid>\S+)\s+(?<structured_data>(?:-|\[[^\]]*\]))\s*(?<message>.*)$/
+#     - sourceField: structured_data
+#       name: parse_structured_data
+#       extractionType: regexp
+#       regexpList:
+#         - regexp: /^(?:-$|\[(?<sd_id>\S+)(?:\s+(?<sd_kvps>.*))?\])$/
+#     - sourceField: sd_kvps
+#       name: parse_sd_kvps
+#       extractionType: kvp
+#       delimiter: " "
+#       equals: =
+#   localSearch:
+#     kustoExpression: _raw matches regex
+#       @"/^<\d+>1\s+\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}(?:Z|[+-]\d{2}:\d{2})\s+\S+\s+\S+\s+\S+\s+\S+\s+\[[^\]]+\]\s/"
+
+syslog_rfc3164:
+  id: syslog_rfc3164
+  lib: cribl
+  tags: syslog
+  dataFormat: raw
+  localSearch:
+    kustoExpression: '_raw=/^<(?:\d{1,3})>(?!\d{1,3}\s)(?:(?:(?:\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})|(?:\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[+-]\d{2}:\d{2}|Z)))\s+(?:(?:[\w.-]+)\s+(?:(?:[\w.-]+)(?:\[(?:\d+)\])?:\s)?)?)?(?:.+)/'
+    datagenSampleId: syslog
+    fuzzkitGenerator:
+      vendor: syslog
+      logType: syslog3164
+  additionalExtractions:
+    - name: rfc3164_fields
+      sourceField: _raw
+      extractionType: regexp
+      regexpList:
+        - regexp: /^<(?<priority>\d{1,3})>(?!\d{1,3}\s)((?<timestamp>(\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2})|(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}:\d{2}|Z)))\s+((?<hostname>[\w.-]+)\s+((?<appname>[\w.-]+)(\[(?<procid>\d+)\])?:\s)?)?)?(?<message>.+)$/
+  timestampExtraction:
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: auto
+
+# Any event that looks like JSON and has __criblMetrics is considered "metrics"
+# NOTE: This must come before generic_ndjson.  We use "raw" dataFormat so nothing gets parsed,
+# nothing gets extracted, etc.  The transformer already took care of reshaping the event,
+# ensuring metrics and their values show up as fields, etc.
+generic_metrics:
+  id: generic_metrics
+  lib: cribl
+  tags: metrics
+  dataFormat: raw
+  localSearch:
+    # Metrics events typically don't have _raw, they're pre-structured JSON coming out of the
+    # source.  So we just check for the __criblMetrics field existing in the event.  The second
+    # condition here is just a fallback in case somehow it's not yet structured and has _raw.
+    kustoExpression: '| where isnotnull(__criblMetrics) or _hasFields("json", "__criblMetrics")'
+  timestampExtraction:
+    type: auto
+    # NOTE: Metric events generally have no _raw, and EventBreakerRule's timestamp extraction
+    # doesn't even null-check the source field.  And it uses _raw by default.  To work around that,
+    # we'll use _time, which we expect to be here and already contain a number.
+    sourceField: _time
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 42
+
+generic_ndjson:
+  id: generic_ndjson
+  lib: cribl
+  tags: ndjson
+  dataFormat: ndjson
+  localSearch:
+    # Starts with and ends with curly braces
+    kustoExpression: '_raw=/^\s*\{.*\}\s*$/'
+  automaticExtraction:
+    extractionType: json
+  timestampExtraction:
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+    type: auto
+
+generic_csv:
+  id: generic_csv
+  lib: cribl
+  description: Generic CSV data
+  tags: csv
+  dataFormat: delimited
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: ','
+    quote: '"'
+    containsHeaderRow: true
+
+generic_tsv:
+  id: generic_tsv
+  lib: cribl
+  description: Generic tab-separated values
+  tags: tsv,delimited
+  dataFormat: delimited
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: delimited
+    delimiter: "\t"
+    quote: '"'
+    containsHeaderRow: true
+
+generic_xml:
+  id: generic_xml
+  lib: cribl
+  description: Generic XML content
+  tags: xml
+  dataFormat: xml
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: xml
+
+generic_kvp:
+  id: generic_kvp
+  lib: cribl
+  description: Generic space-delimited key=value pairs
+  tags: kvp,key-value
+  dataFormat: kvp
+  timestampExtraction:
+    type: auto
+    anchorRegex: /^/
+    timezone: UTC
+    earliest: "0"
+    latest: +10years
+    scanDepth: 150
+  automaticExtraction:
+    extractionType: kvp
+    delimiter: ' '
+    equals: '='
+
+cribl_lake_parquet:
+  id: cribl_lake_parquet
+  lib: cribl
+  description: Generic Cribl Lake Parquet data
+  dataFormat: parquet
+  timestampExtraction:
+    type: auto
+    sourceField: _time
+    timezone: UTC
+    scanDepth: 150
+
+splunk_journal:
+  id: splunk_journal
+  lib: cribl
+  description: Splunk journal data format
+  tags: splunk,journal
+  dataFormat: splunk_journal
+  timestampExtraction:
+    type: auto
+    sourceField: _time
+    scanDepth: 150
+    timezone: UTC
+    earliest: "0"
+    latest: +10years

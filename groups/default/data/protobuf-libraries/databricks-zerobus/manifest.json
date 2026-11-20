@@ -1,0 +1,23 @@
+{
+  "files": [
+    "databricks/zerobus/zerobus_service.proto"
+  ],
+  "lookup": {
+    "databricks": {
+      "zerobus": {
+        "Zerobus": 0,
+        "RecordType": 0,
+        "JsonRecordBatch": 0,
+        "ProtoEncodedRecordBatch": 0,
+        "CreateIngestStreamRequest": 0,
+        "CreateIngestStreamResponse": 0,
+        "IngestRecordRequest": 0,
+        "IngestRecordBatchRequest": 0,
+        "EphemeralStreamRequest": 0,
+        "IngestRecordResponse": 0,
+        "CloseStreamSignal": 0,
+        "EphemeralStreamResponse": 0
+      }
+    }
+  }
+}

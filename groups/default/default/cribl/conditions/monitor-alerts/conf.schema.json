@@ -1,0 +1,6 @@
+{
+  "type": "object",
+  "title": "Monitor Alerts Configuration",
+  "description": "Configuration for System Insights monitor alerts. Events are received via RPC from MonitorEvaluationService.",
+  "properties": {}
+}

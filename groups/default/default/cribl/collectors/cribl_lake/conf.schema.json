@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "title": "",
+  "required": ["dataset"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["cribl_lake"],
+      "flag": {
+        "prefix": "destination",
+        "modes": ["single", "worker"]
+      }
+    },
+    "storageLocationId": {
+      "type": "string",
+      "title": "Storage location",
+      "description": "Storage location for the Lake Dataset",
+      "default": "cribl_lake"
+    },
+    "dataset": {
+      "type": "string",
+      "title": "Lake Dataset",
+      "description": "Lake dataset to collect data from.",
+      "bindToVariable": true
+    }
+  }
+}
