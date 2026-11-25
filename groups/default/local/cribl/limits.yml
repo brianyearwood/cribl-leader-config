@@ -5,6 +5,12 @@ metricsWorkerIdBlacklist:
   - total.in_large_events_bucket
   - total.in_large_events_sum
   - total.in_large_events_count
+  - source*
+metricsFieldsBlacklist:
+  - host
+  - sourcetype
+  - index
+  - project
 metricsDirectory: $CRIBL_STATE_DIR/metrics
 cpuProfileTTL: 30m
 edgeMetricsMode: basic
