@@ -1,0 +1,22 @@
+default:
+  description: Default Worker Group
+  tags: default
+  type: stream
+  collectorsHaEnabled: false
+  configVersion: deb3792
+  lookupDeployments: []
+  workerCount: 1
+  ephemeralCount: 1
+  incompatibleWorkerCount: 0
+  deployingWorkerCount: 1
+  numMappingRules: 0
+  workerRemoteAccess: true
+default_fleet:
+  description: Default Fleet
+  tags: default
+  isFleet: true
+  type: edge
+default_outpost:
+  description: Default Outpost Group
+  tags: default
+  type: outpost

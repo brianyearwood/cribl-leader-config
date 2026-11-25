@@ -1,0 +1,15 @@
+metricsFieldsBlacklist:
+  - host
+  - sourcetype
+  - index
+  - project
+metricsDirectory: $CRIBL_STATE_DIR/metrics
+cpuProfileTTL: 30m
+edgeMetricsMode: basic
+lookupAllowedPaths: []
+disableMetricsAccessorCache: false
+rateLimitBytesPerSecond: ""
+netFlowTemplateFlushInterval: 250
+azureBlobStateFlushInterval: 250
+maxEventBytesMode: split
+hbConnectionMode: auto

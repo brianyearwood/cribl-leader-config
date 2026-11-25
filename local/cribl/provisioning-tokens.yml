@@ -1,0 +1,15 @@
+legacy-auth-token:
+  description: Migrated from the previous shared master auth token. Rotate when
+    your deployment allows.
+  tokenHash: c52eced09a319fd802d1a69fc8b8ba00230f09d7a2b18c0110df0e5000e099f9
+  encryptedToken: "#42:/VMwuXJtauiuRP8utTkXz0jz4UJDeI6jPNhbfKsh3lI="
+  useCount: 0
+  createdAt: 1795178279435
+default-wg:
+  jti: 3bc3cabf-44e5-430d-b7af-a85bf3e169b3
+  description: default-wg
+  restrictions:
+    allowedProducts:
+      - worker
+  useCount: 0
+  createdAt: 1795185292410
