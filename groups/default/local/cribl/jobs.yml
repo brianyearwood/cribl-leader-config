@@ -110,7 +110,7 @@ atlas_newton_cmdb_key_value:
     throttleRatePerSec: "0"
     throttleBurstDisabled: false
     breakerRulesets:
-      - ELM Atlas
+      - Cribl - Do Not Break Ruleset
     metadata:
       - name: index
         value: "'newton'"
