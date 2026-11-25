@@ -1,0 +1,17 @@
+metricsWorkerIdBlacklist:
+  - host.*
+  - sourcetype.*
+  - index.*
+  - total.in_large_events_bucket
+  - total.in_large_events_sum
+  - total.in_large_events_count
+metricsDirectory: $CRIBL_STATE_DIR/metrics
+cpuProfileTTL: 30m
+edgeMetricsMode: basic
+lookupAllowedPaths: []
+disableMetricsAccessorCache: false
+rateLimitBytesPerSecond: ""
+netFlowTemplateFlushInterval: 250
+azureBlobStateFlushInterval: 250
+maxEventBytesMode: split
+hbConnectionMode: auto
