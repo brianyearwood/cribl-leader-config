@@ -11,6 +11,7 @@ metricsFieldsBlacklist:
   - sourcetype
   - index
   - project
+  - source
 metricsDirectory: $CRIBL_STATE_DIR/metrics
 cpuProfileTTL: 30m
 edgeMetricsMode: basic

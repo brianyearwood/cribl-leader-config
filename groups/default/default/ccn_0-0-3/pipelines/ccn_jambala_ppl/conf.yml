@@ -1,0 +1,124 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: xml_obj
+          value: "C.Text.parseXml(_raw, { ignoreAttributes: false, attributeNamePrefix:
+            '', textNodeName: '_text' })"
+        - name: vendor
+          value: xml_obj.mdc.mfh.vn
+          disabled: true
+        - name: ne_name
+          value: (xml_obj.mdc.md.neid.nedn || '').split('g3ManagedElement=').pop()
+          disabled: true
+        - name: collection_begin_time
+          value: xml_obj.mdc.mfh.cbt
+          disabled: true
+        - name: measurement_end_time
+          value: xml_obj.mdc.md.mi.mts
+          disabled: true
+        - name: granularity_period
+          value: Number(xml_obj.mdc.md.mi.gp)
+          disabled: true
+        - name: measurement_type
+          value: xml_obj.mdc.md.mi.mt
+          disabled: true
+        - name: _time
+          value: Math.floor(new
+            Date(measurement_end_time.substring(0,4)+'-'+measurement_end_time.substring(4,6)+'-'+measurement_end_time.substring(6,8)+'T'+measurement_end_time.substring(8,10)+':'+measurement_end_time.substring(10,12)+':'+measurement_end_time.substring(12,14)+measurement_end_time.split('.')[1].replace(/\d+/,'')).getTime()/1000)
+          disabled: true
+        - name: mvs
+          value: "Array.isArray(xml_obj.mdc.md.mi.mv) ? xml_obj.mdc.md.mi.mv :
+            [xml_obj.mdc.md.mi.mv]"
+          disabled: true
+      remove:
+        - _raw
+        - cribl_breaker
+        - measurement_end_time
+  - id: unroll
+    filter: "true"
+    disabled: false
+    conf:
+      srcExpr: xml_obj.mdc.md.mi.mv
+      dstField: xml_obj.mdc.mv
+  - id: serde
+    filter: "true"
+    disabled: false
+    conf:
+      mode: extract
+      type: kvp
+      srcField: xml_obj.mdc.mv.moid
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+      dstField: xml_obj.mdc.mv.moid
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: test
+          value: "{}"
+        - disabled: false
+          name: test.metricname
+          value: xml_obj.mdc.mv.moid.CcnCounters
+        - disabled: false
+          name: test.value
+          value: xml_obj.mdc.mv.r
+        - disabled: false
+          name: test.process
+          value: xml_obj.mdc.mv.moid.Source
+        - disabled: false
+          value: "Object.assign(test, { [test.metricname || 'unknown_metric']: test.value
+            === 'NIL' ? null : Number(test.value) })"
+          name: test
+      remove:
+        - xml_obj
+        - cribl*
+        - test.metricname
+        - test.value
+      keep: []
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: _raw
+          value: test
+      remove:
+        - test
+  - id: serialize
+    filter: "true"
+    disabled: false
+    conf:
+      type: kvp
+      fields: []
+      dstField: _raw
+      cleanFields: false
+      keyValueDelimiter: =
+      pairDelimiter: ","
+      srcField: _raw
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: index
+          value: "'ccn_cribl'"
+        - disabled: false
+          name: sourcetype
+          value: "'ccn:jambala'"
+description: Parses Ericsson CCN 3GPP PM XML - one event per mv record

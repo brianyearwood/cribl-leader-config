@@ -1,0 +1,104 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          value: "C.Text.parseXml(_raw, { ignoreAttributes: false, attributeNamePrefix:
+            '', textNodeName: '_text' })"
+          name: xml_obj
+        - disabled: false
+          name: test
+          value: "{}"
+        - disabled: false
+          value: xml_obj.measCollecFile.measData.measInfo.measValue
+          name: test.mv
+      remove:
+        - _raw
+        - xml_obj
+      keep: []
+  - id: unroll
+    filter: "true"
+    disabled: false
+    conf:
+      srcExpr: test.mv
+      dstField: mv
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add: []
+      remove:
+        - test
+  - id: serde
+    filter: "true"
+    disabled: false
+    conf:
+      mode: extract
+      type: kvp
+      srcField: mv.measObjLdn
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+      dstField: mv.measObjLdn
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: test
+          value: "{}"
+        - disabled: false
+          name: test.process
+          value: mv.measObjLdn.Source
+        - disabled: false
+          value: mv.measObjLdn.CcnCounters
+          name: test.metricname
+        - disabled: false
+          value: mv.r._value
+          name: test.value
+        - disabled: false
+          value: "Object.assign(test, { [test.metricname || 'unknown_metric']: test.value
+            === 'NIL' ? null : Number(test.value) })"
+          name: ""
+        - disabled: false
+          name: _raw
+          value: test
+      keep: []
+      remove:
+        - mv
+        - test.metricname
+        - test.value
+        - test
+  - id: serialize
+    filter: "true"
+    disabled: false
+    conf:
+      type: kvp
+      fields: []
+      dstField: _raw
+      cleanFields: false
+      keyValueDelimiter: =
+      srcField: _raw
+      pairDelimiter: ","
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: index
+          value: "'ccn_cribl'"
+        - disabled: false
+          name: sourcetype
+          value: "'ccn:scc20'"
+description: ""

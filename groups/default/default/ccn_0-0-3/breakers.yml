@@ -1,0 +1,46 @@
+jambala:
+  lib: custom
+  minRawLength: 256
+  rules:
+    - condition: "true"
+      type: regex
+      timestampAnchorRegex: /<mts>/
+      timestamp:
+        type: format
+        length: 150
+        format: "%Y%m%d%H%M%S"
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 3145728
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      eventBreakerRegex: /(?<=<\/mdc>)\r?\n?/
+      name: jambala
+      fields:
+        - value: "'ccn:jambala'"
+          name: sourcetype
+scc20:
+  lib: custom
+  minRawLength: 256
+  rules:
+    - condition: "true"
+      type: regex
+      timestampAnchorRegex: /beginTime="/
+      timestamp:
+        type: auto
+        length: 50
+        format: "%Y-%m-%dT%H:%M:%S"
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 3145728
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      eventBreakerRegex: /<\/measCollecFile>\r?\n?/
+      name: scc20
+      fields:
+        - name: sourcetype
+          value: "'ccn:scc20'"

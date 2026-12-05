@@ -21,6 +21,7 @@ atlas_newton_cmdb_key_value:
       maxTaskSize: 10MB
       stateTracking: {}
       timestampTimezone: UTC
+      latest: +3h
     enabled: true
   streamtags: []
   workerAffinity: false
@@ -43,7 +44,7 @@ atlas_newton_cmdb_key_value:
       authentication: basic
       timeout: 0
       useRoundRobinDns: false
-      disableTimeFilter: false
+      disableTimeFilter: true
       decodeUrl: false
       rejectUnauthorized: false
       captureHeaders: false
@@ -91,7 +92,7 @@ atlas_newton_cmdb_key_value:
           value: "'{\"configuration_item\":1,\"key\":1,\"tag\":1,\"value\":1,\"_timestamp\
             \":1}'"
         - name: cursor
-          value: "`splunk-key-value-cursor_${Date.now()}`"
+          value: "`splunk-key-value-cursor_${latest}`"
       collectUrl: "`https://webhook.site/0e8a6a97-26c8-4e2b-978a-6af1a794a8b2`"
       loginBody: '`{ "user": "${username}", "password": "${password}" }`'
       loginUrl: "`https://atlascache.ubs.net/api/v1/login`"
