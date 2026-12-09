@@ -125,3 +125,143 @@ atlas_newton_cmdb_key_value:
     pipeline: passthru
   savedState: {}
   notifications: []
+get-edge-status:
+  type: collection
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: false
+  schedule: {}
+  streamtags: []
+  workerAffinity: false
+  collector:
+    conf:
+      discovery:
+        discoverType: none
+      collectMethod: get
+      pagination:
+        type: none
+      authentication: login
+      timeout: 0
+      useRoundRobinDns: false
+      disableTimeFilter: false
+      decodeUrl: false
+      rejectUnauthorized: true
+      captureHeaders: false
+      stopOnEmptyResults: true
+      safeHeaders: []
+      retryRules:
+        type: backoff
+        interval: 1000
+        limit: 5
+        multiplier: 2
+        maxIntervalMs: 20000
+        codes:
+          - 429
+          - 503
+        enableHeader: true
+        retryConnectTimeout: false
+        retryConnectReset: false
+        retryHeaderName: retry-after
+      microsoftGraphDelta: {}
+      __scheduling:
+        stateTracking: {}
+      loginUrl: "'http://ec2-16-170-169-178.eu-north-1.compute.amazonaws.com:9000/api\
+        /v1/auth/login'"
+      loginBody: '{ "username": "${username}", "password": "${password}" }'
+      getAuthTokenFromHeader: false
+      authHeaderKey: Authorization
+      authHeaderExpr: "`Bearer ${token}`"
+      collectUrl: "'http://ec2-16-170-169-178.eu-north-1.compute.amazonaws.com:9000/a\
+        pi/v1/products/edge/workers'"
+      collectRequestParams: []
+      collectRequestHeaders:
+        - name: accept
+          value: "#42:x7qNd6pGLdhLOcVsHUEf9gkt2j56AF6KdyER/0TfEINPkquN/QtxfsEk0J9GYOrt"
+      username: "#42:iGMcZGMRy6MqXMjXoNlxS2ywwQwMGoUjPx5Rh/oyt8E="
+      password: "#42:Y+GAPxSbkVP9YRcPJzG4KOvxaoZEyq3NHdLH6++6+iY="
+      tokenRespAttribute: token
+    destructive: false
+    encoding: utf8
+    type: rest
+  input:
+    type: collection
+    staleChannelFlushMs: 10000
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    throttleBurstDisabled: false
+  description: Get the status of an edge node
+  savedState: {}
+  notifications: []
+get-edge-status-secret:
+  type: collection
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: false
+  schedule: {}
+  streamtags: []
+  workerAffinity: false
+  collector:
+    conf:
+      discovery:
+        discoverType: none
+      collectMethod: get
+      pagination:
+        type: none
+      authentication: login
+      timeout: 0
+      useRoundRobinDns: false
+      disableTimeFilter: false
+      decodeUrl: false
+      rejectUnauthorized: true
+      captureHeaders: false
+      stopOnEmptyResults: true
+      safeHeaders: []
+      retryRules:
+        type: backoff
+        interval: 1000
+        limit: 5
+        multiplier: 2
+        maxIntervalMs: 20000
+        codes:
+          - 429
+          - 503
+        enableHeader: true
+        retryConnectTimeout: false
+        retryConnectReset: false
+        retryHeaderName: retry-after
+      microsoftGraphDelta: {}
+      __scheduling:
+        stateTracking: {}
+      loginUrl: "'http://ec2-16-170-169-178.eu-north-1.compute.amazonaws.com:9000/api\
+        /v1/auth/login'"
+      loginBody: '{ "username": "${username}", "password": "${password}" }'
+      getAuthTokenFromHeader: false
+      authHeaderKey: Authorization
+      authHeaderExpr: "`Bearer ${token}`"
+      collectUrl: "'http://ec2-16-170-169-178.eu-north-1.compute.amazonaws.com:9000/a\
+        pi/v1/products/edge/workers'"
+      collectRequestParams: []
+      collectRequestHeaders:
+        - name: accept
+          value: "#42:QfP11eTijyr0iWXztOG2ATyCjcdDG/vBbl/EkjIR5vxzN3NyBgFxfDLHbW6eXTG4"
+      username: "#42:qjWOeyYpsAV4zs/c6+uTUcM+Uj+yx4CZ17rDgbpHq30="
+      password: "#42:UP/pxRcHUWhn9q0gX1gMpmMCC+q+f6RJBM27fc9vXXI="
+      tokenRespAttribute: token
+    destructive: false
+    encoding: utf8
+    type: rest
+  input:
+    type: collection
+    staleChannelFlushMs: 10000
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    throttleBurstDisabled: false
+  description: Get the status of an edge node
+  savedState: {}
+  notifications: []
