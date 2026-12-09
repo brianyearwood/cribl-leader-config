@@ -1,0 +1,31 @@
+ls -l
+ps -ef | grep cribl
+mv ../stream-ip-192-168-20-201.eu-west-1.compute.internal-20261203T133534.tar.gz .
+tar xzf stream-ip-192-168-20-201.eu-west-1.compute.internal-20261203T133534.tar.gz 
+ls -l 
+cd default/cribl
+ls
+cd ..
+ls
+cd ccn_0-0-3/
+ls
+cat pipelines/ccn_scc20_ppl/conf.yml | more
+cd ..
+tar czf /opt/cribl/default/ccn_0-0-3.tar.gz ccn_0-0-3/
+cd /opt/cribl/default/
+ls -l 
+pwd
+tar xzf ccn_0-0-3.tar.gz 
+ls -l 
+rm ccn_0-0-3.tar.gz 
+pwd
+ls -l 
+ls -l /tmp/hermes-diag/default/
+exit
+pwd
+cd default/
+ls -l 
+mv ccn_0-0-3/ /opt/cribl/groups/default/default/
+ls -l /opt/cribl/groups/default/default/
+id -a
+exit

@@ -1,1 +1,5 @@
-mode: byom
+mode: unrestricted
+consent:
+  id: 0eace4e7-9db9-46db-9059-2c8f2bda7915
+  accepted: true
+  initialized: true
