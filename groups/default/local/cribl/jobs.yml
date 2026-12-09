@@ -211,7 +211,7 @@ get-edge-status-secret:
       collectMethod: get
       pagination:
         type: none
-      authentication: login
+      authentication: loginSecret
       timeout: 0
       useRoundRobinDns: false
       disableTimeFilter: false
@@ -242,6 +242,8 @@ get-edge-status-secret:
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
       authHeaderExpr: "`Bearer ${token}`"
+      clientSecretParamName: client_secret
+      rotateRefreshToken: false
       collectUrl: "'http://ec2-16-170-169-178.eu-north-1.compute.amazonaws.com:9000/a\
         pi/v1/products/edge/workers'"
       collectRequestParams: []
@@ -251,6 +253,7 @@ get-edge-status-secret:
       username: "#42:qjWOeyYpsAV4zs/c6+uTUcM+Uj+yx4CZ17rDgbpHq30="
       password: "#42:UP/pxRcHUWhn9q0gX1gMpmMCC+q+f6RJBM27fc9vXXI="
       tokenRespAttribute: token
+      credentialsSecret: edge-status
     destructive: false
     encoding: utf8
     type: rest
