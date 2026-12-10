@@ -265,6 +265,79 @@ get-edge-status-secret:
       disabled: true
     throttleRatePerSec: "0"
     throttleBurstDisabled: false
+    breakerRulesets:
+      - Edge-status-ruleset
+  description: Get the status of an edge node
+  savedState: {}
+  notifications: []
+get-edge-status-secret-CLONE:
+  type: collection
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: false
+  schedule: {}
+  streamtags: []
+  workerAffinity: false
+  collector:
+    conf:
+      discovery:
+        discoverType: none
+      collectMethod: get
+      pagination:
+        type: none
+      authentication: loginSecret
+      timeout: 0
+      useRoundRobinDns: false
+      disableTimeFilter: false
+      decodeUrl: false
+      rejectUnauthorized: true
+      captureHeaders: false
+      stopOnEmptyResults: true
+      safeHeaders: []
+      retryRules:
+        type: backoff
+        interval: 1000
+        limit: 5
+        multiplier: 2
+        maxIntervalMs: 20000
+        codes:
+          - 429
+          - 503
+        enableHeader: true
+        retryConnectTimeout: false
+        retryConnectReset: false
+        retryHeaderName: retry-after
+      microsoftGraphDelta: {}
+      __scheduling:
+        stateTracking: {}
+      loginUrl: "'http://ec2-16-170-169-178.eu-north-1.compute.amazonaws.com:9000/api\
+        /v1/auth/login'"
+      loginBody: '{ "username": "${username}", "password": "${password}" }'
+      getAuthTokenFromHeader: false
+      authHeaderKey: Authorization
+      authHeaderExpr: "`Bearer ${token}`"
+      clientSecretParamName: client_secret
+      rotateRefreshToken: false
+      collectUrl: "'http://ec2-16-170-169-178.eu-north-1.compute.amazonaws.com:9000/a\
+        pi/v1/products/edge/workers'"
+      collectRequestParams: []
+      collectRequestHeaders:
+        - name: accept
+          value: "#42:kHNecpiU9fqLDg4i2/O7ioqeo95XriQ7C24h2NvzIlQsFwSxImJzRRYtz/TfOdbp"
+      tokenRespAttribute: token
+      credentialsSecret: edge-status
+    destructive: false
+    encoding: utf8
+    type: rest
+  input:
+    type: collection
+    staleChannelFlushMs: 10000
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    throttleBurstDisabled: false
   description: Get the status of an edge node
   savedState: {}
   notifications: []

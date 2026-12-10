@@ -1,0 +1,19 @@
+Edge-status-ruleset:
+  lib: custom
+  minRawLength: 256
+  rules:
+    - condition: "true"
+      type: json
+      timestampAnchorRegex: /^/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: local
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 51200
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: Edge-status-rule
