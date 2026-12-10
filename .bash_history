@@ -29,3 +29,28 @@ mv ccn_0-0-3/ /opt/cribl/groups/default/default/
 ls -l /opt/cribl/groups/default/default/
 id -a
 exit
+ls -l 
+cd /opt
+cd cribl/
+ls -l 
+ls -al
+cd /opt/cribl
+cd local/cribl/auth/
+ls
+ls -l 
+cd ssh/
+ls
+cat git.key 
+ls -l 
+pwd
+ls -l
+cat /opt/cribl/local/cribl/cribl.yml
+cat /proc/$(pgrep -f 'node.*cribl' | head -1)/environ | tr '\0' '\n' | grep -i "CRIBL_GIT\|GIT_SSH"
+cat /proc/$(pgrep -f 'node.*cribl' | head -1)/environ | tr '\0' '\n'
+exit
+env | grep -i git
+set | grep -i git
+set | grep -i GIT
+set | grep GIT
+set | grep -i git | grep -i ssh
+exit
