@@ -10,6 +10,6 @@ git:
   autoAction: commitPush
   autoActionSchedule: 0 0 * * *
   autoActionMessage: "Testing for support case "
-  strictHostKeyChecking: false
+  strictHostKeyChecking: true
   timeout: 600000
   copilotAutoGitCommitMessages: false
