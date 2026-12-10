@@ -23,7 +23,8 @@ atlas_newton_cmdb_key_value:
       timestampTimezone: UTC
       latest: +3h
     enabled: true
-  streamtags: []
+  streamtags:
+    - test
   workerAffinity: false
   collector:
     conf:
