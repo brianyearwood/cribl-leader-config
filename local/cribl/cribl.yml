@@ -2,12 +2,14 @@ auth:
   type: local
   filter_type: email_whitelist
 git:
-  authType: none
-  gitOps: none
+  authType: ssh
+  gitOps: push
+  remote: git@github.com:brianyearwood/cribl-leader-config.git
   commitDeploySingleAction: false
   defaultCommitMessage: Testing push
-  autoAction: none
+  autoAction: commitPush
   autoActionSchedule: 0 0 * * *
+  autoActionMessage: "Testing for support case "
   strictHostKeyChecking: true
   timeout: 600000
   copilotAutoGitCommitMessages: false

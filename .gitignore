@@ -51,8 +51,4 @@ ha-version.txt
 core
 !core/
 core.[0-9]*
-/local/_system/instance.yml
-/local/cribl/auth/676f6174733432.dat
-/local/cribl/cribl.inited
-/saas/
 ### CUSTOM SECTION -- DO NOT REMOVE ###
