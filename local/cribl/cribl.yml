@@ -3,7 +3,7 @@ auth:
   filter_type: email_whitelist
 git:
   authType: ssh
-  gitOps: push
+  gitOps: none
   remote: git@github.com:brianyearwood/cribl-leader-config.git
   commitDeploySingleAction: false
   defaultCommitMessage: Testing push
