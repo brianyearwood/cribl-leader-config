@@ -54,3 +54,11 @@ set | grep -i GIT
 set | grep GIT
 set | grep -i git | grep -i ssh
 exit
+GIT_SSH_COMMAND="ssh -i /opt/cribl/local/cribl/auth/ssh/git.key -o StrictHostKeyChecking=no"   git -C /opt/cribl push
+GIT_SSH_COMMAND="ssh -i /opt/cribl/local/cribl/auth/ssh/git.key -o StrictHostKeyChecking=no"   git -C /opt/cribl push --set-upstream origin master
+cat /opt/cribl/.ssh/known_hosts
+cat /tmp/cribl_git_key
+sudo cat /tmp/cribl_git_key
+sudo su - 
+ext
+exit
