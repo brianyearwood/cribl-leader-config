@@ -3,7 +3,7 @@ default:
   tags: default
   type: stream
   collectorsHaEnabled: false
-  configVersion: 477c741
+  configVersion: a2dbbaa
   lookupDeployments: []
   workerCount: 1
   ephemeralCount: 1
