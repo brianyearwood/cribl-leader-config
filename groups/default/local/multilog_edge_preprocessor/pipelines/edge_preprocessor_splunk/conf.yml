@@ -1,0 +1,913 @@
+output: default
+streamtags: []
+groups:
+  7W27Tt:
+    name: Network Device Extaction
+    description: This adds switch, V-LAN and host information.
+    index: 0
+  e8p56a:
+    name: Elastic Agent
+    description: Logs onboarded via elastic agent
+    index: 50
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: host
+      iterations: 100
+      overwrite: true
+      regex: /^(?<host>[^%]+)/
+    description: Remove VLAN information from host field.
+    groupId: 7W27Tt
+  - id: lookup
+    filter: "!cribl_sourcetype"
+    disabled: false
+    conf:
+      matchMode: exact
+      reloadPeriodSec: -1
+      addToEvent: false
+      inFields:
+        - eventField: host
+          lookupField: host
+      ignoreCase: true
+      file: deutsche_leasing_host_mapping.csv
+      outFields:
+        - lookupField: sourcetype
+          eventField: cribl_sourcetype
+          defaultValue: unknown
+    groupId: 7W27Tt
+  - id: regex_extract
+    filter: host.match("\\d+\\.\\d+\\.\\d+\\.\\d+")
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /\<\d+\>\d+\:\s(?<host_fqdn>.*?)\:/
+    groupId: 7W27Tt
+  - id: lookup
+    filter: cribl_sourcetype=="unknown"
+    conf:
+      matchMode: regex
+      matchType: first
+      reloadPeriodSec: -1
+      addToEvent: false
+      inFields:
+        - eventField: host
+          lookupField: host
+      ignoreCase: false
+      file: deutsche_leasing_host_mapping_regex.csv
+      outFields:
+        - lookupField: sourcetype
+          eventField: cribl_sourcetype
+    groupId: 7W27Tt
+  - id: lookup
+    filter: cribl_sourcetype=="unknown"
+    conf:
+      matchMode: regex
+      matchType: first
+      reloadPeriodSec: -1
+      addToEvent: false
+      inFields:
+        - eventField: host_fqdn
+          lookupField: host
+      ignoreCase: false
+      file: deutsche_leasing_host_mapping_regex.csv
+      outFields:
+        - lookupField: sourcetype
+          eventField: cribl_sourcetype
+    groupId: 7W27Tt
+  - id: eval
+    filter: event.original.match("^<Event ")
+    disabled: true
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"windows"'
+    description: recognize windows events via winlogbeat
+  - id: eval
+    filter: _raw.match("\\+\\d\\d:\\d\\d sivvc[^ ]+ ")
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"vmware"'
+    description: Set sourcetype for VMWare VSphere
+  - id: eval
+    filter: host.indexOf('neuvector-controller-pod-') > -1
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: cribl_sourcetype
+          value: '"neuvector"'
+    description: "Sets cribl sourcetype for Neuvector logs from neuvector hosts of
+      prod, dev and uat (A1952). "
+  - id: eval
+    filter: _raw.match("audit7?__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"linux"'
+  - id: eval
+    filter: _raw.match("oracle__")
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"oracle"'
+  - id: eval
+    filter: _raw.match("ldap_\\S+__\\s+")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"oud_ldap"'
+  - id: eval
+    filter: _raw.match("nexus__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"nexus"'
+  - id: eval
+    filter: _raw.match("%UCSM")
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: cribl_sourcetype
+          value: '"cisco_ucs"'
+    description: Cisco UCS
+  - id: eval
+    filter: _raw.match(" LTM:")
+    disabled: true
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"f5_bigip_ltm"'
+        - name: host_lookup
+          value: _raw.match("^<\\d+>.?(\\S+\\s+\\S+\\s+\\S+)\\s+(\\S+)")[2]
+    description: All f5 logs from the ISFW-servers are handled by a new
+      pre-processor - this one can be deleted once proper function of the below
+      one is proven
+  - id: eval
+    filter: _raw.match("^\\S+\\s\\d+\\s\\d\\d:\\d\\d:\\d\\d\\s(INS[ALS]\\S+)\\s+")
+    disabled: true
+    conf:
+      printUndefineds: false
+      keep: []
+      add:
+        - name: host_lookup
+          value: _raw.match("^\\S+\\s\\d+\\s\\d\\d:\\d\\d:\\d\\d\\s(INS[ALS]\\S+)\\s+")[1]
+    description: new host extraction for Cisco ACI events
+  - id: eval
+    filter: _raw.match("^\\S+\\s\\d+\\s\\d\\d:\\d\\d:\\d\\d\\s(INS[ALS]\\S+)\\s+")
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"cisco_aci"'
+    description: Sets sourcetype for Cisco ACI
+  - id: eval
+    filter: _raw.match("^<\\d+>INS[IP][^:]+:")
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: host_lookup
+          value: _raw.match("^<\\d+>(INS[IP][^:]+):")[1]
+    description: extract host for Cisco IPN and Perimeter events
+  - id: eval
+    filter: _raw.match("^<\\d+>\\d+:\\s+INSM[^:]+:")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: _raw.match("^<\\d+>\\d+:\\s+(INSM[^:]+):")[1]
+    description: extract host for Cisco Mgmt events
+  - id: eval
+    filter: _raw.match("^Events:.*Computer\\s+=\\s+{\\S+}\\s+")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: _raw.match("Computer\\s+=\\s+{(\\S+)}\\s+")[1]
+    description: extract host for Commvault events
+  - id: eval
+    filter: _raw.match("^(Alerts|AuditTrail):\\s+.*(Alerttime|Audittime)")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"commvault"'
+    description: hard assign source type for commvault
+  - id: eval
+    filter: _raw.match("miles__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"miles"'
+  - id: eval
+    filter: _raw.match("fgcenter_usersession__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"fgcenter"'
+    description: Elastic and SIEM Relevant Logs for FGcenter (usersession) (A0743)
+  - id: eval
+    filter: _raw.match("cbsjboss__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"cbs_jboss"'
+  - id: eval
+    filter: _raw.match("gitlab(_application|_audit)?__")
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"gitlab"'
+  - id: eval
+    filter: _raw.match("rundeck__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"rundeck"'
+  - id: eval
+    filter: _raw.match("dlcdev[12]__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"dlconnect"'
+  - id: eval
+    filter: _raw.match("doxis[a-zA-Z0-9_]*__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"doxis"'
+  - id: eval
+    filter: appname.indexOf('ucs_')>-1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"ucs"'
+    description: Elastic Relevant Logs from UCS (A0128)
+  - id: eval
+    filter: appname.match("ucs_jboss_.*_siem")
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"ucs_siem"'
+    description: SIEM Relevant Logs from UCS (A0128)
+    final: false
+  - id: eval
+    filter: appname.indexOf('dlc_')>-1
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"dlc"'
+    description: Elastic Relevant Logs from DL Connect (A0165)
+  - id: eval
+    filter: appname.indexOf('dlc_jboss_siem')>-1
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"dlc_siem"'
+    description: SIEM Relevant Logs from DL Connect (A0165)
+    final: false
+  - id: eval
+    filter: appname.indexOf('fgcenter_')>-1
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"fgcenterapp"'
+    description: Elastic Relevant Logs from FGcenter (A0743)
+  - id: eval
+    filter: appname.indexOf('bpppega_tomcat_siem_')>-1
+    disabled: false
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'bpppega'"
+    description: Set sourcetype for source bpp pega UAT (DLINFRA-2190)
+  - id: eval
+    filter: _raw.match("jira__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"jira"'
+  - id: eval
+    filter: appname.indexOf('harvest_ca_siem_')>-1
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: cribl_sourcetype
+          value: '"harvest_siem"'
+    description: MSOC Relevant Logs from Harvest (A0217)
+  - id: eval
+    filter: appname.indexOf('harvest_ca__')>-1
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: cribl_sourcetype
+          value: '"harvest"'
+    description: Elastic Relevant Logs from Harvest (A0217)
+  - id: eval
+    filter: _raw.indexOf("ISFW") > -1 && _raw.indexOf("ISFW") < 23
+    disabled: false
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"f5_waf"'
+        - disabled: false
+          name: host
+          value: "_raw.indexOf('hostname')==0 ? _raw.match(/hostname=\"([^\"]+)/)[1] :\r
+
+            _raw.indexOf('LTM')>-1 ? _raw.match(/\\d{2}:\\d{2}\\s+(\\S+)/)[1]\r
+
+            : host"
+    description: Sets sourcetype and host for F5 WAF logs from ISFW-servers
+  - id: eval
+    filter: host=="sichcklp001" || host=="sichcklu001" || host=="SICHCKLU001"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"checkmk"'
+    description: Set sourcetype for CHECKMK logs from host sichckl*001 (A1938)
+  - id: eval
+    filter: _raw.indexOf("%UCSM")>-1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'ucs_cisco'"
+    description: Set sourcetype for UCS Cisco logs from syslog source (SR-0082449)
+  - id: eval
+    filter: cribl_logtype == 'syslog' && ['saomnivu001'].includes(host)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'app_omnivista'"
+    description: OmniVista system logs over syslog
+  - id: eval
+    filter: message.startsWith('IDSN') || message.startsWith('IDSP')
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'netapp'"
+    description: Set sourcetype for Netapp logs from syslog source (DLINFRA-3994)
+      that weren't already set by host matching
+  - id: eval
+    filter: _raw.match(/\d{3}\s+<\d{3}>\d\s+\S+\s+SICLEO\S+\s+cleondris/)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'cleondris'"
+    description: Set sourcetype for Cleondris logs from syslog source that weren't
+      already set by host matching
+  - id: eval
+    filter: host.indexOf('10.30.')>-1 && _raw.match(/\w+:\s+\w+\s+=\s+{\d+}/)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          value: "'commvault'"
+          name: cribl_sourcetype
+    description: Set sourcetype for Commvault logs from syslog source that weren't
+      already set by host matching
+  - id: eval
+    filter: _raw.match(/<\d+>\d+:\s+INSM/)
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          value: '"cisco_ios_cat_new"'
+          name: cribl_sourcetype
+    description: Set sourcetype for Cisco IOS Catalyst logs from syslog source that
+      weren't already set by host matching
+  - id: eval
+    filter: host.indexOf('10.30')>-1 && (message.startsWith('INSI') ||
+      message.startsWith('INSP'))
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"cisco_nexus"'
+    description: Set sourcetype for Cisco Nexus logs from syslog source that weren't
+      already set by host matching
+  - id: comment
+    filter: "true"
+    conf:
+      comment: Deactivated, new onboarding via elastic agent
+  - id: eval
+    filter: msgid == 'CTLEJRN'
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"linux_journal"'
+    description: Matches Linux Systemd / Journal Messages
+  - id: eval
+    filter: _raw.indexOf('doxis_mtda_')>-1
+    disabled: true
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"doxis_mtda"'
+  - id: eval
+    filter: appname.indexOf('lcmit_tomcat_siem_')>-1 ||
+      appname.indexOf('lcme_tomcat_siem_')>-1 ||
+      appname.indexOf('lcmorchestra_tomcat_siem_')>-1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"lcm"'
+    description: SIEM Relevant Logs from LCM (A0488)
+  - id: eval
+    filter: message.match("^\\s\\S+\\s+\\S+\\s+(SICTNSLP001|SICTNSLB001)\\s+")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: message.match("^\\s\\S+\\s+\\S+\\s+(SICTNSLP001|SICTNSLB001)\\s+")[1]
+    description: extract host for Citrix Netscaler events
+  - id: eval
+    filter: (cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker") &&
+      message.match("^IDS[PN]")
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: host_lookup
+          value: message.match("^([^:]+):")[1]
+    description: Extract hostname from message
+  - id: eval
+    filter: (cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker") &&
+      _raw.match("^hostname=")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: _raw.match('^hostname="([^"]+)')[1]
+    description: Extract hostname from message
+  - id: eval
+    filter: (cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker") &&
+      _raw.match(/\+\d*\s(sivvc[^ ]+)\s/g)
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: host_lookup
+          value: _raw.match(/\+\d*\s(sivvc[^ ]+)\s/)[1]
+    description: vcenter host extraction
+  - id: lookup
+    filter: cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker"
+    disabled: false
+    conf:
+      matchMode: exact
+      reloadPeriodSec: 60
+      addToEvent: false
+      inFields:
+        - eventField: host_lookup
+          lookupField: host
+      ignoreCase: false
+      file: deutsche_leasing_host_mapping.csv
+      outFields:
+        - lookupField: sourcetype
+          eventField: cribl_sourcetype
+          defaultValue: unknown
+    description: set new cribl_sourcetype according to mapping
+  - id: comment
+    filter: "true"
+    conf:
+      comment: Generic Elastic Agent Routing Block
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.dataset.indexOf('elastic_agent') > -1
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'elastic_agent'"
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.dataset=="apm"
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'elastic_apm'"
+    description: Elastic APM Traces & Metrics from Elastic Agent
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=="metrics" && elastic_agent.process=="metricbeat"
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'generic_elastic_metric'"
+    description: Generic Elastic Metric Sourcetype for Elastic Agent
+    groupId: e8p56a
+  - id: eval
+    filter: agent.type=='winlogbeat' &&
+      ['8.1.0','8.6.2','8.7.0'].indexOf(agent.version) > -1
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: "'winlogbeat'"
+    groupId: e8p56a
+  - id: eval
+    filter: cribl_sourcetype == 'winlogbeat' && winlog.channel == 'Application' &&
+      C.Lookup('omada_identity_hosts.csv', 'host').match(winlog.computer_name)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'omada_identity'"
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.dataset.indexOf('kubernetes.container_logs') > -1
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'kubernetes_container_logs'"
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.dataset.indexOf('kubernetes.audit_logs') > -1
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'kubernetes_audit_logs'"
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.dataset.indexOf('dl.rancher_containerd') > -1
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'rancher_containerd'"
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.dataset.indexOf('dl.rancher_kubelet') > -1
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'rancher_kubelet'"
+    groupId: e8p56a
+  - id: comment
+    filter: "true"
+    conf:
+      comment: Specific Elastic Agent Routing Block
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && ((data_stream.dataset == 'lin' &&
+      data_stream.namespace.indexOf('lin.doxis') > -1) || (data_stream.dataset
+      == 'win' && data_stream.namespace.indexOf('win.doxis') > -1))
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'doxis_integration'"
+    description: Doxis Logs from Elastic Agent Linux or Windows (A0962)
+    groupId: e8p56a
+  - id: eval
+    filter: cribl_sourcetype=="doxis_integration" &&
+      log.file.path=="/opt/data/ser/doxis4/log/audit/doxis_siem.output.txt" &&
+      host=="sadoxslp013.eu.deutsche-leasing.com"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'doxis_integration_siem'"
+    groupId: e8p56a
+    description: Doxis Logs from Elastic Agent Linux (A0962) with separate
+      sourcetype for SIEM logs that get forwarded to Splunk
+  - id: eval
+    filter: data_stream.type=='logs' && (data_stream.dataset == 'lin' ||
+      data_stream.dataset == 'win') &&
+      (data_stream.namespace.indexOf('lin.edwarehouse') > -1 ||
+      data_stream.namespace.indexOf('win.edwarehouse') > -1)
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'edwarehouse'"
+    description: EDWarehouse and PowerCenter Logs from Elastic Agent Linux as well
+      as EDW Windows Tableau and other EDW sources
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'win' &&
+      data_stream.namespace.indexOf('win.blancco') > -1
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'app_blancco_audit'"
+    description: Blancco Audit Logs from Elastic Agent Windows (A0226)
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'win' &&
+      data_stream.namespace.indexOf('win.omnivista') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'app_omnivista'"
+    description: OmniVista Logs from Elastic Agent Windows (A0174)
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'lin' &&
+      data_stream.namespace.indexOf('lin.ucs') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'app_ucs'"
+    description: UCS Logs from Elastic Agent Linux (A0128)
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'lin' &&
+      data_stream.namespace.indexOf('lin.pirobase') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'app_pirobase'"
+    description: Pirobase Logs from Elastic Agent Linux (A0651)
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'win' &&
+      data_stream.namespace.indexOf('win.mtzbs') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "log.file.path.indexOf('siem')>-1 ? \"mtzbs_siem\" :\r
+
+            \"mtzbs\""
+    groupId: e8p56a
+    description: Setting sourcetype for MTZ Business Solution (A0766) Logs from
+      Elastic Agent Windows for CTLE and MSOC
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'win' &&
+      data_stream.namespace.indexOf('win.mct') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"app_multicash"'
+    description: "Setting sourcetype for Multicash (A0182) Logs from Elastic Agent "
+    groupId: e8p56a
+  - id: eval
+    filter: cribl_sourcetype=="app_multicash" &&
+      log.file.path.indexOf('SIEM_EXPORT')> -1
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'multicash_siem'"
+    description: Multicash SIEM Export CSV File
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'lin' &&
+      data_stream.namespace.indexOf('lin.printservice') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"printservice"'
+    groupId: e8p56a
+    description: Setting sourcetype for PrintService (A0265) Logs from Elastic Agent Windows
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'lin' &&
+      data_stream.namespace.indexOf('lin.lcmmaia') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"lcm_maia"'
+    description: "Setting sourcetype for LCM Maia (A0488) Logs from Elastic Agent "
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'win' &&
+      data_stream.namespace.indexOf('win.charisma') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"charisma"'
+    description: "Setting sourcetype for Charisma (A0679) Logs from Elastic Agent "
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'win' &&
+      data_stream.namespace.indexOf('win.trigonis') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"trigonis"'
+    groupId: e8p56a
+    description: "Setting sourcetype for Trigonis (A0273) Logs from Elastic Agent "
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'lin' &&
+      data_stream.namespace.indexOf('lin.iasystem') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'iasystem'"
+    groupId: e8p56a
+    description: Setting sourcetype for IASystem (A0642) Logs from Elastic Agent for CTLE
+  - id: eval
+    filter: cribl_sourcetype=='iasystem' && log.file.path.indexOf('useradmin.log') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'iasystem_siem'"
+    description: Setting sourcetype for IASystem (A0642) Logs from Elastic Agent for
+      MTDA [removed log.file.path.indexOf('UASerClient.log') > -1 due to
+      duplicate events]
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'win' &&
+      data_stream.namespace.indexOf('win.winsvcautomation') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"winsvcautomation"'
+    groupId: e8p56a
+    description: "Setting sourcetype for Windows Rundeck Runner/ Windows Service
+      Automation (A1950) Logs from Elastic Agent "
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'lin' &&
+      data_stream.namespace.indexOf('lin.harvest') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "log.file.path.indexOf('TRANSSIEM')>-1 ? \"harvest_siem\" :\r
+
+            \"harvest\""
+    groupId: e8p56a
+    description: "Setting sourcetypes for Harvest and Harvest SIEM Logs (A0217) Logs
+      from Elastic Agent "
+  - id: eval
+    filter: data_stream.type=='logs' && (data_stream.dataset == 'win' ||
+      data_stream.dataset == 'lin') &&
+      data_stream.namespace.indexOf('win.alouc') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"alouc"'
+    groupId: e8p56a
+    description: Setting sourcetypes for ALO unified communication Logs (A1914) Logs
+      from Elastic Agent
+  - id: eval
+    filter: data_stream.namespace.indexOf('kub.vault') > -1 &&
+      data_stream.dataset.indexOf('hashicorp_vault') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"vault"'
+    groupId: e8p56a
+    description: Captures Vault logs and metrics
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'win' &&
+      data_stream.namespace.indexOf('win.fmm') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"fmm"'
+    description: "Setting sourcetype for Windows FMM (A0755) Logs from Elastic Agent "
+    groupId: e8p56a
+  - id: eval
+    filter: agent.type == 'metricbeat' && (data_stream.dataset.indexOf("kubernetes")
+      > -1) && (host.indexOf("siran") > -1)
+    conf:
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'kubernetes_metrics'"
+    description: Kubernetes Metrics from Elastic Agent Kubernetes Clusters
+    groupId: e8p56a
+  - id: eval
+    filter: data_stream.type=='logs' && data_stream.dataset == 'lin' &&
+      data_stream.namespace.indexOf('lin.dcs') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: '"app_dcs"'
+    description: Setting sourcetypes for DCS
+  - id: comment
+    filter: "true"
+    conf:
+      comment: If cribl_sourcetype still not determined, set explicitly to unknown
+  - id: eval
+    filter: cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker"
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"unknown"'
+    description: if cribl_sourcetype still not determined, set explicitly to unknown
+  - id: comment
+    filter: "true"
+    conf:
+      comment: Sourcetype Enrichment - Do not put anything below!
+  - id: lookup
+    filter: "true"
+    disabled: false
+    conf:
+      matchMode: exact
+      reloadPeriodSec: 60
+      addToEvent: false
+      inFields:
+        - eventField: cribl_sourcetype
+          lookupField: sourcetype
+      ignoreCase: false
+      file: sourcetype_mtda_flag.csv
+      outFields:
+        - lookupField: mtda_flag
+          eventField: cribl_mtda_flag
+        - lookupField: elastic_flag
+          eventField: cribl_elastic_flag
+    description: Setting the mtda & elastic flags (must be last in the routing pipeline)
+  - id: eval
+    filter: "true"
+    conf:
+      remove:
+        - host_lookup
+        - cribl_prod_flag
+        - cribl_pipe
+    description: remove temp values (must be last in the routing pipeline)
+  - id: chain
+    filter: "true"
+    conf:
+      processor: mtda_syslog_break_multiline_filter
+    description: Break Multiline Events from Syslog (must be last in the routing pipeline)

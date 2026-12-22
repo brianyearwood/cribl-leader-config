@@ -1,0 +1,65 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: OmG4ax
+    name: syslog_edge_preprocessing
+    final: true
+    disabled: false
+    pipeline: edge_preprocessor_syslog
+    description: Send Syslog Logs to a seperate preprocessor
+    enableOutputExpression: false
+    filter: cribl_logtype=='syslog'
+    clones: []
+    output: default
+  - id: AUQkzF
+    name: elastic_edge_preprocessing
+    final: true
+    disabled: false
+    pipeline: edge_preprocessor_elastic
+    description: Send Elastic Logs to a seperate Preprocessor
+    enableOutputExpression: false
+    filter: cribl_logtype=='elastic'
+    clones: []
+    output: default
+  - id: yKWWkF
+    name: otel_edge_preprocessing
+    final: true
+    disabled: false
+    pipeline: edge_preprocessor_otel
+    description: Send Otel Logs to a seperate preprocessor
+    enableOutputExpression: false
+    filter: cribl_logtype=='otel'
+    clones: []
+    output: default
+  - id: TLXJi1
+    name: splunk_edge_preprocessing
+    final: true
+    disabled: false
+    pipeline: edge_preprocessor_splunk
+    description: Send Splunk Logs to a seperate Preprocessor
+    enableOutputExpression: false
+    filter: cribl_logtype=='splunk'
+    clones: []
+    output: default
+  - id: 0aI9tx
+    name: rest_edge_preprocessing
+    final: true
+    disabled: false
+    pipeline: edge_preprocessor_rest
+    description: Send Rest Logs to a seperate Preprocessor
+    enableOutputExpression: false
+    filter: cribl_logtype=='rest'
+    clones: []
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: All Logs that are not efficiently classified will be dropped
+      (should be none!)
+    enableOutputExpression: false
+    filter: "true"
+    clones: []
+    output: default

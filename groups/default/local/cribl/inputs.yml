@@ -36,3 +36,113 @@ inputs:
     type: syslog
     udpPort: 9514
     tcpPort: 9514
+  syslog_without_tls_from_lb:
+    disabled: false
+    sendToRoutes: true
+    pqEnabled: true
+    streamtags: []
+    host: 0.0.0.0
+    maxBufferSize: 1000
+    ipWhitelistRegex: /.*/
+    timestampTimezone: UTC
+    singleMsgUdpPackets: false
+    enableProxyHeader: true
+    keepFieldsList: []
+    octetCounting: false
+    inferFraming: true
+    strictlyInferOctetCounting: true
+    allowNonStandardAppName: false
+    maxActiveCxn: 0
+    socketIdleTimeout: 3600
+    socketEndingMaxWait: 60
+    socketMaxLifespan: 14400
+    tls:
+      disabled: true
+    enableLoadBalancing: true
+    autoParse: false
+    pq:
+      mode: always
+      maxBufferSizeBytes: 1MB
+      maxBufferSize: 1000
+      commitFrequency: 42
+      maxFileSize: 1 MB
+      maxSize: 5GB
+      path: /opt/cribl-persistent
+      compress: none
+      onBackpressure: block
+      pqControls: {}
+    type: syslog
+    udpPort: 5140
+    tcpPort: 5140
+    pipeline: pack:multilog_edge_preprocessor
+    metadata:
+      - name: edge_env_prod
+        value: "true"
+      - name: cribl_logtype
+        value: "'syslog'"
+      - name: cribl_environment
+        value: "'prod'"
+      - name: cribl_inputchannel
+        value: "'syslog_without_tls_from_lb'"
+      - name: cribl_workergroup
+        value: "'bus'"
+  syslog_over_tls:
+    disabled: false
+    sendToRoutes: true
+    pqEnabled: true
+    streamtags: []
+    host: 0.0.0.0
+    maxBufferSize: 1000
+    ipWhitelistRegex: /.*/
+    timestampTimezone: UTC
+    singleMsgUdpPackets: false
+    enableProxyHeader: true
+    keepFieldsList: []
+    octetCounting: false
+    inferFraming: true
+    strictlyInferOctetCounting: true
+    allowNonStandardAppName: false
+    maxActiveCxn: 0
+    socketIdleTimeout: 0
+    socketEndingMaxWait: 30
+    socketMaxLifespan: 0
+    tls:
+      disabled: true
+      requestCert: false
+      rejectUnauthorized: false
+      commonNameRegex: /.*/
+      minVersion: TLSv1.2
+      maxVersion: TLSv1.3
+      certPath: $CRIBL_HOME/local/cribl/auth/certs/CLEDGE_SLTLS_INFRA.crt
+      privKeyPath: $CRIBL_HOME/local/cribl/auth/certs/CLEDGE_SLTLS_INFRA.key
+      passphrase: "#42:5wRNp9Sm85Znsa0ocgWvRcxWHRcC1O+TghMtWijdjLOKPyMY3thFCPjVoLkhTP\
+        +plmsOAwV12wRm7uZ9tXWsiQ=="
+      certificateName: CLEDGE_SLTLS_INFRA
+    enableLoadBalancing: true
+    autoParse: false
+    pq:
+      mode: always
+      maxBufferSizeBytes: 1MB
+      maxBufferSize: 1000
+      commitFrequency: 42
+      maxFileSize: 1 MB
+      maxSize: 5GB
+      path: /opt/cribl-persistent
+      compress: none
+      onBackpressure: block
+      pqControls: {}
+    type: syslog
+    tcpPort: 6514
+    pipeline: pack:multilog_edge_preprocessor
+    metadata:
+      - name: edge_env_prod
+        value: "true"
+      - name: cribl_logtype
+        value: "'syslog'"
+      - name: cribl_environment
+        value: "'prod'"
+      - name: cribl_inputchannel
+        value: "'syslog_over_tls'"
+      - name: cribl_workergroup
+        value: "'bus'"
+    enableEnhancedProxyHeaderParsing: false

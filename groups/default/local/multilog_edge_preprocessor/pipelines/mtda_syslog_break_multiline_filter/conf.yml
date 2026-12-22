@@ -1,0 +1,65 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: (_raw.indexOf("audit__")>-1 || _raw.indexOf("audit7__")>-1)
+    conf:
+      add:
+        - disabled: false
+          name: buffer
+          value: _raw.match(/^.*\(\d+\.\d+:(\d+)\)(.*[\r\n]+)*(.*[\r\n]+).*\1.*[\r\n]+/gm)
+        - disabled: false
+          name: buffer
+          value: buffer.concat(_raw.replace(/^.*\(\d+\.\d+:(\d+)\)(.*[\r\n]+)*(.*[\r\n]+).*\1.*[\r\n]+/gm,''))
+        - disabled: false
+          name: split_event
+          value: "1"
+        - disabled: false
+          name: syslog_header
+          value: _raw.match(/.*?(?=type=)/i)[0]
+        - disabled: false
+          name: syslog_header
+          value: syslog_header.replace(/(.*audit7?__ ).*/, '$1')
+  - id: unroll
+    filter: split_event==1
+    disabled: false
+    conf:
+      srcExpr: buffer
+      dstField: _raw
+  - id: drop
+    filter: split_event==1 && (_raw.indexOf(' key="mdatp"')>-1 || _raw.indexOf('
+      key="auoms"')>-1 || _raw.indexOf(' key="himds"')>-1 || _raw.indexOf('
+      key="azsec"')>-1 || _raw.indexOf('exe="/usr/local/bin/azsecd"')>-1)
+    disabled: false
+    conf: {}
+    final: false
+  - id: eval
+    filter: split_event==1
+    disabled: false
+    conf:
+      remove:
+        - test
+      add:
+        - disabled: false
+          name: _raw
+          value: _raw.split("\\n")
+  - id: unroll
+    filter: split_event==1
+    disabled: false
+    conf:
+      srcExpr: _raw
+      dstField: _raw
+  - id: eval
+    filter: split_event==1
+    disabled: false
+    conf:
+      remove:
+        - split_event
+        - syslog_header
+      add:
+        - disabled: false
+          name: _raw
+          value: (_raw.indexOf("audit__")>-1||raw.indexOf("audit7__")>-1) ?
+            _raw:syslog_header + _raw

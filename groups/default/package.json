@@ -1,1 +1,1 @@
-{"name":"LogStream","version":"4.21.0-5bbb9984","dependencies":{"cribl":"file:$CRIBL_HOME/default/cribl","ccn_0-0-3":"file:$CRIBL_HOME/default/ccn_0-0-3"}}
+{"name":"LogStream","version":"4.21.0-5bbb9984","dependencies":{"cribl":"file:$CRIBL_HOME/default/cribl","ccn_0-0-3":"file:$CRIBL_HOME/default/ccn_0-0-3","multilog_edge_preprocessor":"file:$CRIBL_HOME/default/multilog_edge_preprocessor"}}

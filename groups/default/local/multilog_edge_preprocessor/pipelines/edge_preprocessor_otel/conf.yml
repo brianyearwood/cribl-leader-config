@@ -1,0 +1,90 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: comment
+    filter: "true"
+    conf:
+      comment: Add custom cribl_sourcetype logic after this comment (not required if
+        you set the namespace attribute!)
+  - id: comment
+    filter: "true"
+    conf:
+      comment: Default Section, classifies if no specific eval before matched and sets
+        default sourcetype to otel_<type>_<namespace>
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: cribl_sourcetype
+          value: "'otel_' + __otlp.type + '_' +
+            resource.attributes['data_stream.namespace']"
+    description: Sets the cribl_sourcetype to otel_namespace if namespace is set as
+      an attribute
+  - id: eval
+    filter: "!cribl_sourcetype"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: cribl_sourcetype
+          value: '"otel_" + __otlp.type + "_unknown"'
+    description: if cribl_sourcetype is not set set otel_unknown
+  - id: comment
+    filter: "true"
+    conf:
+      comment: Add MTDA & Elastic Flags, and Variable Cleanups
+  - id: lookup
+    filter: "true"
+    disabled: false
+    conf:
+      dbLookup: false
+      matchMode: exact
+      reloadPeriodSec: 60
+      inFields:
+        - eventField: cribl_sourcetype
+          lookupField: sourcetype
+      addToEvent: false
+      ignoreCase: false
+      file: sourcetype_mtda_flag.csv
+      outFields:
+        - lookupField: mtda_flag
+          eventField: cribl_mtda_flag
+        - lookupField: elastic_flag
+          eventField: cribl_elastic_flag
+    description: Setting the mtda & elastic flags (must be last in the routing pipeline)
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: resource.attributes['cribl_sourcetype']
+          value: cribl_sourcetype
+        - disabled: false
+          name: resource.attributes['cribl_logtype']
+          value: cribl_logtype
+        - disabled: false
+          name: resource.attributes['cribl_inputchannel']
+          value: cribl_inputchannel
+        - disabled: false
+          name: resource.attributes['cribl_workergroup']
+          value: cribl_workergroup
+        - disabled: false
+          name: resource.attributes['cribl_environment']
+          value: cribl_environment
+      remove: []
+    description: copies the cribl route information fields to otel
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - host_lookup
+        - cribl_prod_flag
+        - cribl_pipe
+    description: remove temp values (must be last in the routing pipeline)
+description: This processor sets the cribl_sourcetype and the elastic, mtda and s3 flags.
