@@ -1,0 +1,37 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: hlhRv7
+    name: dl_vmware_vsphere_elastic
+    final: true
+    disabled: false
+    pipeline: dl_vcenter_elastic
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=="vcenter"
+    output: default
+  - id: Gv1H1Y
+    name: dl_vmware_elastic
+    final: true
+    disabled: false
+    pipeline: dl_vmware_elastic
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=="vmware"
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

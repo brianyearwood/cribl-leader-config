@@ -1,0 +1,41 @@
+routes:
+  - id: eJGl0m
+    name: dl_vmware_vsphere_hypervisor_elastic
+    final: true
+    disabled: false
+    pipeline: dl_vcenter_elastic
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="vsphere_hypervisor"
+    clones: []
+    output: default
+  - id: hlhRv7
+    name: dl_vmware_vsphere_elastic
+    final: true
+    disabled: false
+    pipeline: dl_vcenter_elastic
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="vcenter"
+    clones: []
+    output: default
+  - id: Gv1H1Y
+    name: dl_vmware_elastic
+    final: true
+    disabled: false
+    pipeline: dl_vmware_elastic
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="vmware"
+    clones: []
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: ""
+    enableOutputExpression: false
+    filter: "true"
+    clones: []
+    output: default

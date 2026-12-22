@@ -1,0 +1,183 @@
+output: default
+streamtags: []
+groups:
+  5sn32o:
+    name: Extract Fields and create Timestamp
+    index: 0
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: true
+      regex: /^.*\+\d{4}\s+(?<host_name>\S+).*(?<time>\d{4}-\d{2}-\d{2}T\d+:\d+:\d+\.\d+(Z)?(\+\d+:\d+)?)\s+\w+\s+(?<service_name>[^\[]+)\[\d+\]\s+\[(Originator|vSAN)@6876\s*(?<temp_message>[^\]]+?)(\s+Req\s+(?<req>\d+))?\]\s+(?<message>.*)/
+      regexList:
+        - regex: /^\d{3}\s+<(?<temp_num>\d{3})/
+        - regex: /^.*\+\d{4}\s+(?<host_name>\S+).*\[(?<service_name>\w*):.*\](?<Message>.*)]\s+\[\w+:\s+(?<temp_message>.*)]/
+        - regex: /^.*\+\d{4}\s+(?<host_name>\S+).*(?<time>\d{4}-\d{2}-\d{2}T\d+:\d+:\d+\.\d+(Z)?(\+\d+:\d+)?).*opId=(?<opID>\S+)\s+(?<message>.*)/
+    description: Names not final
+    groupId: 5sn32o
+  - id: auto_timestamp
+    filter: "true"
+    disabled: null
+    conf:
+      srcField: time
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: 5sn32o
+  - id: auto_timestamp
+    filter: "!time"
+    disabled: false
+    conf:
+      srcField: _raw
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: 5sn32o
+  - id: serde
+    filter: "true"
+    disabled: false
+    conf:
+      mode: extract
+      type: kvp
+      srcField: temp_message
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+      dstField: vcenter1
+  - id: serde
+    filter: "true"
+    disabled: false
+    conf:
+      mode: extract
+      type: kvp
+      srcField: message
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+      dstField: vcenter2
+  - id: numerify
+    filter: "true"
+    disabled: false
+    conf:
+      format: none
+      ignoreFields:
+        - req
+        - vmware.update
+      filterExpr: ""
+      digits: 0
+  - id: eval
+    filter: "!service_name"
+    disabled: false
+    conf:
+      add:
+        - name: service_name
+          value: appname.toLowerCase()
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: '"@timestamp"'
+          value: _time*1000
+        - name: '"ecs.version"'
+          value: '"8.8"'
+        - name: '"event.created"'
+          value: Math.floor(Date.now()/1000)*1000
+        - name: '"data_stream.type"'
+          value: '"logs"'
+        - name: '"data_stream.dataset"'
+          value: '"dl.vcenter"'
+        - name: '"data_stream.namespace"'
+          value: '"cribl"'
+        - name: '"__index"'
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: '"event.kind"'
+          value: '"event"'
+        - name: log_syslog_severity_code
+          value: temp_num % 8
+        - name: log_syslog_facility_code
+          value: (temp_num-(temp_num % 8))/8
+        - name: vcenter
+          value: vcenter1.concat(vcenter2)
+      remove:
+        - temp_message
+        - _raw
+        - _time
+        - appname
+        - cribl_*
+        - temp_num
+        - time
+  - id: lookup
+    filter: "true"
+    disabled: false
+    conf:
+      matchMode: exact
+      reloadPeriodSec: -1
+      addToEvent: false
+      inFields:
+        - eventField: log_syslog_facility_code
+          lookupField: number
+      ignoreCase: false
+      file: facility.csv
+      outFields:
+        - lookupField: name
+          eventField: log_syslog_facility_name
+  - id: lookup
+    filter: "true"
+    disabled: false
+    conf:
+      matchMode: exact
+      reloadPeriodSec: -1
+      addToEvent: false
+      inFields:
+        - eventField: log_syslog_severity_code
+          lookupField: number
+      ignoreCase: false
+      file: severity.csv
+      outFields:
+        - lookupField: name
+          eventField: log_syslog_severity_name
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: host_name
+          newName: '"host.name"'
+        - currentName: vcenter.opID
+          newName: '"event.id"'
+        - currentName: opID
+          newName: '"event.id"'
+        - currentName: service_name
+          newName: '"service.name"'
+        - currentName: req
+          newName: '"vmware.req"'
+        - currentName: vmware.user
+          newName: '"user.name"'
+        - newName: '"host.ip"'
+          currentName: host
+        - currentName: log_syslog_facility_code
+          newName: '"log.syslog.facility.code"'
+        - currentName: log_syslog_facility_name
+          newName: '"log.syslog.facility.name"'
+        - currentName: log_syslog_severity_code
+          newName: '"log.syslog.severity.code"'
+        - currentName: log_syslog_severity_name
+          newName: '"log.syslog.severity.name"'

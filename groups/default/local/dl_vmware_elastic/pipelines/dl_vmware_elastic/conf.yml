@@ -1,0 +1,156 @@
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 6
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 7
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /^\S+\s+(?<service_name>[^\[]+)\[\d+\]\s+\[(Originator|vSAN)@6876\s*(?<temp_message>[^\]]+?)(\s+Req\s+(?<req>\d+))?\]\s+(?<message>.*)/
+    description: Names not final
+  - id: serde
+    filter: "true"
+    disabled: false
+    conf:
+      mode: extract
+      type: kvp
+      srcField: temp_message
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+      dstField: vmware
+  - id: numerify
+    filter: "true"
+    disabled: false
+    conf:
+      format: none
+      ignoreFields:
+        - req
+        - vmware.update
+      filterExpr: ""
+      digits: 0
+  - id: eval
+    filter: "!service_name"
+    disabled: false
+    conf:
+      add:
+        - name: service_name
+          value: appname.toLowerCase()
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: '"@timestamp"'
+          value: _time * 1000
+        - name: '"ecs.version"'
+          value: '"8.8"'
+        - name: '"event.created"'
+          value: Math.floor(Date.now()/1000)*1000
+        - name: '"data_stream.type"'
+          value: '"logs"'
+        - name: '"data_stream.dataset"'
+          value: '"dl.vmware_esxi"'
+        - name: '"data_stream.namespace"'
+          value: '"cribl"'
+        - name: '"__index"'
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: '"event.kind"'
+          value: '"event"'
+        - name: '"host.hostname"'
+          value: host
+      remove:
+        - temp_message
+        - _time
+        - appname
+        - cribl_*
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facilityName
+          newName: '"log.syslog.facility.name"'
+        - currentName: facility
+          newName: '"log.syslog.facility.code"'
+        - currentName: severity
+          newName: '"log.syslog.severity.code"'
+        - currentName: severityName
+          newName: '"log.syslog.severity.name"'
+        - currentName: host
+          newName: '"host.name"'
+        - currentName: vmware.opID
+          newName: '"event.id"'
+        - currentName: vmware.sub
+          newName: '"log.logger"'
+        - currentName: service_name
+          newName: '"service.name"'
+        - currentName: req
+          newName: '"vmware.req"'
+        - currentName: vmware.user
+          newName: '"user.name"'
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc

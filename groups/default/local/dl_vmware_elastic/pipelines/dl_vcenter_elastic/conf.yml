@@ -1,0 +1,231 @@
+groups:
+  5sn32o:
+    name: Extract Fields and create Timestamp
+    index: 0
+  DQ02ht:
+    name: Environment Routing
+    index: 7
+    disabled: false
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 8
+    disabled: false
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: true
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: true
+      regex: /^.*\+\d{4}\s+(?<host_name>\S+).*(?<time>\d{4}-\d{2}-\d{2}T\d+:\d+:\d+\.\d+(Z)?(\+\d+:\d+)?)\s+\w+\s+(?<service_name>[^\[]+)\[\d+\]\s+\[(Originator|vSAN)@6876\s*(?<temp_message>[^\]]+?)(\s+Req\s+(?<req>\d+))?\]\s+(?<message>.*)/
+      regexList:
+        - regex: /^\d{3}\s+<(?<temp_num>\d{3})/
+        - regex: /^.*\+\d{4}\s+(?<host_name>\S+).*\[(?<service_name>\w*):.*\](?<Message>.*)]\s+\[\w+:\s+(?<temp_message>.*)]/
+        - regex: /^.*\+\d{4}\s+(?<host_name>\S+).*(?<time>\d{4}-\d{2}-\d{2}T\d+:\d+:\d+\.\d+(Z)?(\+\d+:\d+)?).*opId=(?<opID>\S+)\s+(?<message>.*)/
+        - regex: /(?:(?<length>\d+)\s+)?<(?<priority>\d+)>(?<syslog_version>\d+)\s+(?<syslog_timestamp>\S+)\s+(?<host>\S+)\s+(?<app>\S+)\s+(?<procid>\S+)\s+(?<msgid>\S+)\s+(?<structured_data>-|\[[^\]]*\])\s+(?<timestamp>\S+)\s+(?<level>\w+)\s+(?<process>[^\s\[]+)\[[^\]]+\]\s+\[CorId=(?<correlation_id>[^\]]+)\]\s+\[(?<logger>[^\]]+)\]\s+(?<message>.*)/
+    description: Names not final
+    groupId: 5sn32o
+  - id: regex_extract
+    filter: "true"
+    disabled: true
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /(\d+\s+)<\d+>\d+\s+(?<syslog_message>\S+\s+\S+\s+\S+\s+\S+\s+\S+\s+\S+)\s+(?<message>.*)/
+    groupId: 5sn32o
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: message
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: 5sn32o
+  - id: numerify
+    filter: "true"
+    disabled: false
+    conf:
+      depth: 5
+      format: none
+      ignoreFields:
+        - req
+        - vmware.update
+      filterExpr: ""
+      digits: 0
+  - id: eval
+    filter: "!service_name"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: service_name
+          value: appname.toLowerCase()
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: '"@timestamp"'
+          value: _time*1000
+        - name: '"ecs.version"'
+          value: '"8.8"'
+        - name: '"event.created"'
+          value: Math.floor(Date.now()/1000)*1000
+        - name: '"data_stream.type"'
+          value: '"logs"'
+        - name: '"data_stream.dataset"'
+          value: '"vsphere.log"'
+        - name: '"data_stream.namespace"'
+          value: '"win.hypervisor"'
+        - name: '"event.kind"'
+          value: '"event"'
+        - name: log_syslog_severity_code
+          value: temp_num % 8
+          disabled: true
+        - name: log_syslog_facility_code
+          value: (temp_num-(temp_num % 8))/8
+          disabled: true
+        - disabled: true
+          name: "'log.severity'"
+          value: message.match(/\S+\s+(\w+)/)[1]
+        - disabled: false
+          name: message
+          value: _raw.replace(/^\d+\s+(?=<\d+>1\s)/, '').replace(/^(<\d+>)1\s+/,
+            '$1').replace(/^((?:<\d+>)?\S+\s+\S+\s+\S+\s+\S+\s+\S+)\s+-\s+/, '$1
+            ')
+      remove:
+        - temp_message
+        - appname
+        - temp_num
+        - time
+    description: his application is managed by Advanced Unibyte and Andrzej Kaminski
+      at DL. Even though the source device does not run on Windows OS, the
+      namespace is set to "win" in order to indicate the application's
+      affilitation. Hypervisor is the internal application name for VMWare
+      vSphere
+  - id: lookup
+    filter: "true"
+    disabled: true
+    conf:
+      dbLookup: false
+      matchMode: exact
+      reloadPeriodSec: -1
+      inFields:
+        - eventField: log_syslog_facility_code
+          lookupField: number
+      addToEvent: false
+      ignoreCase: false
+      file: facility.csv
+      outFields:
+        - lookupField: name
+          eventField: log_syslog_facility_name
+  - id: lookup
+    filter: "true"
+    disabled: true
+    conf:
+      matchMode: exact
+      reloadPeriodSec: -1
+      addToEvent: false
+      inFields:
+        - eventField: log_syslog_severity_code
+          lookupField: number
+      ignoreCase: false
+      file: severity.csv
+      outFields:
+        - lookupField: name
+          eventField: log_syslog_severity_name
+  - id: rename
+    filter: "true"
+    disabled: true
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: host_name
+          newName: '"host.name"'
+        - currentName: vcenter.opID
+          newName: '"event.id"'
+        - currentName: opID
+          newName: '"event.id"'
+        - currentName: service_name
+          newName: '"service.name"'
+        - currentName: req
+          newName: '"vmware.req"'
+        - currentName: vmware.user
+          newName: '"user.name"'
+        - newName: '"host.ip"'
+          currentName: host
+        - currentName: log_syslog_facility_code
+          newName: '"log.syslog.facility.code"'
+        - currentName: log_syslog_facility_name
+          newName: '"log.syslog.facility.name"'
+        - currentName: log_syslog_severity_code
+          newName: '"log.syslog.severity.code"'
+        - currentName: log_syslog_severity_name
+          newName: '"log.syslog.severity.name"'
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'dev'
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'uat'
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'prod'
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc
