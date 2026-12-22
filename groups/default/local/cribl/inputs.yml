@@ -127,7 +127,7 @@ inputs:
       commitFrequency: 42
       maxFileSize: 1 MB
       maxSize: 5GB
-      path: /opt/cribl-persistent
+      path: $CRIBL_HOME/state/queues
       compress: none
       onBackpressure: block
       pqControls: {}
