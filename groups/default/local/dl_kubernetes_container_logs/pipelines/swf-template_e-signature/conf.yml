@@ -1,0 +1,24 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    conf:
+      mode: extract
+      type: json
+      srcField: message
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: data_stream.dataset
+          value: "'kubernetes.container_logs.swf_template_e_signature'"
+      remove: []
+  - id: chain
+    filter: "true"
+    conf:
+      processor: final_routing

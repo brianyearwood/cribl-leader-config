@@ -1,0 +1,141 @@
+output: default
+streamtags: []
+groups:
+  Rqp3Ip:
+    name: Environment Routing
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+    index: 5
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.timezone'"
+          value: "'Europe/Berlin'"
+        - disabled: false
+          name: "'event.kind'"
+          value: "'event'"
+      remove: []
+    description: Set global default fields
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /^(?<time>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3})\s+/
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: time
+      dstField: timestamp
+      defaultTimezone: Europe/Berlin
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+  - id: mask
+    filter: "true"
+    disabled: false
+    conf:
+      rules:
+        - replaceExpr: "''"
+          disabled: false
+          matchRegex: /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3}\s+/
+      fields:
+        - message
+      depth: 5
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: true
+          name: "'@timestamp'"
+          value: timestamp
+        - disabled: false
+          name: "'event.created'"
+          value: Date.now()
+        - disabled: false
+          name: "'event.module'"
+          value: "'dcs'"
+        - disabled: false
+          name: "'namespaceprefix'"
+          value: "'lin.dcs'"
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: "'lin'"
+        - disabled: false
+          name: "'data_stream.namespace_var'"
+          value: "'lin.dcs'"
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_pipe
+        - _raw
+        - time
+        - timestamp
+    description: Set dataset, module and combine to index
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespaceprefix + '.dev'
+    groupId: Rqp3Ip
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespaceprefix + '.uat'
+    groupId: Rqp3Ip
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespaceprefix + '.prod'
+    groupId: Rqp3Ip
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: Rqp3Ip
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - edge_env_*
+        - __replayed
+        - namespaceprefix
+        - __e['data_stream.namespace_var']
+    groupId: Rqp3Ip
+    description: combine the type, dataset and namespace
+    final: false

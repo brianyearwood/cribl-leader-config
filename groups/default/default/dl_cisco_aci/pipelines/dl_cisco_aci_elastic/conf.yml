@@ -1,0 +1,197 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: comment
+    filter: "true"
+    disabled: null
+    conf:
+      comment: "Extract @timestamp "
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /^.*?(\[[^\]]+\]){4}\s(?<datetime>\S+\s+\S+\s+\S+)/
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: datetime
+      dstField: "'@timestamp'"
+      defaultTimezone: Europe/Berlin
+      timeExpression: "time.getTime() "
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+  - id: comment
+    filter: "true"
+    disabled: null
+    conf:
+      comment: ECS Log fields extractions and normalizations
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /\[(?<event_id>[^\]]+)\]\[[^\]]+\]\[(?<severity_name>[^\]]+)\]\[[^\]]+\](\s+\S+){3}\s+%LOG_(?<facility_name>[^-]+)-(?<severity_level>\d)\S+:\s+(?<message>.*)/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /^.*?(?<hostname>\S+)\s+%/
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: facility_name
+          value: facility_name.toLowerCase()
+  - id: lookup
+    filter: "true"
+    disabled: null
+    conf:
+      matchMode: exact
+      reloadPeriodSec: -1
+      addToEvent: false
+      inFields:
+        - eventField: facility_name
+          lookupField: facility_name
+      ignoreCase: false
+      file: aci_syslog_facility_name.csv
+      outFields:
+        - lookupField: facility_level
+          eventField: facility_level
+  - id: comment
+    filter: "true"
+    disabled: null
+    conf:
+      comment: ECS Event fields extractions and normalizations
+  - id: eval
+    filter: message.match("session opened")
+    disabled: null
+    conf:
+      add:
+        - name: '"event.category"'
+          value: '["authentication","session"]'
+        - name: '"event.type"'
+          value: '["allowed","start"]'
+        - name: '"event.action"'
+          value: '"session-opened"'
+  - id: eval
+    filter: message.match("session closed")
+    disabled: null
+    conf:
+      add:
+        - name: '"event.category"'
+          value: '"session"'
+        - name: '"event.type"'
+          value: '"end"'
+        - name: '"event.action"'
+          value: '"session-closed"'
+  - id: eval
+    filter: message.match("user root")
+    disabled: null
+    conf:
+      add:
+        - name: '"event.type"'
+          value: '"admin"'
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'event.severity'"
+          value: severity_level
+        - name: "'log.level'"
+          value: severity_level
+  - id: comment
+    filter: "true"
+    disabled: null
+    conf:
+      comment: ECS User fields extractions and normalizations
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /user\s+(?<user_name>\S+)/
+      regexList:
+        - regex: /\(uid=(?<user_id>\d+)\)/
+  - id: comment
+    filter: "true"
+    disabled: null
+    conf:
+      comment: Misc fields extractions and normalizations
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'ecs.version'"
+          value: '"8.8"'
+        - value: "hostname "
+          name: "'host.name'"
+        - name: '"host.hostname"'
+          value: hostname
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.cisco_aci'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'host.ip'"
+          value: "host.match(/(?:\\d+\\.\\d+\\.\\d+\\.\\d+)/) ? host : undefined"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+      remove:
+        - hostname
+        - host
+        - _time
+        - datetime
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facility_level
+          newName: "'log.syslog.facility.code'"
+        - currentName: severity_level
+          newName: "'log.syslog.severity.code'"
+        - currentName: severity_name
+          newName: "'log.syslog.severity.name'"
+        - currentName: facility_name
+          newName: "'log.syslog.facility.name'"
+        - currentName: event_id
+          newName: "'event.id'"
+        - currentName: user_name
+          newName: "'user.name'"
+        - currentName: user_id
+          newName: "'user.id'"
+  - id: numerify
+    filter: "true"
+    disabled: false
+    conf:
+      format: none
+      filterExpr: name=='event.severity' || name=='log.syslog.severity.code' ||
+        name=='log.syslog.facility.code'
+      ignoreFields: []
+      digits: 0

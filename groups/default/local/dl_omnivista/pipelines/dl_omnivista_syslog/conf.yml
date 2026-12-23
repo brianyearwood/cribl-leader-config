@@ -1,0 +1,127 @@
+output: default
+streamtags: []
+groups:
+  i6ZOqz:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    index: 4
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /^<\d+>(?<__syslog_ts>[A-Z][a-z]{2}\s+\d{1,2}\s\d{2}:\d{2}:\d{2})/
+    description: Message field extraction
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: __syslog_ts
+      dstField: "'@timestamp'"
+      defaultTimezone: local
+      timeExpression: time.getTime()
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.created'"
+          value: Date.now()
+        - disabled: false
+          name: "'event.kind'"
+          value: '"event"'
+        - disabled: false
+          value: "'logs'"
+          name: "'data_stream.type'"
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: "'win'"
+        - disabled: false
+          name: "'service.name'"
+          value: "'omnivista'"
+        - disabled: false
+          name: "'service.type'"
+          value: "'syslog'"
+      remove:
+        - __syslog_ts
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: appname
+          newName: "'process.name'"
+        - currentName: procid
+          newName: "'process.pid'"
+        - currentName: host
+          newName: "'host.name'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.original'"
+          value: _raw
+    groupId: i6ZOqz
+  - id: eval
+    filter: edge_env_dev
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'win.omnivista.dev'"
+    groupId: i6ZOqz
+  - id: eval
+    filter: edge_env_uat
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'win.omnivista.uat'"
+    groupId: i6ZOqz
+  - id: eval
+    filter: edge_env_prod
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'win.omnivista.prod'"
+    groupId: i6ZOqz
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - _raw
+    groupId: i6ZOqz
+description: ""

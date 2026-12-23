@@ -1,0 +1,15 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: Okj6lz
+    name: dl_cisco_ise_to_elastic
+    final: true
+    disabled: false
+    pipeline: dl_cisco_ise_elastic_integration
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=='cisco_ise'
+    output: default

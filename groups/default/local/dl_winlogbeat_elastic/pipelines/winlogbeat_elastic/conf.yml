@@ -1,0 +1,62 @@
+output: default
+streamtags: []
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 0
+  EP9fHc:
+    name: Drop/Save event.original by __replayed
+    index: 1
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __index + '-' + __e['data_stream.namespace']
+      remove: []
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: tags
+          value: "'preserve_original_event'"
+      remove: []
+    groupId: EP9fHc
+description: Provide ECS conformity for Elastic Integration auditd.log.

@@ -1,0 +1,1 @@
+{"version":"0.0.1","tags":{"streamtags":[],"dataType":["logs"],"useCase":["routing"]},"exports":[],"displayName":"dl_alouc_routing_only","author":"Dominik Hartmann","description":"This pack routes the ALO unified communication (A1914) logs via elastic integration policy to the correct namespace","name":"dl_alouc_routing_only"}

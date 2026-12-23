@@ -1,0 +1,141 @@
+output: default
+streamtags: []
+groups:
+  BRIVct:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    index: 7
+asyncFuncTimeout: 1000
+functions:
+  - id: drop
+    filter: String(__e.message || '').replace(/^\uFEFF/, '').trim() === 'History
+      ID,Server
+      Name,User,Date,Action,Object,PbxName,NodeId,Broadcasted,Attribute1,Attribute2,Attribute3,Attribute4,Attribute5,Attributes,GRID_MAO_AttributeValue'
+    conf: {}
+    description: Drop the event only when message is the CSV header line. Keep all
+      normal audit events.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.hash'"
+          value: C.Mask.sha256(message)
+    description: Hash message for possible dedup/integrity
+  - id: serde
+    filter: "true"
+    conf:
+      mode: extract
+      type: csv
+      srcField: message
+      fields:
+        - History_ID
+        - Server_Name
+        - User
+        - Date
+        - Action
+        - Object
+        - PbxName
+        - NodeId
+        - Broadcasted
+        - Attribute1
+        - Attribute2
+        - Attribute3
+        - Attribute4
+        - Attribute5
+        - Attributes
+        - GRID_MAO_AttributeValue
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'service.name'"
+          value: "'omnivista'"
+        - disabled: false
+          name: "'service.type'"
+          value: "'operations'"
+        - disabled: false
+          name: "'event.created'"
+          value: Date.now()
+        - disabled: false
+          name: "'@timestamp'"
+          value: C.Time.strptime(__e['Date'],"%Y-%m-%d %H:%M:%S.%L").valueOf()
+        - disabled: false
+          name: "'event.kind'"
+          value: '"event"'
+        - disabled: false
+          name: "'event.category'"
+          value: '"configuration"'
+        - disabled: false
+          name: "'event.action'"
+          value: "__e.Action ? __e.Action.toLowerCase() + '-config' : undefined"
+      remove:
+        - Date
+        - Action
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: History_ID
+          newName: "'omnivista.audit.operations.history_id'"
+        - currentName: Server_Name
+          newName: "'omnivista.audit.operation.server.name'"
+        - currentName: User
+          newName: "'user.name'"
+        - newName: "'omnivista.audit.operations.object'"
+          currentName: Object
+        - newName: "'omnivista.audit.operations.pbx.name'"
+          currentName: PbxName
+        - newName: "'omnivista.audit.operations.node.id'"
+          currentName: NodeId
+        - newName: "'omnivista.audit.operations.broadcasted'"
+          currentName: Broadcasted
+        - currentName: Attribute1
+          newName: "'omnivista.audit.operations.attribute1'"
+        - currentName: Attribute2
+          newName: "'omnivista.audit.operations.attribute2'"
+        - currentName: Attribute3
+          newName: "'omnivista.audit.operations.attribute3'"
+        - currentName: Attribute4
+          newName: "'omnivista.audit.operations.attribute4'"
+        - currentName: Attribute5
+          newName: "'omnivista.audit.operations.attribute5'"
+        - newName: "'omnivista.audit.operations.attributes'"
+          currentName: Attributes
+        - currentName: GRID_MAO_AttributeValue
+          newName: "'omnivista.audit.operations.grid_mao_attribute_value'"
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - message
+  - id: drop
+    filter: __e['@timestamp'] < Date.now() - 60 * 60 * 1000
+    conf: {}
+    description: Drop events older than one hour --> duplicates from repeated
+      exports. Some duplicates will get through, but now there is buffer for
+      possible outages and prevention of data loss.
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.original'"
+          value: _raw
+    groupId: BRIVct
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+    groupId: BRIVct
+description: ""

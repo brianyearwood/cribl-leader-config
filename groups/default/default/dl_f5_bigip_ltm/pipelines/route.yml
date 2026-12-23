@@ -1,0 +1,26 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: NoYVo1
+    name: dl_f5ltm_elastic
+    final: true
+    disabled: false
+    pipeline: dl_f5ltm_elastic
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=="f5_bigip_ltm"
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

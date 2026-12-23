@@ -1,0 +1,16 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: wn4X9R
+    name: dl_fgcenter_elastic
+    final: true
+    disabled: false
+    pipeline: dl_fgcenter_elastic
+    description: sends events with sourcetype "fgcenter_" custom pipeline
+      "dl_dlconnect_fgcenter"
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

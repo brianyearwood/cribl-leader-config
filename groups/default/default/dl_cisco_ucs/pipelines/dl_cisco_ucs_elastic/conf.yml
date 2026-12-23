@@ -1,0 +1,193 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: comment
+    filter: "true"
+    disabled: false
+    conf:
+      comment: "Extract @timestamp "
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: message
+      dstField: "'@timestamp'"
+      defaultTimezone: local
+      timeExpression: "time.getTime() "
+      offset: 0
+      maxLen: 50
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+      timestamps: []
+  - id: comment
+    filter: "true"
+    disabled: false
+    conf:
+      comment: ECS Log fields extractions and normalizations
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /\[sys\/(?<log_syslog_appname>.+?)\]/
+      regexList: []
+  - id: comment
+    filter: "true"
+    disabled: null
+    conf:
+      comment: >-
+        regarding facility, see pg.4:
+
+        https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/sw/ucsm_syslog/b_Monitoring_Cisco_UCSM_Using_Syslog.pdf
+  - id: comment
+    filter: "true"
+    disabled: false
+    conf:
+      comment: ECS Event fields extractions and normalizations
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /\[.+?\[.+?\]\[(?<event_action>.+?)\]/
+      regexList:
+        - regex: /.+:\s+(?<message_new>.+)$/
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'event.original'"
+          value: _raw
+        - name: "'event.severity'"
+          value: severity
+        - name: "'log.level'"
+          value: severity
+  - id: eval
+    filter: message.match("logged in")
+    disabled: false
+    conf:
+      add:
+        - name: "'event.category'"
+          value: '["authentication","session"]'
+        - name: "'event.type'"
+          value: '["allowed","start"]'
+  - id: eval
+    filter: message.match("terminated session")
+    disabled: false
+    conf:
+      add:
+        - name: "'event.category'"
+          value: '"session"'
+        - name: "'event.type'"
+          value: '"end"'
+  - id: eval
+    filter: message.match("logged in")
+    disabled: false
+    conf:
+      add:
+        - name: "'event.type'"
+          value: '"admin"'
+  - id: comment
+    filter: "true"
+    disabled: false
+    conf:
+      comment: ECS User fields extractions and normalizations
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: message_new
+      iterations: 100
+      overwrite: false
+      regex: /user\s+(?<user_name>\S+)/
+      regexList: []
+  - id: comment
+    filter: "true"
+    disabled: false
+    conf:
+      comment: Misc fields extractions and normalizations
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'ecs.version'"
+          value: '"8.8"'
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.cisco_ucs'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - value: "host.match(/(?:\\d+\\.\\d+\\.\\d+\\.\\d+)/) ? host : undefined"
+          name: "'host.ip'"
+        - name: "'host.name'"
+          value: "!host.match(/(?:\\d+\\.\\d+\\.\\d+\\.\\d+)/) ? host : undefined"
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: message_new
+      iterations: 100
+      overwrite: false
+      regex: /from\s+(?<ip>\d+.\d+.\d+.\d+)/
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - newName: "'log.syslog.facility.code'"
+          currentName: facility
+        - newName: "'log.syslog.severity.code'"
+          currentName: severity
+        - newName: "'log.syslog.severity.name'"
+          currentName: severityName
+        - newName: "'log.syslog.appname'"
+          currentName: log_syslog_appname
+        - newName: "'log.syslog'"
+          currentName: log_syslog
+        - currentName: event_action
+          newName: "'event.action'"
+        - currentName: user_name
+          newName: "'user.name'"
+        - currentName: ip
+          newName: "'source.ip'"
+        - currentName: message
+          newName: message_old
+        - currentName: message_new
+          newName: message
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - _raw
+        - _time
+        - cribl_*
+        - host
+        - message_old
+  - id: numerify
+    filter: "true"
+    disabled: false
+    conf:
+      format: none
+      filterExpr: name=='event.severity' || name=='log.syslog.severity.code' ||
+        name=='log.syslog.facility.code'
+      ignoreFields: []
+      digits: 0

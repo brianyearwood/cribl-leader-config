@@ -1,0 +1,1 @@
+{"name":"dl_ucs_cisco","version":"0.0.1","author":"Dominik Hartmann","description":"Handles UCS Cisco rsyslog logs and forwards them to the Kibana network space - SR-0082449","displayName":"dl_ucs_cisco","tags":{"streamtags":["ucs_cisco"],"dataType":["logs"],"useCase":["routing"]},"exports":[]}

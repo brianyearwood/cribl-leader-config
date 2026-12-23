@@ -1,0 +1,44 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: xukEtU
+    name: dl_lcm_maia
+    final: true
+    disabled: false
+    pipeline: dl_lcm_maia
+    description: Parse maiat timestamped application logs
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="lcm_maia" && /^\d{4}-\d{2}-\d{2}/.test(message)
+    clones: []
+    output: default
+  - id: x0i8TC
+    name: dl_lcm_maia_json
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: Parse maia JSON payloads
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="lcm_maia" && /^\s*\{/.test(message)
+    clones: []
+    output: default
+  - id: BBthhW
+    name: unknown
+    final: true
+    disabled: true
+    pipeline: passthru_testing
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="lcm_maia"
+    clones: []
+    output: default
+  - id: default
+    name: dl_lcm_elastic
+    final: true
+    disabled: false
+    pipeline: dl_lcm_elastic
+    description: Parse non-maia lcm logs
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="lcm"
+    clones: []
+    output: default

@@ -1,0 +1,1 @@
+{"name":"dl_edwarehouse_routing_only","version":"0.0.1","author":"Dominik Hartmann","description":"This pack routes the EDW and PowerCenter logs to the correct namespace, it does not perform any extractions those are handled in elastic","displayName":"dl_edwarehouse_routing_only","tags":{"streamtags":[],"dataType":["logs"],"useCase":["routing"]}}

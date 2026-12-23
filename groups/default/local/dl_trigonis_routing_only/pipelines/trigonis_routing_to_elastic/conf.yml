@@ -1,0 +1,179 @@
+output: default
+streamtags: []
+groups:
+  9WjweM:
+    name: Trigonis Fields
+    description: This group defines the fields for the doxis Integration in Elastic
+    index: 0
+    disabled: false
+  QQTs4k:
+    name: Environment Routing
+    description: This group performs final routing and normalization
+    index: 1
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: log.file.path.indexOf('json')==-1
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /\[(?<raw_ts>\d{2}\.\d{2}\.\d{4}\s+\d{2}:\d{2}:\d{2})\]/
+    groupId: 9WjweM
+    description: Extract non-JSON timestamp
+  - id: regex_extract
+    filter: log.file.path.match(/D:\\TRIGONIS\\TrigonisApp\\log\\A\d+-\w+-trigonis\.log/)
+    conf:
+      source: log.file.path
+      iterations: 100
+      overwrite: false
+      regex: /D:\\TRIGONIS\\TrigonisApp\\log\\(?<UserID>\w+)-/
+    groupId: 9WjweM
+  - id: regex_extract
+    filter: "message.indexOf('LDAP: error code')>-1"
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /data\s+(?<Win32_Data_Hex>\w+),/
+    groupId: 9WjweM
+  - id: regex_extract
+    filter: log.file.path.indexOf('json')>-1
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /"DATUM":"(?<date_ts>[^"]+)","UHRZEIT":"(?<time_ts>[^"]+)/
+    description: Extract JSON timestamp
+    groupId: 9WjweM
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: raw_ts
+          value: "raw_ts ? raw_ts : date_ts + ' ' + time_ts"
+        - disabled: false
+          name: "'event.module'"
+          value: "'trigonis'"
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+        - disabled: false
+          name: "'log.severity'"
+          value: "log.file.path.indexOf('json')==-1 ?
+            message.match(/\\[[^\\]]+\\]\\s+(\\w+).*/)[1] : log.severity"
+        - disabled: false
+          name: message
+          value: "log.file.path.indexOf('json')==-1 ?
+            message.match(/\\[[^\\]]+\\]\\s+\\w+\\s+(.*)/)[1] : message"
+        - disabled: false
+          name: "'service.id'"
+          value: '"A0273"'
+        - disabled: false
+          name: ts
+          value: C.Time.strptime(raw_ts, "%d.%m.%Y %H:%M:%S")
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_sourcetype
+        - cribl_pipe
+        - _raw
+        - facility
+        - facilityName
+    description: Set dataset, module and combine to index
+    groupId: 9WjweM
+  - id: auto_timestamp
+    filter: ts!=null
+    disabled: false
+    conf:
+      srcField: ts
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: 9WjweM
+  - id: lookup
+    filter: Win32_Data_Hex
+    conf:
+      dbLookup: false
+      matchMode: exact
+      reloadPeriodSec: -1
+      inFields:
+        - eventField: Win32_Data_Hex
+      addToEvent: false
+      ignoreCase: false
+      file: error_code.csv
+      outFields:
+        - lookupField: Windows_API_Constant
+          eventField: MSG_LDAP_ERROR
+        - lookupField: LDAP_Code
+          eventField: MSG_LDAP_CODE
+        - lookupField: Fehlerbeschreibung_Detail
+          eventField: MSG_LDAP_ERROR_DESC
+        - eventField: MSG_LDAP_CONST
+          lookupField: LDAP_Constant
+        - lookupField: Win32_Code_Dez
+          eventField: MSG_LDAP_DATA_DEZ
+    groupId: 9WjweM
+  - id: rename
+    filter: Win32_Data_Hex
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: Win32_Data_Hex
+          newName: MSG_LDAP_DATA_HEX
+    groupId: 9WjweM
+  - id: eval
+    filter: log.file.path.indexOf('json')>-1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: orig_message
+          value: message
+    groupId: 9WjweM
+    description: Save original message to different field for JSON events
+  - id: serde
+    filter: log.file.path.indexOf('json')>-1
+    disabled: false
+    conf:
+      mode: extract
+      type: json
+      srcField: orig_message
+    groupId: 9WjweM
+    description: Parse JSON-fields from JSON-Events' message
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: QQTs4k
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add: []
+      remove:
+        - __replayed
+        - raw_ts
+        - ts
+        - time_ts
+        - date_ts
+    groupId: QQTs4k
+    description: Remove unnecessary fields
+    final: true
+description: ""

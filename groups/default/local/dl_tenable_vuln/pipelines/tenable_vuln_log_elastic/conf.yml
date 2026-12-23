@@ -1,0 +1,264 @@
+output: default
+streamtags: []
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 3
+    disabled: false
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 4
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    disabled: null
+    conf:
+      mode: extract
+      type: json
+      srcField: _raw
+  - id: rename
+    filter: "true"
+    disabled: true
+    conf:
+      wildcardDepth: 5
+      rename:
+        - newName: "'vulnerability.category'"
+          currentName: osPlatform
+        - newName: "'vulnerability.id'"
+          currentName: cveId
+        - newName: "'vulnerability.report_id'"
+          currentName: id
+        - newName: "'vulnerability.score.base'"
+          currentName: cvssScore
+        - newName: "'vulnerability.severity'"
+          currentName: vulnerabilitySeverityLevel
+        - currentName: firstSeenTimestamp
+          newName: "'vulnerability.firstSeen'"
+        - currentName: lastSeenTimestamp
+          newName: "'vulnerability.lastSeen'"
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'tenable_sc.vulnerability'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+          name: __index
+        - name: "'host.name'"
+          value: "ip != '' ? ip : host"
+        - name: "'host.hostname'"
+          value: "ip != '' ? ip : host"
+        - name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'dnsName'"
+          value: "dnsName == '' ? ip : 'notset'"
+          disabled: false
+        - name: "'vulnerability.category'"
+          value: "operatingSystem != '' ? operatingSystem : 'General'"
+        - name: "'vulnerability.classification'"
+          value: "'CVSS'"
+        - name: "'vulnerability.description'"
+          value: "description != '' ? description : null"
+        - name: "'vulnerability.enumeration'"
+          value: "'CVE'"
+        - name: "'vulnerability.id'"
+          value: "cve != '' ? cve : null"
+        - name: "'vulnerability.reference'"
+          value: "'https://cve.mitre.org/cgi-bin/cvename.cgi?name='+cve"
+        - name: "'vulnerability.scanner.vendor'"
+          value: "'Tenable'"
+        - name: "'vulnerability.score.base'"
+          value: "cvssV3BaseScore != '' ? cvssV3BaseScore : 0.0"
+        - name: "'vulnerability.score.version'"
+          value: "'3.0'"
+        - name: "'vulnerability.severity'"
+          value: "severity.name != '' ? severity.name.toLowerCase() : null"
+        - name: "'host.ip'"
+          value: ip
+        - name: "'tenable_sc.vulnerability.accept_risk'"
+          value: acceptRisk
+        - name: "'tenable_sc.vulnerability.base_score'"
+          value: baseScore
+        - name: "'tenable_sc.vulnerability.check_type'"
+          value: checkType
+        - name: "'tenable_sc.vulnerability.cvss_v3_vector'"
+          value: cvssV3Vector
+        - name: "'tenable_sc.vulnerability.cvss_vector'"
+          value: cvssVector
+        - name: "'tenable_sc.vulnerability.dns.name'"
+          value: dnsName
+        - name: "'tenable_sc.vulnerability.exploit.is_available'"
+          value: "exploitAvailable == No ? false : true"
+        - name: "'tenable_sc.vulnerability.family.id'"
+          value: family.id
+        - name: "'tenable_sc.vulnerability.family.name'"
+          value: family.name
+        - name: "'tenable_sc.vulnerability.family.type'"
+          value: family.type
+        - name: "'tenable_sc.vulnerability.first_seen'"
+          value: C.Time.strftime(firstSeen,"%Y-%m-%dT%H:%M:%S.%LZ")
+        - name: "'tenable_sc.vulnerability.last_seen'"
+          value: C.Time.strftime(lastSeen,"%Y-%m-%dT%H:%M:%S.%LZ")
+        - name: "'tenable_sc.vulnerability.has_been_mitigated'"
+          value: "hasBeenMitigated == 0 ? false : true"
+        - name: "'tenable_sc.vulnerability.host_uniqueness'"
+          value: hostUniqueness
+        - name: "'tenable_sc.vulnerability.id'"
+          value: repository.id+'_'+__e["ip"]+'_'+__e["dnsName"]
+        - name: "'tenable_sc.vulnerability.ip'"
+          value: ip
+        - name: "'tenable_sc.vulnerability.is_vulnerability_published'"
+          value: "vulnPubDate > -1 ? true : false"
+        - name: "'tenable_sc.vulnerability.mac'"
+          value: macAddress
+        - name: "'tenable_sc.vulnerability.operating_system'"
+          value: operatingSystem
+        - name: "'tenable_sc.vulnerability.patch.is_published'"
+          value: "patchPubDate > -1 ? true : false"
+        - name: "'tenable_sc.vulnerability.plugin.id'"
+          value: pluginID
+        - name: "'tenable_sc.vulnerability.plugin.info'"
+          value: pluginInfo
+        - name: "'tenable_sc.vulnerability.plugin.is_modified'"
+          value: "pluginModDate > -1 ? true : false"
+        - name: "'tenable_sc.vulnerability.plugin.is_published'"
+          value: "pluginPubDate > -1 ? true : false"
+        - name: "'tenable_sc.vulnerability.plugin.mod_date'"
+          value: "pluginModDate != -1 ? pluginModDate : null"
+        - name: "'tenable_sc.vulnerability.plugin.name'"
+          value: pluginName
+        - name: "'tenable_sc.vulnerability.plugin.pub_date'"
+          value: "pluginPubDate != -1 ? pluginModDate : null"
+        - name: "'tenable_sc.vulnerability.plugin.text'"
+          value: pluginText
+        - name: "'tenable_sc.vulnerability.port'"
+          value: port
+        - name: "'tenable_sc.vulnerability.protocol'"
+          value: protocol
+        - name: "'tenable_sc.vulnerability.recast_risk'"
+          value: recastRisk
+        - name: "'tenable_sc.vulnerability.repository.data_format'"
+          value: repository.dataFormat
+        - name: "'tenable_sc.vulnerability.repository.id'"
+          value: repository.id
+        - name: "'tenable_sc.vulnerability.repository.name'"
+          value: repository.name
+        - name: "'tenable_sc.vulnerability.risk_factor'"
+          value: riskFactor
+        - name: "'tenable_sc.vulnerability.severity.description'"
+          value: severity.description.toLowerCase()
+        - name: "'tenable_sc.vulnerability.severity.id'"
+          value: severity.id
+        - name: "'tenable_sc.vulnerability.solution'"
+          value: solution
+        - name: "'tenable_sc.vulnerability.synopsis'"
+          value: synopsis
+        - name: "'tenable_sc.vulnerability.uniqueness'"
+          value: uniqueness
+        - name: "'tenable_sc.vulnerability.version'"
+          value: version
+        - name: "'tenable_sc.vulnerability.vuln_pub_date'"
+          value: vulnPubDate
+        - value: vprScore
+          name: "'tenable_sc.vulnerability.vpr.score'"
+        - name: "'tenable_sc.vulnerability.temporal_score'"
+          value: temporalScore
+        - name: "'tenable_sc.vulnerability.custom_hash'"
+          value: C.Mask.sha256(pluginID + '' + port + '' + protocol+ '' +
+            __e["tenable_sc.vulnerability.id"])
+        - name: "'vulnerability.severity_id'"
+          value: severity.id
+        - name: "'vulnerability.severity_combined'"
+          value: severity.id + ' ' + __e["vulnerability.severity"]
+        - disabled: false
+          value: "hasBeenMitigated == 0 ? false : true"
+          name: "'vulnerability.has_been_mitigated'"
+        - name: "'recommendations.recommendationName'"
+          value: solution
+        - disabled: false
+          name: "'enrich_ip'"
+          value: ip
+        - disabled: false
+          name: "'recommendations.relatedComponent'"
+          value: "cpe != \"\" ? cpe.split(':')[2].toLowerCase() +' '+
+            cpe.split(':')[3].toLowerCase() : 'not_set'"
+        - disabled: false
+          name: "'vulnerability.exploit_available'"
+          value: "exploitAvailable == No ? false : true"
+      remove:
+        - cribl_*
+        - host
+        - software*
+        - recommended*
+        - rbac*
+        - os*
+        - endOfSupport*
+      keep: []
+    description: Set field values; Cleanup
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc
+description: Provide ECS conformity for Elastic Integration auditd.log.

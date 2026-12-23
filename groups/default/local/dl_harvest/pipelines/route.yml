@@ -1,0 +1,15 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: tB9cXn
+    name: dl_harvest_elastic
+    final: true
+    disabled: false
+    pipeline: dl_harvest_elastic
+    description: sends events with sourcetype "harvest" to custom pipeline
+      "dl_harvest_elastic"
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="harvest" || cribl_sourcetype=="harvest_siem"
+    clones: []
+    output: default

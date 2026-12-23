@@ -1,0 +1,56 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    conf:
+      mode: extract
+      type: json
+      srcField: message
+    description: Parse application JSON from message
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.created'"
+          value: C.Time.strptime(__e['@timestamp'],"%Y-%m-%dT%H:%M:%S.%LZ").valueOf()
+  - id: eval
+    filter: /\bUsername\s*=\s*([^\s,;]+)/i.test(message)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'user.name'"
+          value: message.match(/\bUsername\s*=\s*([^\s,;]+)/i)[1]
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: level
+          newName: "'log.level'"
+        - currentName: logger_name
+          newName: "'log.logger'"
+        - currentName: thread_name
+          newName: "'process.thread.name'"
+        - currentName: level_value
+          newName: "'event.severity'"
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.original'"
+          value: _raw
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+description: ""

@@ -1,0 +1,189 @@
+output: default
+streamtags: []
+groups:
+  XmX6SX:
+    name: Timestamp Extraction
+    index: 1
+  jvK3tc:
+    name: Set Namespace
+    description: Set Namespace based on Sourcetype
+    index: 2
+  du7XKw:
+    name: ECS Normalization
+    index: 3
+  DQ02ht:
+    name: Environment Routing
+    index: 4
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 5
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: true
+      regex: /^<\d+>(?<tmp_1>[^:]+?):\s*(?<tmp_hostname>[^:]+?):\s*(?<event_id>[^:]+?):\s*(?<tmp_timestamp>([^:]+?:){2}[^:]+?):\s*%(?<event_code>[^:]+?):\s*(?<message>.*)/
+    description: Base extraction of structured fields.
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: tmp_timestamp
+          value: tmp_timestamp.replace("mest", "cet").replace("met", "cet")
+    description: Translate timezone information.
+    groupId: XmX6SX
+  - id: auto_timestamp
+    filter: "true"
+    disabled: null
+    conf:
+      srcField: tmp_timestamp
+      dstField: "'@timestamp'"
+      defaultTimezone: local
+      timeExpression: time.getTime()
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: XmX6SX
+  - id: eval
+    filter: cribl_sourcetype=="network_office_switches_de"
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: "'dl.network_office_switches_de'"
+    groupId: jvK3tc
+  - id: eval
+    filter: cribl_sourcetype=="network_office_switches_intl"
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: "'dl.network_office_switches_intl'"
+    groupId: jvK3tc
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+          name: __index
+        - name: "'host.name'"
+          value: tmp_hostname
+        - name: "'host.hostname'"
+          value: tmp_hostname
+        - name: "'host.ip'"
+          value: host
+      remove:
+        - tmp_timestamp
+        - host
+        - tmp_hostname
+        - _time
+        - cribl_*
+        - tmp_*
+    description: Set field values; Cleanup
+    groupId: du7XKw
+  - id: rename
+    filter: "true"
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: event_code
+          newName: "'event.code'"
+        - currentName: event_id
+          newName: "'event.id'"
+    groupId: du7XKw
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - edge_env_*
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: true
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+    description: save _raw for troubleshooting. Keep disabled.
+    final: true
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc
+description: Provide ECS conformity for Elastic Integration auditd.log.

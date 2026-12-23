@@ -1,0 +1,1 @@
+{"version":"0.0.1","tags":{"streamtags":["f5_ltm_waf_"],"dataType":["logs"],"useCase":["routing"]},"displayName":"dl_f5_waf","description":"Handles F5 WAF rsyslog logs from udp and forwards them to the elastic integration - DLINFRA-1787","author":"Dominik Hartmann","name":"dl_f5_waf"}

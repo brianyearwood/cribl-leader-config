@@ -1,0 +1,1 @@
+{"version":"0.0.1","tags":{"streamtags":[],"dataType":["logs"],"useCase":["routing"]},"exports":[],"displayName":"dl_cisco_nexus","author":"Dominik Hartmann","description":"This pack routes and normalizes the Cisco Nexus UDP syslog logs to the correct space in elastic","name":"dl_cisco_nexus"}

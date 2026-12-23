@@ -1,0 +1,143 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /[uU]ser\s+(?<user>\S*)(.*[uU]ser\s+(?<user_changed>\w+))?/
+      regexList:
+        - regex: /from\s+IP\s+(?<ip>\d+\.\d+\.\d+\.\d+)/
+        - regex: /reason:\s*(?<event_reason>.*)/
+        - regex: /\((?<temp_detail>[^\)]+)\)/
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: ip
+          newName: "'client.ip'"
+        - currentName: event_action
+          newName: "'event.action'"
+        - currentName: event_reason
+          newName: "'event.reason'"
+        - currentName: user
+          newName: "'user.name'"
+        - currentName: msgid
+          newName: "'event.code'"
+  - id: eval
+    filter: message.search('Login failed') != -1
+    disabled: false
+    conf:
+      add:
+        - name: "'event.action'"
+          value: "'failed-login'"
+        - value: "'authentication'"
+          name: "'event.category'"
+        - name: "'event.outcome'"
+          value: "'failure'"
+        - name: "'event.type'"
+          value: "['user', 'denied', 'error', 'connection', 'access']"
+  - id: eval
+    filter: message.search('Successful login for user') != -1
+    disabled: false
+    conf:
+      add:
+        - name: "'event.action'"
+          value: "'successful-login'"
+        - value: "'authentication'"
+          name: "'event.category'"
+        - name: "'event.outcome'"
+          value: "'success'"
+        - name: "'event.type'"
+          value: "['user', 'allowed', 'connection', 'access']"
+  - id: eval
+    filter: message.search('updates firewall') != -1
+    disabled: false
+    conf:
+      add:
+        - name: "'event.action'"
+          value: "'firewall-update'"
+        - value: "'configuration'"
+          name: "'event.category'"
+        - name: "'event.outcome'"
+          value: "'success'"
+        - name: "'event.type'"
+          value: "['allowed', 'network', 'connection', 'change']"
+  - id: eval
+    filter: message.search('changes config') != -1
+    disabled: false
+    conf:
+      add:
+        - value: "'configuration'"
+          name: "'event.category'"
+        - name: "'event.outcome'"
+          value: "'success'"
+        - name: "'event.action'"
+          value: "'user-config-change'"
+        - name: "'event.type'"
+          value: "['allowed', 'user', 'change']"
+  - id: eval
+    filter: message.search('clears audit log') != -1
+    disabled: false
+    conf:
+      add:
+        - value: "'configuration'"
+          name: "'event.category'"
+        - name: "'event.outcome'"
+          value: "'success'"
+        - name: "'event.type'"
+          value: "['allowed', 'access', 'change']"
+        - name: "'event.action'"
+          value: "'audit-log-cleared'"
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'ecs.version'"
+          value: "'8.5'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.cleondris'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'__index'"
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: host
+      remove:
+        - temp2
+        - _raw
+        - _time
+        - appname
+        - temp
+        - temp_detail
+        - procid
+        - host
+        - cribl*
+    description: Kind?

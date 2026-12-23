@@ -1,0 +1,1 @@
+{"version":"0.0.1","tags":{"streamtags":[],"dataType":["logs"],"useCase":["routing"]},"exports":[],"displayName":"dl_commvault","author":"Dominik Hartmann","description":"Routes syslog tcp tls Commvault A1937 logs to elastic CTLE ","name":"dl_commvault"}

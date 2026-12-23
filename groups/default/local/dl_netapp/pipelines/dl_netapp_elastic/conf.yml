@@ -1,0 +1,355 @@
+groups:
+  B0rnaf:
+    name: ar_command
+    index: 3
+    description: "#process_ar_command"
+    disabled: false
+  l34LMw:
+    name: Correlate
+    description: "#set_event.type_and_event.category"
+    index: 4
+    disabled: false
+  DQ02ht:
+    name: Environment Routing
+    index: 8
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 9
+    disabled: false
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /^<(?<slog_priority>[^>]\d+)>(?<slog_time>\w{3}\s\d{2}\s\d{2}:\d{2}:\d{2})\s(?<slog_host>.+?):\s(?<slog_context>.+?):\s(?<slog_proc_id>.+?)\s(?<slog_msg_id>.+?)\s(?<event_time>\w{3}\s\w{3}\s\d{2}\s\d{4}\s\d{2}:\d{2}:\d{2}\s.+)\s(?<ar_log_facility>\[.+\])\s(?<ar_ids>.+)\s::\s(?<ar_hostname>.+):(?<ar_application>.+)\s::\s(?<ar_remote_address>.+)\s::\s(?<ar_vserver>.+):(?<ar_username>.+)\s::\s(?<ar_command>.+)\s::\s(?<ar_state>[^:\s]+):?/gm
+      regexList: []
+    description: "#deconstruct_event"
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: event_time
+      dstField: "'@timestamp'"
+      defaultTimezone: local
+      timeExpression: time.getTime()
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+      timestamps: []
+    description: "#set_@timestamp"
+  - id: comment
+    filter: "true"
+    conf:
+      comment: Process 'ar_command' to (1) populate field 'event.action' acc. to
+        Common Schema requirements and (2) get more detailed values needed for
+        functions in group 'correlation' below.
+  - id: eval
+    filter: __e['ar_command'] === 'Logging out'
+    disabled: false
+    conf:
+      add:
+        - name: ar_command
+          value: "'logout'"
+    description: Shorten to 'logout' and rm whitespace.
+    groupId: B0rnaf
+  - id: eval
+    filter: ar_command.match(/.*login.*/) ||
+      ar_command.match(/.*\/sysmgr\/mlogscript.*/)
+    disabled: false
+    conf:
+      add:
+        - name: ar_command
+          value: "'login'"
+    groupId: B0rnaf
+    description: Shorten to 'login' given specific command paths.
+  - id: eval
+    filter: ar_command.match(/\w/)
+    disabled: false
+    conf:
+      add:
+        - name: "'event.action'"
+          value: ar_command
+    groupId: B0rnaf
+    description: Ignore simple, single word/string input.
+  - id: eval
+    filter: ar_command.match(/^<netapp.*<\/netapp>/)
+    disabled: false
+    conf:
+      add:
+        - name: "'event.action'"
+          value: ar_command.match(/<\/?([^>]+?)\/?><\/netapp>/i)[1]
+        - name: xml_payload
+          value: C.Text.parseXml(ar_command)
+    groupId: B0rnaf
+    description: "First: RETRIEVE action from closing(!)  or self-closing xml
+      element, if netscape-command is XML-wrapped. Second: If payload is xml
+      structured, store it in var."
+  - id: flatten
+    filter: xml_payload
+    disabled: false
+    conf:
+      fields:
+        - xml_payload
+      prefix: ""
+      depth: 5
+      delimiter: _
+    groupId: B0rnaf
+    description: "If the payload has xml structure: Deconstruct xml_payload to have
+      values for correlation."
+  - id: eval
+    filter: __e['ar_command'].match(/^POST.*\/api\/private\/cluster\/usage\s:\s\{.*/)
+    disabled: false
+    conf:
+      add:
+        - name: "'event.action'"
+          value: "'POST /api/private/cluster/usage'"
+        - name: post_payload
+          value: __e['ar_command'].replace(/^POST \/api\/private\/cluster\/usage\s:\s/,'')
+        - name: post_payload
+          value: JSON.parse(post_payload)
+    groupId: B0rnaf
+    description: If payload for the private api is JSON structured, set event action
+      and store payload for refinement.
+  - id: flatten
+    filter: post_payload
+    disabled: false
+    conf:
+      fields:
+        - post_payload
+      prefix: ""
+      depth: 3
+      delimiter: _
+    groupId: B0rnaf
+    description: Prepare values of post_payload for correlation.
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: netapp_event_action
+          newName: "'event.action'"
+    groupId: B0rnaf
+  - id: eval
+    filter: __e['event.action'] === 'logout'
+    disabled: false
+    conf:
+      add:
+        - name: "'event.category'"
+          value: "['session']"
+        - name: "'event.type'"
+          value: "['end']"
+    groupId: l34LMw
+    description: Set field values according to logout event action.
+  - id: eval
+    filter: __e['event.action'] === 'login'
+    disabled: false
+    conf:
+      add:
+        - name: "'event.category'"
+          value: "['session','authentication']"
+        - name: "'event.type'"
+          value: "['start','access']"
+    groupId: l34LMw
+    description: Set field values according to login event action.
+  - id: eval
+    filter: __e['event.action'] == 'ems-autosupport-log'
+      &&  __e['xml_payload_netapp_ems-autosupport-log_log-level'] == undefined
+    disabled: false
+    conf:
+      add:
+        - value: "['configuration']"
+          name: "'event.category'"
+        - value: "['access', 'change', 'creation', 'deletion', 'info']"
+          name: "'event.type'"
+    groupId: l34LMw
+    description: Set field values according to event action and log level 'undefined'.
+  - id: eval
+    filter: __e['event.action'] == 'ems-autosupport-log' &&
+      __e['xml_payload_netapp_ems-autosupport-log_log-level'] == 6
+    disabled: false
+    conf:
+      add:
+        - name: "'event.category'"
+          value: "['configuration']"
+        - name: "'event.type'"
+          value: "['info']"
+    groupId: l34LMw
+    description: Set field values according to event.action and log level 'info'.
+  - id: eval
+    filter: __e['event.action'] == 'aggr-check-spare-low'
+    disabled: false
+    conf:
+      add:
+        - name: "'event.category'"
+          value: "['configuration']"
+        - name: "'event.type'"
+          value: "['info']"
+    groupId: l34LMw
+    description: Set field values according to event.action value.
+  - id: eval
+    filter: __e['event.action'].match(/^POST.*\/api\/private\/cluster\/usage/)[0]
+    disabled: false
+    conf:
+      add:
+        - name: "'event.category'"
+          value: "['configuration']"
+        - name: "'event.type'"
+          value: "['change','creation']"
+    groupId: l34LMw
+    description: Set field values  according to event action value.
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: ar_hostname
+          newName: "'host.hostname'"
+        - currentName: host
+          newName: "'host.ip'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: slog_host
+          newName: "'log.syslog.hostname'"
+        - currentName: slog_msg_id
+          newName: "'log.syslog.messageid'"
+        - currentName: slog_proc_id
+          newName: "'log.syslog.procid'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: ar_vserver
+          newName: "'netapp.audit_request_vserver'"
+        - newName: "'service.name'"
+          currentName: ar_application
+        - currentName: ar_remote_address
+          newName: "'service.address'"
+        - currentName: ar_username
+          newName: "'user.name'"
+    description: "#rename"
+  - id: comment
+    filter: "true"
+    conf:
+      comment: This application is managed by Advanced Unibyte and Andrzej Kaminski at
+        DL. Even though the source device does not run on Windows OS, the
+        namespace is set to "win" in order to indicate the application's
+        affilitation.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'net'"
+        - name: "'data_stream.namespace'"
+          value: "'win.netapp'"
+        - name: "'ecs.version'"
+          value: "'8.8'"
+        - value: Math.floor(Date.now()/1000)*1000
+          name: "'event.created'"
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'event.outcome'"
+          value: "(ar_state === 'Pending') ? 'unknown' : ar_state.toLowerCase()"
+        - name: "'event.provider'"
+          value: ar_log_facility.match(/[^\[:]+/)[0]
+        - name: "'event.reason'"
+          value: ar_message || undefined
+        - name: "'event.timezone'"
+          value: event_time.match(/\+\d{2}:\d{2}/)[0]
+        - name: "'host.name'"
+          value: __e['host.hostname']
+        - name: "'log.syslog.priority'"
+          value: slog_priority * 1
+        - name: "'service.id'"
+          value: ar_ids.match(/[^:]+/)[0]
+        - name: "'os.name'"
+          value: "'ONTAP'"
+        - name: __index
+          value: __e['data_stream.type'] + "-" + __e['data_stream.dataset'] + "-" +
+            __e['data_stream.namespace']
+        - disabled: false
+          name: "'event.original'"
+          value: _raw
+        - disabled: false
+          name: "'@timestamp'"
+          value: new Date(_time * 1000).toISOString()
+      remove:
+        - event_*
+        - slog_*
+        - post_payload*
+        - xml_payload*
+      keep: []
+    description: "#final_cleanup"
+  - id: eval
+    filter: edge_env_dev
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.env'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.env'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.env'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          value: __e['data_stream.namespace']+'.'+__e['data_stream.env']
+          name: "'data_stream.namespace'"
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - "'data_stream.env'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc

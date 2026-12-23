@@ -1,0 +1,278 @@
+output: default
+streamtags: []
+groups:
+  n6nMlm:
+    name: doxisIntegration Fields
+    description: This group defines the fields for the doxis Integration in Elastic
+    index: 0
+    disabled: false
+  mspp6a:
+    name: Environment Routing
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+    index: 2
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.timezone'"
+          value: "'Europe/Berlin'"
+        - disabled: false
+          name: "'event.kind'"
+          value: "'event'"
+    description: Set global default fields
+    groupId: n6nMlm
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: log.file.path
+      iterations: 100
+      overwrite: false
+      regex: /(?<route_to_siem>(siem))/
+      regexList: []
+    groupId: n6nMlm
+  - id: regex_extract
+    filter: message.indexOf('IMAnalyseInvoiceEMail')==-1 &&
+      log.file.path!=='/opt/data/ser/doxis4/log/audit/doxis_siem.output.txt'
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /\d+-\d+-\d+\s+\d+:\d+:\d+,\d+\s+(?<loglevel>\w+)\s+/
+      regexList:
+        - regex: /(?<loglevel>\w+)\s+\d+/
+        - regex: /\d+-\d+-\d+\s+\d+:\d+:\d+\.\d+\s+(?<loglevel>\w+)\s+/
+    groupId: n6nMlm
+    description: general log level extraction
+  - id: regex_extract
+    filter: log.file.path=="/opt/ser/doxis4/log/dx-agent/dx4im/Deutsche
+      Leasing/IMRASendEMail.log" ||
+      log.file.path=='/opt/ser/doxis4/log/dx-agent/dx4im/Deutsche
+      Leasing/IMMaintenance.log'
+      ||log.file.path=='/opt/data/dms-adapter/log/gateway/gateway.log'
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\S+\s+\[[^\]]+\]\s+(?<loglevel>\w+)/
+    groupId: n6nMlm
+  - id: regex_extract
+    filter: log.file.path.indexOf('folder-services')>-1
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\S+\s+\S+\s+\[[^\]]+\]\s+(?<loglevel>\w+)/
+    groupId: n6nMlm
+  - id: regex_extract
+    filter: message.indexOf('IMAnalyseInvoiceEMail')>-1
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /\S+\s+\[[^\]]+\]\s+(?<loglevel>\w+)\s+/
+    groupId: n6nMlm
+    description: specific log level extraction for IMAnalyseInvoiceEMail'
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: loglevel
+          newName: "'log.level'"
+    groupId: n6nMlm
+  - id: rename
+    filter: log.file.path=="/var/log/httpd/doxis-csb-proxy.log"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: "'log.level'"
+          newName: status
+    groupId: n6nMlm
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: message
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: n6nMlm
+    description: extracts original timestamp from message into _time
+  - id: regex_extract
+    filter: log.file.path.indexOf('IMBPMTransferFromExtractionService')>-1
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\d+-\d+-\d+\w\d+:\d+:\d+,\d+\s+\[[^\]]+\]\s+\w+\s+(?<message>.*)/
+    groupId: n6nMlm
+    description: Message extraction for IMBPMTransferFromExtractionService
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.module'"
+          value: "'doxisIntegration'"
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: data_stream.dataset
+        - disabled: false
+          name: "'namespaceprefix'"
+          value: data_stream.namespace.match(/(\w+\.\w+)\.\w+/)[1]
+        - disabled: false
+          name: "'data_stream.type'"
+          value: data_stream.type
+        - disabled: false
+          name: "'labels.route_to_siem'"
+          value: 'route_to_siem.match(/siem/) ? "true" : "false"'
+        - disabled: false
+          name: message
+          value: "message.indexOf(\"{\") == 0 ? message :\r
+
+            log.file.path==\"/var/log/httpd/doxis-csb-proxy.log\" ?
+            message.match(/\\S+\\s+\\S+\\s+\\S+\\s+\\[[^\\]]+\\]\\s+(.*)/)[1]
+            :\r
+
+            log.file.path==\"/opt/ser/doxis4/log/dx-agent/dx4im/Deutsche
+            Leasing/IMRASendEMail.log\" ||
+            log.file.path=='/opt/ser/doxis4/log/dx-agent/dx4im/Deutsche
+            Leasing/IMMaintenance.log' ?
+            message.match(/\\S+\\s+\\[[^\\]]+\\]\\s+\\w+\\s+(.*)/)[1] :\r
+
+            message.indexOf('IMAnalyseInvoiceEMail')>-1 ?
+            message.match(/\\S+\\s+\\[[^\\]]+\\]\\s+\\w+\\s+(.*)/)[1]:\r
+
+            log.file.path.indexOf('BHS')>-1 ?
+            message.match(/\\d+-\\d+-\\d+\\w\\d+:\\d+:\\d+,\\d+\\s+\\[[^\\]]+\\]\
+            \\s+\\w+\\s+(.*)/)[1] :\r
+
+            log.file.path.indexOf('dms')>-1 ?
+            message.match(/\\d+-\\d+-\\d+\\s+\\d+:\\d+:\\d+\\.\\d+\\s+\\[[^\\]]+\
+            \\]\\s+\\w+\\s+(.*)/)[1] :\r
+
+            message.indexOf(\",\") < 25 & message.indexOf(\",\") > -1 ?
+            message.match(/\\d+-\\d+-\\d+\\s+\\d+:\\d+:\\d+,\\d+\\s+\\w+\\s+(.*\
+            )/)[1] :\r
+
+            message.indexOf(\"http-nio\") > -1 ?
+            message.match(/\\d+-\\d+-\\d+\\s+\\d+:\\d+:\\d+\\.\\[[^\\]]+\\]\\w+\
+            \\s+(.*)/)[1] :\r
+
+            message.match(/\\w+\\s+\\d+/) ?
+            message.match(/\\w+\\s+\\d+-\\d+-\\w+:\\d+:\\d+,\\d+\\s+(.*)/)[1]
+            :\r
+
+            message.indexOf(\"doxis_mtda_\") > -1 ?
+            message.match(/doxis_mtda_\\s+(.*)/)[1] :\r
+
+            message.match(/\\d+\\.\\d+\\.\\d+\\.\\d+\\s+-/) ? message :\r
+
+            message"
+        - disabled: false
+          name: "'log.level'"
+          value: "__e['log.level'] == \"doxis_mtda_\" ? severityName : \r
+
+            Array.isArray(__e['log.level']) && data_stream.dataset=='win' ?
+            __e['log.level'][0] : \r
+
+            __e['log.level']"
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_pipe
+        - _raw
+        - facility
+        - facilityName
+        - severity
+        - severityName
+        - route_to_siem
+    description: Set dataset, module and combine to index
+    groupId: n6nMlm
+  - id: serde
+    filter: message.indexOf("{") == 0
+    disabled: false
+    conf:
+      mode: extract
+      type: json
+      srcField: message
+    groupId: n6nMlm
+    description: Parse SIEM JSON-events
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: message
+          value: message.replace(/^\s+/, '')
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespaceprefix + '.dev'
+    groupId: mspp6a
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespaceprefix + '.uat'
+    groupId: mspp6a
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespaceprefix + '.prod'
+    groupId: mspp6a
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: mspp6a
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - edge_env_*
+        - __replayed
+        - namespaceprefix
+    groupId: mspp6a
+    description: combine the type, dataset and namespace
+    final: true

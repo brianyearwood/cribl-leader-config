@@ -1,0 +1,26 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: rcO7R8
+    name: vulnerabilities_log_elastic
+    final: true
+    disabled: false
+    pipeline: vulnerabilities_log_elastic
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=='windows_dfe'
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

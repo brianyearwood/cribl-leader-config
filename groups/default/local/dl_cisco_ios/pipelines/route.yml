@@ -1,0 +1,26 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: DsuoaS
+    name: cisco_ios_to_elastic_integration
+    final: true
+    disabled: false
+    pipeline: dl_cisco_ios_elastic_integration
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=='cisco_ios'
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: main
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

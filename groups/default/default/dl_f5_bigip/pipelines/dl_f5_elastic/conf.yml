@@ -1,0 +1,270 @@
+output: default
+streamtags: []
+groups:
+  p5xc0r:
+    name: CROND
+    index: 1
+  sPM2z8:
+    name: tmsh
+    index: 2
+  ZBF1b8:
+    name: tmm
+    index: 3
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /^\S+\s+(?<service_name>[^\[]+)\[\d+]:\s*(?<message>.*)/
+  - id: regex_extract
+    filter: service_name == 'CROND'
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /^\((?<user_name>[^\)]+)\)\s+CMD\s+\((?<process_command_line>.*)\)$/
+    groupId: p5xc0r
+  - id: regex_extract
+    filter: service_name == 'CROND'
+    disabled: null
+    conf:
+      source: process_command_line
+      iterations: 100
+      overwrite: false
+      regex: /^((?<process_env_vars>[^=\s]+=[^=\s]+)\s+)*(?<process_executable>\S+)/
+    groupId: p5xc0r
+    description: test multimatch
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: process_executable
+      iterations: 100
+      overwrite: false
+      regex: /(?<process_name>[^\/\s]+)$/
+    groupId: p5xc0r
+  - id: eval
+    filter: service_name == 'CROND'
+    disabled: null
+    conf:
+      add:
+        - name: "'process.args'"
+          value: process_command_line.split(' ')
+        - name: "'process.args_count'"
+          value: process_command_line.split(' ').length
+        - name: "'event.category'"
+          value: "'process'"
+        - name: "'event.type'"
+          value: "'info'"
+    groupId: p5xc0r
+  - id: rename
+    filter: service_name == 'CROND'
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: process_command_line
+          newName: "'process.command_line'"
+        - currentName: user_name
+          newName: "'user.name'"
+        - currentName: process_env_vars
+          newName: "'process.env_vars'"
+        - currentName: process_executable
+          newName: "'process.executable'"
+        - currentName: process_name
+          newName: "'process.name'"
+    groupId: p5xc0r
+  - id: regex_extract
+    filter: service_name == 'tmsh'
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /AUDIT\s+-\s+(?<message_audit_kv>.*)/
+    groupId: sPM2z8
+  - id: regex_extract
+    filter: service_name == 'tmsh'
+    disabled: null
+    conf:
+      source: message_audit_kv
+      iterations: 100
+      overwrite: false
+      regex: /(?<_NAME_0>[\w-]+)=(?<_VALUE_0>.*?)(\s(?=[\w-]+=)|\s*$)/
+      fieldNameExpression: "`f5.audit.${name}`"
+    groupId: sPM2z8
+  - id: regex_extract
+    filter: service_name == 'tmsh'
+    disabled: null
+    conf:
+      source: "'f5.audit.cmd_data'"
+      iterations: 100
+      overwrite: false
+      regex: /^([^=]+=\S+\s+)*(?<process_name>\S+)/
+    groupId: sPM2z8
+  - id: eval
+    filter: service_name == 'tmsh'
+    disabled: null
+    conf:
+      add:
+        - name: "'event.category'"
+          value: "'process'"
+        - name: "'event.type'"
+          value: "'info'"
+      remove:
+        - message_audit_kv
+    groupId: sPM2z8
+  - id: rename
+    filter: service_name == 'tmsh'
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: "'f5.audit.user'"
+          newName: "'user.name'"
+        - currentName: "'f5.audit.pid'"
+          newName: "'process.pid'"
+        - currentName: "'f5.audit.cmd_data'"
+          newName: "'process.command_line'"
+        - currentName: "'f5.audit.folder'"
+          newName: "'process.working_directory'"
+        - currentName: process_name
+          newName: "'process.name'"
+    groupId: sPM2z8
+  - id: regex_extract
+    filter: service_name == 'tmm'
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /Rule\s+(?<rule_name>\S+)/
+    groupId: ZBF1b8
+  - id: regex_extract
+    filter: service_name == 'tmm'
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /TO\s+\.+:\s+(?<destination_ip>\d+\.\d+\.\d+\.\d+)(%\d+)?:(?<destination_port>\d+)(\s+\(->\s+(?<destination_mac>[^\)]+))?/
+    groupId: ZBF1b8
+  - id: regex_extract
+    filter: service_name == 'tmm'
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /FROM\s+\.+:\s+(?<source_ip>\d+\.\d+\.\d+\.\d+)(%\d+)?:(?<source_port>\d+)(\s+\((?<source_mac>\S+))?/
+    groupId: ZBF1b8
+  - id: regex_extract
+    filter: service_name == 'tmm'
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /REQUEST\s+\.+:\s+(?<http_request_method>\S+)\s+(?<url_original>(?<url_path>[^?\s]+)(\?(?<url_query>\S+))?)/
+    groupId: ZBF1b8
+  - id: rename
+    filter: service_name == 'tmm'
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: rule_name
+          newName: "'rule.name'"
+        - currentName: destination_ip
+          newName: "'destination.ip'"
+        - currentName: destination_port
+          newName: "'destination.port'"
+        - currentName: destination_mac
+          newName: "'destination.mac'"
+        - currentName: source_ip
+          newName: "'source.ip'"
+        - currentName: source_port
+          newName: "'source.port'"
+        - currentName: source_mac
+          newName: "'source.mac'"
+        - currentName: http_request_method
+          newName: "'http.request.method'"
+        - currentName: url_original
+          newName: "'url.original'"
+        - currentName: url_path
+          newName: "'url.path'"
+        - currentName: url_query
+          newName: "'url.query'"
+    groupId: ZBF1b8
+  - id: eval
+    filter: service_name == 'tmm'
+    disabled: null
+    conf:
+      add:
+        - name: "'event.category'"
+          value: "'network'"
+        - name: "'event.type'"
+          value: "'info'"
+    groupId: ZBF1b8
+  - id: numerify
+    filter: "true"
+    disabled: null
+    conf:
+      format: none
+      ignoreFields: []
+      filterExpr: ""
+      digits: 0
+  - id: rename
+    filter: "true"
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dleasing.f5'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'ecs.version'"
+          value: "'8.5'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now() / 1000) * 1000
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'@timestamp'"
+          value: _time*1000
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: host
+        - name: service_name
+          value: "'service.name'"
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - cribl_*
+        - _raw
+        - _time
+        - host

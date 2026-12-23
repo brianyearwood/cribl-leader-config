@@ -1,0 +1,179 @@
+output: default
+streamtags: []
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 3
+    disabled: false
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 4
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    disabled: null
+    conf:
+      mode: extract
+      type: json
+      srcField: _raw
+  - id: rename
+    filter: "true"
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - newName: "'tenable_sc.plugin.base_score'"
+          currentName: "'baseScore'"
+        - newName: "'tenable_sc.plugin.check_type'"
+          currentName: "'checkType'"
+        - newName: "'tenable_sc.plugin.copyright'"
+          currentName: "'copyright'"
+        - newName: "'tenable_sc.plugin.cvss_vector'"
+          currentName: "'cvssV3Vector'"
+        - newName: "'tenable_sc.plugin.cvss_vector_bf'"
+          currentName: "'cvssV3VectorBF'"
+        - newName: "'tenable_sc.plugin.dependencies'"
+          currentName: "'dependencies'"
+        - newName: "'tenable_sc.plugin.description'"
+          currentName: "'description'"
+        - newName: "'tenable_sc.plugin.exploit.ease'"
+          currentName: "'exploitEase'"
+        - newName: "'tenable_sc.plugin.exploit.is_available'"
+          currentName: "'exploitAvailable'"
+        - newName: "'tenable_sc.plugin.family.id'"
+          currentName: "'family.id'"
+        - currentName: "'family.name'"
+          newName: "'tenable_sc.plugin.family.name'"
+        - currentName: "'family.type'"
+          newName: "'tenable_sc.plugin.family.type'"
+        - newName: "'tenable_sc.plugin.id'"
+          currentName: "'id'"
+        - newName: "'tenable_sc.plugin.md5'"
+          currentName: "'md5'"
+        - newName: "'tenable_sc.plugin.name'"
+          currentName: "'name'"
+        - newName: "'tenable_sc.plugin.risk_factor'"
+          currentName: "'riskFactor'"
+        - newName: "'tenable_sc.plugin.see_also'"
+          currentName: "'seeAlso'"
+        - newName: "'tenable_sc.plugin.solution'"
+          currentName: "'solution'"
+        - newName: "'tenable_sc.plugin.source_file'"
+          currentName: "'sourceFile'"
+        - newName: "'tenable_sc.plugin.synopsis'"
+          currentName: "'synopsis'"
+        - newName: "'tenable_sc.plugin.temporal_score'"
+          currentName: "'temporalScore'"
+        - newName: "'tenable_sc.plugin.version'"
+          currentName: "'version'"
+        - newName: "'tenable_sc.plugin.vpr.score'"
+          currentName: "'vprScore'"
+        - newName: "'tenable_sc.plugin.vuln_pub_date'"
+          currentName: "'vulnPubDate'"
+        - newName: "'tenable_sc.plugin.xrefs'"
+          currentName: "'xrefs'"
+        - currentName: "'type'"
+          newName: "'tenable_sc.plugin.type'"
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'tenable_sc.plugin'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+          name: __index
+        - name: "'host.name'"
+          value: deviceName
+        - name: "'host.hostname'"
+          value: deviceName
+        - value: C.Time.strftime(modifiedTime,"%Y-%m-%dT%H:%M:%S.%LZ")
+          name: "'tenable_sc.plugin.modified_time'"
+        - name: "'tenable_sc.plugin.plugin_mod_date'"
+          value: C.Time.strftime(pluginModDate,"%Y-%m-%dT%H:%M:%S.%LZ")
+        - name: "'tenable_sc.plugin.plugin_pub_date'"
+          value: C.Time.strftime(pluginPubDate,"%Y-%m-%dT%H:%M:%S.%LZ")
+        - name: "'tenable_sc.plugin.is_patch_modified'"
+          value: "patchModDate > -1 ? true : false"
+        - name: "'tenable_sc.plugin.is_patch_published'"
+          value: "patchPubDate > -1 ? true : false"
+        - name: "'tenable_sc.plugin.is_plugin_modified'"
+          value: "pluginModDate > -1 ? true : false"
+        - name: "'tenable_sc.plugin.is_plugin_published'"
+          value: "pluginPubDate > -1 ? true : false"
+      remove:
+        - cribl_*
+        - host
+        - software*
+        - recommended*
+        - rbac*
+        - os*
+        - endOfSupport*
+      keep: []
+    description: Set field values; Cleanup
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc
+description: Provide ECS conformity for Elastic Integration auditd.log.

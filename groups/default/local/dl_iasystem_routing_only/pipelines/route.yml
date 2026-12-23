@@ -1,0 +1,14 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: default
+    name: dl_iasystem_to_elastic
+    final: true
+    disabled: false
+    pipeline: iasystem_routing_to_elastic
+    description: ""
+    enableOutputExpression: false
+    filter: "true"
+    clones: []
+    output: default

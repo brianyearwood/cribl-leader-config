@@ -1,0 +1,14 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: default
+    name: dl_cisco_catalyst_pipeline
+    final: true
+    disabled: false
+    pipeline: dl_cisco_catalyst_pipeline
+    description: ""
+    enableOutputExpression: false
+    filter: "true"
+    clones: []
+    output: default

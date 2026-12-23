@@ -1,0 +1,27 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: jXeSKM
+    name: network_office_switches_elastic
+    final: true
+    disabled: false
+    pipeline: network_office_switches_elastic
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=="network_office_switches_de" ||
+      cribl_sourcetype=="network_office_switches_intl"
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

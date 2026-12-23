@@ -1,0 +1,154 @@
+output: default
+streamtags: []
+groups:
+  qbO0CL:
+    name: ECS extractions
+    index: 0
+  Kkncrs:
+    name: Environment Routing
+    index: 1
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+  OG8QcR:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    index: 2
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: structuredData
+      iterations: 100
+      overwrite: false
+      regex: /sourcefile=\"(?<log_file_path>.+?)\"\]/
+      regexList:
+        - regex: /(?<log_family>SIEM_HARVEST|HBroker|HServer)/
+    groupId: qbO0CL
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _time
+        - host
+        - appname
+        - msgid
+        - procid
+        - log_family
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.harvest'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+          disabled: false
+        - name: "'host.name'"
+          value: host
+          disabled: false
+        - name: "'host.hostname'"
+          value: host
+          disabled: false
+        - disabled: false
+          name: "'ecs.version'"
+          value: "'8.7.0'"
+        - disabled: false
+          name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - disabled: false
+          name: "'event.kind'"
+          value: "'event'"
+        - disabled: false
+          name: "'service.name'"
+          value: log_family
+        - disabled: true
+          name: "'message'"
+          value: message.replace(/^harvest__\s*/,'')
+      keep: []
+    final: false
+    groupId: qbO0CL
+  - id: rename
+    filter: "true"
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: log_file_path
+          newName: '"log.file.path"'
+    groupId: qbO0CL
+    description: Rename fields to ECS fields
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: Kkncrs
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: Kkncrs
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: Kkncrs
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: Kkncrs
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - edge_env_*
+        - __replayed
+    groupId: Kkncrs
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: OG8QcR
+    description: Set tag used by integration pipeline.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: OG8QcR
+description: "Pipeline to process harvest app events to elastic "

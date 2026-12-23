@@ -1,0 +1,123 @@
+output: default
+streamtags: []
+groups:
+  wvnTId:
+    name: Edwarehouse Specific Fields
+    description: This group defines the fields for the cisco ise Integration in Elastic
+    index: 1
+  TgSyfp:
+    name: Environment Routing
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+    index: 2
+asyncFuncTimeout: 1000
+functions:
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: message
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+        - disabled: false
+          name: "'event.timezone'"
+          value: "'Europe/Berlin'"
+    description: Set global default fields
+    groupId: wvnTId
+  - id: eval
+    filter: data_stream.dataset == 'lin' &&
+      data_stream.namespace.indexOf('lin.edwarehouse') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'namespacewithoutenv'"
+          value: "'lin.edwarehouse'"
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_pipe
+        - _raw
+    description: Set dataset, module and combine to index
+    groupId: wvnTId
+  - id: eval
+    filter: data_stream.dataset == 'win' &&
+      data_stream.namespace.indexOf('win.edwarehouse') > -1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'namespacewithoutenv'"
+          value: "'win.edwarehouse'"
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_pipe
+        - _raw
+    description: Set dataset, module and combine to index
+    groupId: wvnTId
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespacewithoutenv + '.dev'
+    groupId: TgSyfp
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespacewithoutenv + '.uat'
+    groupId: TgSyfp
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespacewithoutenv + '.prod'
+    groupId: TgSyfp
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: TgSyfp
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+          disabled: true
+      remove:
+        - edge_env_*
+        - __replayed
+        - namespacewithoutenv
+    groupId: TgSyfp
+    description: combine the type, dataset and namespace

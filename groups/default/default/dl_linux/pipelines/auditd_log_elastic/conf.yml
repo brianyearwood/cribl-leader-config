@@ -1,0 +1,47 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /(?<hostname>\S+)\saudit7?__\s(?<message>.+\smsg=audit\((?<timestamp>\d+\.\d+).*)/
+    description: Claim values from _raw
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'auditd.log'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - name: "'@timestamp'"
+          value: timestamp*1000
+        - value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+          name: __index
+        - name: "'host.name'"
+          value: hostname
+        - name: "'host.hostname'"
+          value: hostname
+        - name: "'host.ip'"
+          value: host
+      remove:
+        - _time
+        - cribl_*
+        - _raw
+        - timestamp
+        - host
+        - hostname
+    description: Set field values; Cleanup
+description: Provide ECS conformity for Elastic Integration auditd.log.

@@ -1,0 +1,26 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: xi2jI7
+    name: dl_ucs_elastic
+    final: true
+    disabled: false
+    pipeline: dl_ucs_elastic
+    description: sends events with sourcetype "ucs" to custom pipeline "dl_ucs_elastic"
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=="ucs" || cribl_sourcetype=="ucs_siem"
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: main
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

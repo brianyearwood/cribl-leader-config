@@ -1,0 +1,243 @@
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 16
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 17
+functions:
+  - id: comment
+    filter: "true"
+    disabled: false
+    conf:
+      comment: "Extract @timestamp "
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /.+?:\s+(?<timestamp>\d+\s+\w+\s+\d+\s+\d+:\d+:\d+\s+\S+)/
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: timezone
+          value: timestamp.match(/:\d{2}:\d{2}\s+(\w+)$/)[1]
+        - name: timestamp
+          value: timestamp.replace(" "+timezone,"")
+        - name: timezone
+          value: timezone.replace("MEZ", "CET").replace("MESZ", "CET")
+        - name: timestamp
+          value: C.Time.strptime(timestamp,"%Y %b %d %H:%M:%S").valueOf() / 1000
+        - name: timestamp
+          value: 'timezone == "CET" ? C.Time.adjustTZ(timestamp,"UTC","CET") / 1000 :
+            C.Time.adjustTZ(timestamp,"UTC",timezone) / 1000'
+        - name: "'@timestamp'"
+          value: timestamp
+      remove: []
+  - id: comment
+    filter: "true"
+    disabled: false
+    conf:
+      comment: ECS Log fields extractions and normalizations
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'log.syslog.appname'"
+          value: "'Cisco Nexus'"
+  - id: comment
+    filter: "true"
+    disabled: false
+    conf:
+      comment: ECS Event fields extractions and normalizations
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /MESSAGE:\s+(?<event_action>.+?):/
+      regexList:
+        - regex: /.+?\((?<event_outcome>.+?)\)$/
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'event.category'"
+          value: "'network'"
+        - name: "'event.type'"
+          value: "'connection'"
+        - name: "'event.original'"
+          value: _raw.toString()
+        - name: "'event.serverity'"
+          value: severity
+        - name: "'event.outcome'"
+          value: "event_outcome=='SUCCESS' ? 'success' : 'unknown'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+  - id: comment
+    filter: "true"
+    disabled: null
+    conf:
+      comment: ECS Interface fields
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /[I|i]nterface\s+(?<interface_name>.+?)\s+/
+      regexList: []
+  - id: comment
+    filter: "true"
+    disabled: false
+    conf:
+      comment: Misc fields extractions and normalizations
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'ecs.version'"
+          value: "8.8"
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.cisco_ios_nex'"
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - value: "host.match(/(?:\\d+\\.\\d+\\.\\d+\\.\\d+)/) ? host : undefined"
+          name: "'host.ip'"
+        - name: "'host.name'"
+          value: "!host.match(/(?:\\d+\\.\\d+\\.\\d+\\.\\d+)/) ? host : undefined"
+        - name: "'log.syslog.hostname'"
+          value: host
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /:(?<ip>\d+.\d+.\d+.\d+)@/
+      regexList:
+        - regex: /%.+?:\s+(?<message_new>.+)/
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - newName: "'log.syslog.facility.code'"
+          currentName: facility
+        - newName: "'log.syslog.severity.code'"
+          currentName: severity
+        - newName: "'log.syslog.severity.name'"
+          currentName: severityName
+        - newName: "'log.syslog.appname'"
+          currentName: log_syslog_appname
+        - currentName: event_action
+          newName: "'event.action'"
+        - currentName: user_name
+          newName: "'user.name'"
+        - currentName: ip
+          newName: "'source.ip'"
+        - currentName: interface_name
+          newName: "'interface.name'"
+        - currentName: event_reason
+          newName: "'event.reason'"
+        - currentName: message
+          newName: message_old
+        - currentName: message_new
+          newName: message
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _time
+        - cribl_*
+        - host
+        - message_old
+        - event_outcome
+        - timestamp
+  - id: numerify
+    filter: "true"
+    disabled: null
+    conf:
+      format: none
+      filterExpr: name=='event.severity' || name=='log.syslog.severity.code' ||
+        name=='log.syslog.facility.code'
+      ignoreFields: []
+      digits: 0
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc

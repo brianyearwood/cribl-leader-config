@@ -1,0 +1,51 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: flatten
+    filter: "true"
+    disabled: null
+    conf:
+      fields: []
+      prefix: ""
+      depth: 5
+      delimiter: .
+  - id: rename
+    filter: "true"
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: level
+          newName: "'log.level'"
+        - currentName: channel
+          newName: "'log.logger'"
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'cribl.logs'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - name: "'@timestamp'"
+          value: _time*1000
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: host
+        - name: "'ecs.version'"
+          value: "'8.6'"
+      remove:
+        - host
+        - _time
+        - time

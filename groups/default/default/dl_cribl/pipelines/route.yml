@@ -1,0 +1,37 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: yqJEHO
+    name: CriblLogs
+    final: true
+    disabled: false
+    pipeline: cribl_logs_elastic
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "__inputId=='cribl:CriblLogs' "
+    output: default
+  - id: wzt5OI
+    name: CriblMetrics
+    final: true
+    disabled: false
+    pipeline: cribl_metrics_elastic
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: __inputId=='cribl:CriblMetrics'
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

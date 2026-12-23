@@ -1,0 +1,16 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: UlAZG1
+    name: dl_dlconnect_elastic
+    final: true
+    disabled: false
+    pipeline: dl_dlconnect_elastic
+    description: sends events with sourcetype "dlc" or dlc_siem to custom pipeline
+      "dl_dlconnect_elastic"
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

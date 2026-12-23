@@ -1,0 +1,1 @@
+{"version":"0.0.1","tags":{"streamtags":[],"dataType":["logs"],"useCase":["routing","filtering","reduction"]},"displayName":"dl_lcm","description":"LCM Pack (A0488)","author":"Steven Youngkin (Axians-magellan)","name":"dl_lcm"}

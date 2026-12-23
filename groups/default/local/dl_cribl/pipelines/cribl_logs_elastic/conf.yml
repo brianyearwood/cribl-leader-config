@@ -1,0 +1,92 @@
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 3
+functions:
+  - id: flatten
+    filter: "true"
+    disabled: null
+    conf:
+      fields: []
+      prefix: ""
+      depth: 5
+      delimiter: .
+  - id: rename
+    filter: "true"
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: level
+          newName: "'log.level'"
+        - currentName: channel
+          newName: "'log.logger'"
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'cribl.logs'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - name: "'@timestamp'"
+          value: _time*1000
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: host
+        - name: "'ecs.version'"
+          value: "'8.6'"
+      remove:
+        - host
+        - _time
+        - time
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht

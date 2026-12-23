@@ -1,0 +1,23 @@
+routes:
+  - id: r1ZiTQ
+    name: dl_doxis_elastic
+    final: true
+    disabled: false
+    pipeline: dl_doxis_elastic
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=="doxis"
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

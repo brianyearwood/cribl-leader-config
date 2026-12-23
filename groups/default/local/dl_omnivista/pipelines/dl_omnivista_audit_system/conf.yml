@@ -1,0 +1,189 @@
+output: default
+streamtags: []
+groups:
+  mgJii8:
+    name: action and category normalization
+    index: 6
+  blCFKQ:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    index: 11
+asyncFuncTimeout: 1000
+functions:
+  - id: drop
+    filter: String(__e.message || '').replace(/^\uFEFF/, '').trim() === 'Auth
+      ID,PbxName,Physical CPU IP Address,Action,Service,User,Host
+      ID,Date,Additional Info,Date,Commands'
+    conf: {}
+    description: Drop the event only when message is the CSV header line. Keep all
+      normal audit events.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          value: C.Mask.sha256(message)
+          name: "'event.hash'"
+    description: Hash message for possible dedup/integrity
+  - id: serde
+    filter: "true"
+    conf:
+      mode: extract
+      type: csv
+      srcField: message
+      fields:
+        - Auth_ID
+        - PbxName
+        - Physical_CPU_IP_Address
+        - Action
+        - Service
+        - User
+        - Host_ID
+        - Date
+        - Additional_Info
+        - Date1
+        - Commands
+  - id: regex_extract
+    filter: message.match(/session\s+(?:closed|opened)\s+for/)
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /for\s+user\s+(?<user>.+?)(\s+|,)/
+    description: user extract from session events
+  - id: regex_extract
+    filter: Additional_Info.match(/USER=.+\s+;/)
+    conf:
+      source: Additional_Info
+      iterations: 100
+      overwrite: false
+      regex: /USER=(?<user>.+?)\s/
+    description: extract user from command execution events
+  - id: regex_extract
+    filter: Additional_Info.match(/COMMAND/)
+    conf:
+      source: Additional_Info
+      iterations: 100
+      overwrite: false
+      regex: /COMMAND=(?<process_command_line>.+)\s*;?/
+    description: "process command line extraction "
+  - id: eval
+    filter: Additional_Info.match(/session closed/)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.action'"
+          value: '"user-session-closed"'
+        - disabled: false
+          name: "'event.category'"
+          value: '"session"'
+    groupId: mgJii8
+  - id: eval
+    filter: Additional_Info.match(/session opened/)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.action'"
+          value: '"user-session-opened"'
+        - disabled: false
+          name: "'event.category'"
+          value: '"session"'
+    groupId: mgJii8
+  - id: eval
+    filter: Additional_Info.match(/COMMAND/)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.action'"
+          value: '"process-execution"'
+        - disabled: false
+          name: "'event.category'"
+          value: '"process"'
+    groupId: mgJii8
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'service.name'"
+          value: "'omnivista'"
+        - disabled: false
+          name: "'service.type'"
+          value: "'system'"
+        - disabled: false
+          name: "'event.created'"
+          value: Date.now()
+        - disabled: false
+          name: "'@timestamp'"
+          value: C.Time.strptime(__e['Date'],"%Y-%m-%d %H:%M:%S.%L").valueOf()
+        - disabled: false
+          name: "'event.kind'"
+          value: '"event"'
+        - disabled: false
+          name: "'user.name'"
+          value: User || user
+      remove:
+        - Date
+        - Date1
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: user
+          newName: "'user.name'"
+        - currentName: Physical_CPU_IP_Address
+          newName: "'source.ip'"
+        - currentName: Host_ID
+          newName: "'host.id'"
+        - currentName: Action
+          newName: "'omnivista.audit.system.action'"
+        - currentName: process_command_line
+          newName: "'process.command_line'"
+        - newName: "'omnivista.audit.system.pbx.name'"
+          currentName: PbxName
+        - currentName: Auth_ID
+          newName: "'omnivista.audit.system.authid'"
+        - currentName: Service
+          newName: "'omnivista.audit.system.service'"
+        - currentName: Additional_Info
+          newName: "'omnivista.audit.system.additionalinfo'"
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - message
+  - id: drop
+    filter: __e['@timestamp'] < Date.now() - 60 * 60 * 1000
+    disabled: false
+    conf: {}
+    description: Drop events older than one hour --> duplicates from repeated
+      exports. Some duplicates will get through, but now there is buffer for
+      possible outages and prevention of data loss.
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.original'"
+          value: _raw
+    groupId: blCFKQ
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+    groupId: blCFKQ
+description: ""

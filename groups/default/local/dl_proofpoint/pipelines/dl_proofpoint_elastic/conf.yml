@@ -1,0 +1,251 @@
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 11
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 12
+functions:
+  - id: regex_extract
+    filter: "!appname"
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /^(?<appname>[\w-]+)\[\d+\]:\s+(?<message>.+)$/
+  - id: regex_extract
+    filter: appname == 'sendmail'
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /^(?<event_id>[^:]+):/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /(?<_NAME_0>[\w-]+)="?(?<_VALUE_0>(?<=")[^"]*|.*?)"?,?(\s(?=[\w-]+=)|\s*$)/
+      regexList: []
+      fieldNameExpression: "`proofpoint.${name}`"
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: "'proofpoint.version'"
+      iterations: 100
+      overwrite: false
+      fieldNameExpression: |
+        `proofpoint.version.${name}`
+      regex: /(?<_NAME_0>[\w-]+)="?(?<_VALUE_0>(?<=")[^"]*|\S*[^\s,])/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: "'proofpoint.tls_version'"
+      iterations: 100
+      overwrite: false
+      regex: /(?<tls_version_protocol>[Tt][Ll][Ss])v(?<tls_version>\d(\.\d+)?)/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: "'proofpoint.from'"
+      iterations: 100
+      overwrite: false
+      regex: /<(?<proofpoint_from>[^>]+)>/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: "'proofpoint.msgid'"
+      iterations: 100
+      overwrite: false
+      regex: /<(?<proofpoint_msgid>[^>]+)>/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: "'proofpoint.to'"
+      iterations: 100
+      overwrite: false
+      regex: /<(?<proofpoint_to>[^>]+)>/
+  - id: numerify
+    filter: "true"
+    disabled: false
+    conf:
+      format: none
+      ignoreFields: []
+      filterExpr: "['proofpoint.duration','proofpoint.adultscore','proofpoint.attachm\
+        ents','proofpoint.avgtime','proofpoint.bulkscore','proofpoint.elapsed',\
+        'proofpoint.lowpriorityscore','proofpoint.malwarescore','proofpoint.mlx\
+        logscore','proofpoint.mlxscore','proofpoint.msgs','proofpoint.nrcpts','\
+        proofpoint.num_domains','proofpoint.num_domains_to_lookup','proofpoint.\
+        perlwait','proofpoint.phishscore','proofpoint.pri','proofpoint.score','\
+        proofpoint.spamscore','proofpoint.suspectscore'].indexOf(name) > -1"
+      digits: 0
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.proofpoint'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now() / 1000) * 1000
+        - name: "'@timestamp'"
+          value: _time * 1000
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: host
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'event.category'"
+          value: "'email'"
+        - name: "'ecs.version'"
+          value: "'8.5'"
+        - name: "'proofpoint.notroutes'"
+          value: __e['proofpoint.notroutes'].split(',')
+        - name: "'proofpoint.rcpt_notroutes'"
+          value: __e['proofpoint.rcpt_notroutes'].split(',')
+        - name: "'proofpoint.version.definitions'"
+          value: __e['proofpoint.version.definitions'].split(',')
+        - name: "'proofpoint.version.engine'"
+          value: __e['proofpoint.version.engine'].split(',')
+        - name: "'proofpoint.tests'"
+          value: __e['proofpoint.tests'].split(',')
+        - name: "'proofpoint.routes'"
+          value: __e['proofpoint.routes'].split(',')
+        - name: tls_version_protocol
+          value: tls_version_protocol.toLowerCase()
+      remove:
+        - cribl_*
+        - _time
+        - _raw
+        - message
+        - procid
+        - "'proofpoint.tls_version'"
+        - "'proofpoint.version'"
+        - host
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: appname
+          newName: "'service.name'"
+        - currentName: event_id
+          newName: "'event.id'"
+        - currentName: proofpoint_from
+          newName: "'proofpoint.from'"
+        - currentName: proofpoint_msgid
+          newName: "'proofpoint.msgid'"
+        - currentName: proofpoint_to
+          newName: "'proofpoint.to'"
+        - currentName: "'proofpoint.action'"
+          newName: "'event.action'"
+        - currentName: "'proofpoint.cipher'"
+          newName: "'tls.cipher'"
+        - currentName: "'proofpoint.cmd'"
+          newName: "'process.name'"
+        - currentName: "'proofpoint.daemon'"
+          newName: "'process.name'"
+        - currentName: "'proofpoint.duration'"
+          newName: "'event.duration'"
+        - currentName: "'proofpoint.error'"
+          newName: "'error.message'"
+        - currentName: "'proofpoint.err'"
+          newName: "'error.message'"
+        - currentName: "'proofpoint.file'"
+          newName: "'file.name'"
+        - currentName: "'proofpoint.from'"
+          newName: "'email.from.address'"
+        - currentName: "'proofpoint.rcpt'"
+          newName: "'email.to.address'"
+        - currentName: "'proofpoint.sha256'"
+          newName: "'file.hash.sha256'"
+        - currentName: "'proofpoint.subject'"
+          newName: "'email.subject'"
+        - currentName: "'proofpoint.to'"
+          newName: "'email.to.address'"
+        - currentName: tls_version
+          newName: "'tls.version'"
+        - currentName: tls_version_protocol
+          newName: "'tls.version_protocol'"
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc

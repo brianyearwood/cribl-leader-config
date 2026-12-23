@@ -1,0 +1,475 @@
+output: default
+streamtags: []
+groups:
+  akHGpy:
+    name: syslog
+    index: 0
+    disabled: false
+    description: Process syslog information
+  fz5n7L:
+    name: netscaler
+    description: Separate event header from event message
+    index: 1
+    disabled: false
+  agSs10:
+    name: ns ssllog
+    description: "Parse ns event msg: ssllog"
+    index: 2
+    disabled: false
+  T20ZQz:
+    name: ns sslvpn
+    index: 4
+    disabled: false
+    description: Parse ns event msg. of type sslvpn
+  u3Xf6j:
+    name: Finalize
+    index: 5
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /^<(?<slog_priority>[^>]\d+)>\s(?<slog_time>\d{2}\/\d{2}\/\d{4}:\d{2}:\d{2}:\d{2}\s\+\d{4})\s(?<slog_host>.+?)\s(?<slog_context>.+?)\s+:\s+(?<netscaler_event>.*)/gm
+    description: Parse syslog header; Get netscaler_event
+    groupId: akHGpy
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: slog_time
+      dstField: "'@timestamp'"
+      defaultTimezone: local
+      timeExpression: time.getTime()
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    description: Create @timestamp
+    groupId: akHGpy
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: slog_host
+          newName: "'log.syslog.hostname'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+    description: Fill elastic's log.syslog fields
+    groupId: akHGpy
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: netscaler_event
+      iterations: 100
+      overwrite: false
+      regex: /(?<netscaler_event_header>.+?)\s:\s+(?<netscaler_event_message>.+)/gm
+      regexList: []
+    description: Get event header, message
+    groupId: fz5n7L
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: netscaler_event_header
+      iterations: 100
+      overwrite: false
+      regex: /.+?\s(?<netscaler_header_feature>.+?)\s(?<netscaler_header_message>.+?)\s(?<netscaler_header_event_id>.*?)\s(?<netscaler_header_log_level>\d)/gm
+    description: Parse header
+    groupId: fz5n7L
+  - id: regex_extract
+    filter: netscaler_event_header.indexOf('SSL_HANDSHAKE_ISSUERNAME') > -1 ||
+      netscaler_event_header.indexOf('SSL_HANDSHAKE_SUBJECTNAME') > -1
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: false
+      regex: /(?<_NAME_0>.+?)\s+(?<_VALUE_0>.*)\s-/gm
+      regexList:
+        - regex: /\s-\s(?<_NAME_0>.+?)\s+"?\s?(?<_VALUE_0>[^"]*)"?/gm
+    description: Create CV Pairs from event_message
+    groupId: agSs10
+  - id: regex_extract
+    filter: netscaler_event_header.indexOf('SSL_HANDSHAKE_ISSUERNAME') > -1
+    disabled: false
+    conf:
+      source: IssuerName
+      iterations: 100
+      overwrite: false
+      regex: /(?<_NAME_0>[^ =]+)=(?<_VALUE_0>[^,]+)/
+    description: Deconstruct x509 IssuerName
+    groupId: agSs10
+  - id: regex_extract
+    filter: netscaler_event_header.indexOf('SSL_HANDSHAKE_SUBJECTNAME') > -1
+    disabled: false
+    conf:
+      source: SubjectName
+      iterations: 100
+      overwrite: false
+      regex: /(?<_NAME_0>[^ =]+)=(?<_VALUE_0>[^,]+)/
+    description: Deconstruct x508 SubjectName
+    groupId: agSs10
+  - id: rename
+    filter: netscaler_event_header.indexOf('SSL_HANDSHAKE_ISSUERNAME') > -1
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: IssuerName
+          newName: "'x509.issuer.distinguished_name'"
+        - currentName: L
+          newName: "'x509.issuer.locality'"
+        - currentName: CN
+          newName: "'x509.issuer.common_name'"
+        - currentName: C
+          newName: "'x509.issuer.country'"
+        - currentName: O
+          newName: "'x509.issuer.organization'"
+        - currentName: OU
+          newName: "'x509.issuer.organizational_unit'"
+    description: Issuer vars
+    groupId: agSs10
+  - id: rename
+    filter: netscaler_event_header.indexOf('SSL_HANDSHAKE_SUBJECTNAME') > -1
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: SubjectName
+          newName: "'x509.subject.distinguished_name'"
+        - currentName: L
+          newName: "'x509.subject.locality'"
+        - currentName: CN
+          newName: "'x509.subject.common_name'"
+        - currentName: C
+          newName: "'x509.subject.country'"
+        - currentName: O
+          newName: "'x509.subject.organization'"
+        - currentName: OU
+          newName: "'x509.subject.organizational_unit'"
+    description: Subject vars
+    groupId: agSs10
+  - id: eval
+    filter: __e['x509.issuer.distinguished_name']
+    disabled: false
+    conf:
+      add:
+        - name: "'x509.issuer.state_or_province'"
+          value: "(ST || S || P) ? [] : undefined"
+        - name: "'x509.issuer.state_or_province'"
+          value: "ST ? __e['x509.issuer.state_or_province'].concat(ST) :
+            __e['x509.issuer.state_or_province']"
+        - name: "'x509.issuer.state_or_province'"
+          value: "S ? __e['x509.issuer.state_or_province'].concat(S) :
+            __e['x509.issuer.state_or_province']"
+        - value: "P ? __e['x509.issuer.state_or_province'].concat(P) :
+            __e['x509.issuer.state_or_province']"
+          name: "'x509.issuer.state_or_province'"
+    description: "issuer: ST, S, P"
+    groupId: agSs10
+  - id: eval
+    filter: __e['x509.subject.distinguished_name']
+    disabled: false
+    conf:
+      add:
+        - name: "'x509.subject.state_or_province'"
+          value: "(ST || S || P) ? [] : undefined"
+        - name: "'x509.subject.state_or_province'"
+          value: "ST ? __e['x509.subject.state_or_province'].concat(ST) :
+            __e['x509.subject.state_or_province']"
+        - name: "'x509.subject.state_or_province'"
+          value: "S ? __e['x509.subject.state_or_province'].concat(S) :
+            __e['x509.subject.state_or_province']"
+        - value: "P ? __e['x509.subject.state_or_province'].concat(P) :
+            __e['x509.subject.state_or_province']"
+          name: "'x509.subject.state_or_province'"
+    description: "subject: ST, S, P"
+    groupId: agSs10
+  - id: regex_extract
+    filter: netscaler_event_header.indexOf('SSL_HANDSHAKE_SUCCESS') > -1
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: false
+      regex: /(?<spcbid_type>.*?)\s\w+\s(?<SPCBId>.*?)\s-\s\w+\s(?<server_ip>.*?)\s-\s\w+\s(?<server_port>.*?)\s-\s\w+\s(?<tls_protocol_version>.+?)\s-\s\w+\s(?<tls_cipher>.+)\s-\s\w+\s(?<session_status>.*?)\s-\s(?<tls_auth_result>.*?)\s-\s*\w+\s(?<server_serial_number>.*?)\s-\s\w+\s(?<tls_server_hash_information>.*?)\s-\s\w+\s(?<tls_server_not_before>.*?)\s-\s\w+\s(?<tls_server_not_after>.*?)\s-\s\w+\s(?<tls_handshake_time_ms>.*?)\s\w+/gmi
+    description: SSL_HANDSHAKE_SUCCESS
+    groupId: agSs10
+  - id: regex_extract
+    filter: netscaler_event_header.indexOf('SSL_HANDSHAKE_FAILURE') > -1
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: false
+      regex: /(?<_NAME_0>[^ "]+?)\s"?(?<_VALUE_0>[^"]+?)(\s-|")/gm
+      regexList: []
+      fieldNameExpression: "`fail_${name}`"
+    description: SSL_HANDSHAKE_FAILURE
+    groupId: agSs10
+  - id: regex_extract
+    filter: netscaler_event_header.indexOf('AAA') > -1
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: false
+      regex: /"(?<netscaler_event_message_header>.+?)\s:\s+(?<netscaler_event_message_body>.*)"/gm
+    description: "Parse ns event msg: aaa/aaatm"
+  - id: regex_extract
+    filter: "(netscaler_event_header.indexOf('SSLVPN') > -1) &&
+      (netscaler_event_header.indexOf('Message') <= 0) &&
+      (netscaler_event_header.indexOf('HTTPREQUEST') <= 0) "
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: false
+      regex: /"?(?<_NAME_0>[^ ]+?)"?\s"?(?<_VALUE_0>.+?)"?\s-/gm
+      regexList:
+        - regex: /.*\s-\s(?<_NAME_0>.+?)\s"?(?<_VALUE_0>.+?)"?$/
+      fieldNameExpression: "`netscaler_sslvpn_${name}`.toLowerCase()"
+    description: "Parse content types REMOVE_SESSION_DEBUG, TCPCONNSTAT, LOGOUT "
+    groupId: T20ZQz
+  - id: regex_extract
+    filter: (netscaler_event_header.indexOf('SSLVPN') > -1) &&
+      (netscaler_event_header.indexOf('Message') > -1) &&
+      (netscaler_event_message.indexOf('SSID') < 0)
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: false
+      regex: /"(?<netscaler_event_message_header>.+?):\s*(?<netscaler_event_message_body>.+?)"$/gm
+      regexList: []
+    description: Get content of type message
+    groupId: T20ZQz
+  - id: regex_extract
+    filter: netscaler_event_message_header.indexOf('SSO') > -1
+    disabled: false
+    conf:
+      source: netscaler_event_message_body
+      iterations: 100
+      overwrite: false
+      regex: /(?<_NAME_0>[^_]+?):?\s(?<_VALUE_0>[^_]+?)\s/gm
+      fieldNameExpression: "`netscaler_sslvpn_sso_${name}`.toLowerCase()"
+      regexList:
+        - regex: /(?<netscaler_counter>[^ \.]*?-\d+)/gm
+    groupId: T20ZQz
+    description: Parse msg. subtype SSO
+  - id: regex_extract
+    filter: netscaler_event_message.indexOf('SSID') > -1 &&
+      netscaler_event_message.indexOf('sslvpn_delete') < 0
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: false
+      regex: /"?(?<_NAME_0>[^_]+?):?\s(?<_VALUE_0>[^_:]+?),?(\s|")/gm
+      fieldNameExpression: "`netscaler_sslvpn_ssid_${name}`.toLowerCase()"
+      regexList: []
+    description: Parse msg. subtype SSID
+    groupId: T20ZQz
+  - id: regex_extract
+    filter: netscaler_event_message.indexOf('SSID') > -1 &&
+      netscaler_event_message.indexOf('sslvpn_delete') > -1
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: false
+      regex: /"(?<netscaler_sslvpn_ssid_type>\w*)\s\w+\s(?<netscaler_sslvpn_ssid_ssid>.+),\s(?<netscaler_sslvpn_ssid_ppeid>\d+),\s(?<netscaler_sslvpn_ssid_owner>.+)"/gm
+      regexList: []
+    description: Parse msg. subtype SSID delete
+    groupId: T20ZQz
+  - id: regex_extract
+    filter: netscaler_event_header.indexOf('SSLVPN') > -1 &&
+      netscaler_event_message.indexOf('vpn log logout') > -1
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: true
+      regex: /^"(?<netscaler_event_message>[^"].+)"/
+      regexList:
+        - regex: /.*\s(?<sslvpn_log_logout_uid>.*)"$/m
+    groupId: T20ZQz
+    description: Parse msg. subtype logout
+  - id: regex_extract
+    filter: netscaler_event_header.indexOf('HTTPREQUEST') > -1
+    disabled: false
+    conf:
+      source: netscaler_event_message
+      iterations: 100
+      overwrite: false
+      regex: /\w+\s+(?<netscaler_sslvpn_req_user>.+)@(?<netscaler_sslvpn_src_ip>[\d\.]+)\s+(?<netscaler_sslvpn_req_transaction>[^
+        ]+)\s+\w+:?\s+(?<netscaler_sslvpn_req_session_id>[^
+        ]+)\s+.+?\s+(?<netscaler_sslvpn_req_host_name>[^
+        ]+?)\s\w+\s+.+?\s*?:?\s*?\s+[\w\(\)]+\s+(?<netscaler_sslvpn_req_groups>.+?)\s+?:\s+?\w+\s(?<netscaler_sslvpn_req_vserver>[\d\.:]+?)\s+?.+?\s+?(?<netscaler_sslvpn_req_time>.+?)\s+:\s+(?<netscaler_sslvpn_req_sso_status>.+?)\s+?:\s+?(?<netscaler_sslvpn_req_protocol>[^
+        ].+?)\s(?<netscaler_sslvpn_req_path>[^ ]+?)\s/gm
+    groupId: T20ZQz
+    description: Parse msg. type HTTPREQUEST
+  - id: regex_extract
+    filter: netscaler_event_message_header.indexOf('TCU_DHT') > -1
+    disabled: false
+    conf:
+      source: netscaler_event_message_body
+      iterations: 100
+      overwrite: false
+      regex: /'(?<netscaler_tcu_dht_key_user_name>.+?):(?<netscaler_tcu_dht_key_domain_name>.*?):.*'/gm
+      regexList:
+        - regex: /username\s+\w*?:\s+(?<netscaler_tcu_dht_user_name>[^ ,]+?),/gm
+        - regex: /domain\s\w+:\s+(?<netscaler_tcu_dht_domain_name>.+),?/gm
+        - regex: /vserver\sid:\s(?<netscaler_tcu_dht_vserver_id>\d+)/gm
+    groupId: T20ZQz
+    description: Parse msg. type TCU_DHT
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: client_ip
+          newName: "'client.ip'"
+        - currentName: client_port
+          newName: "'client.port'"
+        - currentName: event_reason
+          newName: "'event.reason'"
+        - currentName: host
+          newName: "'host.ip'"
+        - currentName: netscaler_header_feature
+          newName: "'event.action'"
+        - currentName: netscaler_header_message
+          newName: "'event.dataset'"
+        - currentName: netscaler_header_event_id
+          newName: "'event.id'"
+        - currentName: netscaler_event_message
+          newName: "'event.reason'"
+        - currentName: netscaler_sslvpn_req_path
+          newName: "'http.request.content'"
+        - currentName: netscaler_sslvpn_req_protocol
+          newName: "'http.request.method'"
+        - currentName: netscaler_sslvpn_src_ip
+          newName: "'source.ip'"
+        - currentName: netscaler_sslvpn_req_user
+          newName: "'user.id'"
+        - newName: "'destination.address'"
+          currentName: netscaler_sslvpn_req_vserver
+        - currentName: netscaler_tcu_dht_key_domain_name
+          newName: "'user.domain'"
+        - currentName: netscaler_tcu_dht_domain_name
+          newName: "'user.domain'"
+        - currentName: netscaler_tcu_dht_key_user_name
+          newName: "'user.id'"
+        - currentName: netscaler_tcu_dht_user_name
+          newName: "'user.id'"
+        - currentName: netscaler_tcu_dht_vserver_id
+          newName: "'host.id'"
+        - currentName: server_ip
+          newName: "'server.ip'"
+        - currentName: server_port
+          newName: "'server.port'"
+        - currentName: tls_cipher
+          newName: "'tls.cipher'"
+        - currentName: tls_server_not_after
+          newName: "'tls.server.not_after'"
+        - currentName: tls_server_not_before
+          newName: "'tls.server.not_before'"
+    description: "#rename"
+    groupId: u3Xf6j
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'client.port'"
+          value: Number(__e['client.port'])
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.citrix_netscaler'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'destination.ip'"
+          value: __e['destination.address'].match(/([.\d]+):\d*/)[1]
+        - name: "'destination.port'"
+          value: Number(__e['destination.address'].match(/[.\d]+:(\d*)/)[1])
+        - name: "'ecs.version'"
+          value: "'8.8'"
+        - name: "'event.action'"
+          value: __e['event.action'].toLowerCase()
+        - name: "'event.category'"
+          value: "__e['event.action'] == 'ssllog' ? ['authentication'] : undefined"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - name: "'event.dataset'"
+          value: __e['event.dataset'].toLowerCase()
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'event.original'"
+          value: message.replace(/^\s/,'')
+        - name: "'event.outcome'"
+          value: "__e['event.datset'].indexOf('failure') > -1 ? 'failure' :
+            (__e['event.dataset'].indexOf('success') > -1 ? 'success' :
+            'unknown')"
+        - name: "'event.provider'"
+          value: "'Citrix Netscaler'"
+        - name: "'host.type'"
+          value: "__e['netscaler_event_message_body'].indexOf('vserver') > -1 ? 'vserver'
+            : undefined"
+        - name: "'log.syslog.priority'"
+          value: Number(slog_priority)
+        - name: __index
+          value: __e['data_stream.type'] + "-" + __e['data_stream.dataset'] + "-" +
+            __e['data_stream.namespace']
+        - name: message
+          value: message.replace(/^\s/,'')
+        - value: new Date(__e['tls.server.not_after'].match(/"([^"]*)"/)[1]).toISOString()
+          name: "'tls.server.not_after'"
+        - name: "'tls.server.not_before'"
+          value: new
+            Date(__e['tls.server.not_before'].match(/"([^"]*)"/)[1]).toISOString()
+        - name: "'tls.version'"
+          value: tls_protocol_version.replace(/^\D*/,'')
+        - name: "'tls.version_protocol'"
+          value: tls_protocol_version.match(/(^[^v0-1]*)/)[1].toLowerCase()
+        - name: "'server.port'"
+          value: "server.port ? Number(__e['server.port']) : undefined"
+        - name: "'tls.cipher'"
+          value: __e['tls.cipher'].match(/"([^"]+)"/)[1]
+        - name: "'user.domain'"
+          value: __e['user.domain'].toLowerCase()
+      remove:
+        - slog_priority
+        - slog_time
+        - tls_protocol_version
+        - tls_server_hash_information
+        - tls_handshake_time_ms
+        - ST
+        - S
+        - P
+        - DC
+        - slog_context
+        - netscaler_*
+        - SPCBId
+        - spcbid_type
+        - server_serial_number
+        - session_status
+    description: "#final_cleanup"
+    groupId: u3Xf6j
+description: Provide ECS conformity for citrix's netscaler logs.

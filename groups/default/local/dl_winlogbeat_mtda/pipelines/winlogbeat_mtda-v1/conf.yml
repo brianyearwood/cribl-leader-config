@@ -1,0 +1,63 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: lookup
+    filter: "true"
+    disabled: true
+    conf:
+      matchMode: exact
+      reloadPeriodSec: 60
+      addToEvent: false
+      inFields:
+        - lookupField: Channel
+          eventField: winlog.channel
+        - lookupField: EventID
+          eventField: winlog.event_id
+      ignoreCase: false
+      file: windows_channel_lookup.csv
+      outFields:
+        - lookupField: keep_flag
+          eventField: keep_flag
+          defaultValue: "0"
+  - id: eval
+    filter: winlog.channel.match("Windows
+      Defender|TerminalServices-LocalSessionManager|Microsoft-Windows-PowerShell/Operational|Kaspersky
+      Security for Exchange Servers")
+    disabled: true
+    conf:
+      add:
+        - name: keep_flag
+          value: "1"
+  - id: drop
+    filter: keep_flag==0
+    disabled: true
+    conf: {}
+    final: false
+    description: Drop disabled. Filter only appied in MTDA Workergroup.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      keep:
+        - "@timestamp"
+        - host
+        - original
+        - _time
+      remove:
+        - "*"
+      add:
+        - name: original
+          value: event.original.replace(/<Message>([^\r\n]*).*<\/Message>/s,
+            "<Message>$1</Message>")
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: event
+          value: "{original: original}"
+      remove:
+        - original
+description: Provide ECS conformity for Elastic Integration auditd.log.

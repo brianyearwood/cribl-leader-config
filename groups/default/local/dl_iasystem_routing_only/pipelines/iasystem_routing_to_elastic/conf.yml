@@ -1,0 +1,102 @@
+output: default
+streamtags: []
+groups:
+  rXxwCt:
+    name: IASystem Fields
+    description: This group defines the fields for the doxis Integration in Elastic
+    index: 0
+  umEcVW:
+    name: Environment Routing
+    description: This group performs final routing and normalization
+    index: 1
+asyncFuncTimeout: 1000
+functions:
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: message
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: rXxwCt
+  - id: regex_extract
+    filter: log.file.path.indexOf('ssl_request_log')>-1
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\[[^\]]+\]\s+(?<IP>[\d{1,3}\.]+\d{1,3})\s+(?<message>.*)/
+    groupId: rXxwCt
+  - id: regex_extract
+    filter: message.match(/\[[^\]]+\]\s+(\w+)/)
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\[[^\]]+\]\s+(?<loglevel>\w+)/
+      regexList:
+        - regex: /\[[^\]]+\]\s+\w+\s+(?<message>.*)/
+    groupId: rXxwCt
+  - id: regex_extract
+    filter: message.match(/[\d{1,3}\.]+\d{1,3}/)
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /(?<IP>[\d{1,3}\.]+\d{1,3})\s+\S+\s+\S+\s+\[[^\]]+\]\s+(?<message>.*)/
+    groupId: rXxwCt
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.module'"
+          value: "'IASystem'"
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+        - disabled: false
+          name: "'service.id'"
+          value: '"A0642"'
+        - disabled: false
+          name: "'log.level'"
+          value: "__e['log.severity'] ? __e['log.severity'] : loglevel"
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_pipe
+        - _raw
+        - facility
+        - facilityName
+        - loglevel
+    description: Set dataset, module and combine to index
+    groupId: rXxwCt
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: umEcVW
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add: []
+      remove:
+        - __replayed
+    groupId: umEcVW
+    description: Remove unnecessary fields
+    final: true
+description: ""

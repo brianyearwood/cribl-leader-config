@@ -1,0 +1,201 @@
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 11
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 12
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /^(?<severityName>\S+)\s+(?<service_name>[\w-]+)\[\d+\]:\s+(?<message>.+)$/
+  - id: regex_extract
+    filter: service_name=='dhclient'
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /Solicit\s+on\s+(?<interface_name>[^,]+),/
+  - id: eval
+    filter: service_name=='dhclient'
+    disabled: null
+    conf:
+      add:
+        - name: "'event.category'"
+          value: "'network'"
+        - name: "'event.type'"
+          value: "'info'"
+  - id: regex_extract
+    filter: service_name=='tmsh'
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /AUDIT\s+-\s+(?<message_audit_kv>.*)/
+  - id: regex_extract
+    filter: service_name=='tmsh'
+    disabled: null
+    conf:
+      source: message_audit_kv
+      iterations: 100
+      overwrite: false
+      regex: /(?<_NAME_0>[\w-]+)=(?<_VALUE_0>.*?)(\s(?=[\w-]+=)|\s*$)/
+      fieldNameExpression: "`f5.awaf.audit.${name}`"
+  - id: regex_extract
+    filter: service_name=='tmsh'
+    disabled: null
+    conf:
+      source: "'f5.awaf.audit.cmd_data'"
+      iterations: 100
+      overwrite: false
+      regex: /^([^=]+=\S+\s+)*(?<process_name>\S+)/
+  - id: eval
+    filter: service_name=='tmsh'
+    disabled: null
+    conf:
+      add:
+        - name: "'event.category'"
+          value: "'process'"
+        - name: "'event.type'"
+          value: "'info'"
+  - id: numerify
+    filter: "true"
+    disabled: null
+    conf:
+      format: none
+      ignoreFields: []
+      filterExpr: ""
+      digits: 0
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: service_name
+          newName: "'service.name'"
+        - currentName: interface_name
+          newName: "'interface.name'"
+        - currentName: "'f5.awaf.audit.user'"
+          newName: "'user.name'"
+        - currentName: "'f5.awaf.audit.pid'"
+          newName: "'process.pid'"
+        - currentName: "'f5.awaf.audit.cmd_data'"
+          newName: "'process.command_line'"
+        - currentName: process_name
+          newName: "'process.name'"
+        - currentName: "'f5.awaf.audit.folder'"
+          newName: "'process.working_directory'"
+  - id: eval
+    filter: __e['f5.awaf.audit.status'] == '[Command OK]'
+    disabled: null
+    conf:
+      add:
+        - name: "'event.outcome'"
+          value: "'success'"
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+        - cribl_*
+        - _time
+        - message_audit_kv
+        - host
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.f5awaf'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'event.created'"
+          value: Math.floor(Date.now() / 1000) * 1000
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'ecs.version'"
+          value: "'8.5'"
+        - name: '"network.application"'
+          value: "'awaf'"
+        - name: "'host.hostname'"
+          value: host
+        - name: "'host.name'"
+          value: host
+      keep: []
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc

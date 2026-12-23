@@ -1,0 +1,44 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: default
+    name: dl_omnivista_audit_operations
+    final: true
+    disabled: false
+    pipeline: dl_omnivista_audit_operations
+    description: ""
+    enableOutputExpression: false
+    filter: log.file.path.indexOf('audit-operations-log')> -1
+    clones: []
+    output: default
+  - id: cZe6Qv
+    name: dl_omnivista_audit_auth
+    final: true
+    disabled: false
+    pipeline: dl_omnivista_audit_auth
+    description: ""
+    enableOutputExpression: false
+    filter: log.file.path.indexOf('audit-8770-logs')> -1
+    clones: []
+    output: default
+  - id: 0913i1
+    name: dl_omnivista_syslog
+    final: true
+    disabled: false
+    pipeline: dl_omnivista_syslog
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_logtype == 'syslog' && ['saomnivu001'].includes(host)
+    clones: []
+    output: default
+  - id: lYyHio
+    name: dl_omnivista_audit_system
+    final: true
+    disabled: true
+    pipeline: dl_omnivista_audit_system
+    description: ""
+    enableOutputExpression: false
+    filter: log.file.path.indexOf('audit-system-logs')> -1
+    clones: []
+    output: default

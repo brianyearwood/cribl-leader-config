@@ -1,0 +1,43 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - _raw
+        - _time
+        - cribl_*
+        - host
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'panw.panos'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: host
+      keep: []
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"

@@ -1,0 +1,90 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: cribl_env
+          value: "edge_env_prod ? 'prod' : edge_env_uat ? 'uat' : edge_env_dev ? 'dev' :
+            'unknown'"
+        - disabled: false
+          name: cribl_bytes
+          value: "_raw ? _raw.length : __raw ? __raw.length : 0"
+        - disabled: false
+          name: cribl_source_host
+          value: "host ? host : 'unknown'"
+        - disabled: false
+          name: cribl_k8s_namespace
+          value: "kubernetes.namespace ? kubernetes.namespace : 'none'"
+  - id: aggregation
+    filter: "true"
+    disabled: false
+    conf:
+      passthrough: false
+      preserveGroupBys: false
+      sufficientStatsOnly: false
+      metricsMode: false
+      timeWindow: 10s
+      aggregations:
+        - sum(cribl_bytes).as('cribl_bytes_sum')
+      cumulative: false
+      flushOnInputClose: true
+      groupbys:
+        - cribl_sourcetype
+        - cribl_env
+        - cribl_source_host
+        - cribl_k8s_namespace
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: cribl_env
+          newName: "'cribl.env'"
+        - currentName: cribl_bytes_sum
+          newName: "'cribl.bytes'"
+        - currentName: cribl_host
+          newName: "'host.name'"
+        - currentName: cribl_sourcetype
+          newName: "'cribl.sourcetype'"
+        - currentName: cribl_source_host
+          newName: "'cribl.host'"
+        - currentName: cribl_k8s_namespace
+          newName: "'kubernetes.namespace'"
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: _time * 1000
+        - disabled: false
+          name: "'cribl.starttime'"
+          value: starttime * 1000
+        - disabled: false
+          name: "'cribl.endtime'"
+          value: endtime * 1000
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'metrics'"
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: "'dl.cribl_usage'"
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: __e['cribl.env']
+        - disabled: false
+          name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - starttime
+        - endtime
+        - _time

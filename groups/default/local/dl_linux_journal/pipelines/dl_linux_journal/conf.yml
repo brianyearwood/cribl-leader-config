@@ -1,0 +1,150 @@
+output: default
+streamtags: []
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 3
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 4
+asyncFuncTimeout: 1000
+functions:
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: _raw
+      dstField: timestamp
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    description: Extract the timestamp from the linux syslog message
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'host.name'"
+          value: host
+        - disabled: false
+          name: "'event.original'"
+          value: _raw
+        - disabled: false
+          name: "'host.hostname'"
+          value: host
+        - disabled: false
+          name: "'log.syslog.facility'"
+          value: facility
+        - disabled: false
+          name: "'log.syslog.facilityName'"
+          value: facilityName
+        - disabled: false
+          name: "'log.syslog.msgid'"
+          value: msgid
+        - disabled: false
+          name: "'log.syslog.procid'"
+          value: procid
+        - disabled: false
+          name: "'log.syslog.severity.code'"
+          value: severity
+        - disabled: false
+          name: "'log.syslog.severity.name'"
+          value: severityname
+        - disabled: false
+          name: "'log.syslog.appname'"
+          value: appname
+        - disabled: false
+          name: "'message'"
+          value: _raw
+      remove:
+        - host
+        - facility
+        - facilityName
+        - msgid
+        - procid
+        - severity
+        - severityName
+        - appname
+    description: Set a default timestamp of now, that will be overriden if a valid
+      timestamp exists.
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'system.syslog'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - name: "'@timestamp'"
+          value: Math.floor(timestamp*1000)
+      remove:
+        - _time
+        - timestamp
+        - host
+        - hostname
+    description: Set field values; Cleanup
+  - id: eval
+    filter: edge_env_dev
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'linuxjournal.dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'linuxjournal.uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'linuxjournal.prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+    groupId: EP9fHc
+description: Provide ECS conformity for Elastic Integration auditd.log.

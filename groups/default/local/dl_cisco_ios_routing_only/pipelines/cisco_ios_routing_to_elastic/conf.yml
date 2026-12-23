@@ -1,0 +1,103 @@
+output: default
+streamtags: []
+groups:
+  OX3sVU:
+    name: Cisco IOS specific Fields
+    description: This group defines the fields for the cisco ios Integration in Elastic
+    index: 0
+  kLwYzy:
+    name: Environment Routing
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+    index: 1
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+        - disabled: false
+          name: "'event.timezone'"
+          value: "'Europe/Berlin'"
+    description: Set global default fields
+    groupId: OX3sVU
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: "'cisco_ios.log'"
+        - disabled: false
+          name: "'event.dataset'"
+          value: "'cisco_ios.log'"
+        - disabled: false
+          name: "'event.module'"
+          value: "'cisco_ios'"
+        - disabled: false
+          name: "'message'"
+          value: _raw
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_sourcetype
+        - cribl_pipe
+        - _raw
+        - facility
+        - facilityName
+        - severity
+        - severityName
+        - host
+        - host_fqdn
+    description: Set dataset, module and combine to index
+    groupId: OX3sVU
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: kLwYzy
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: kLwYzy
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: kLwYzy
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: kLwYzy
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - edge_env_*
+        - __replayed
+    groupId: kLwYzy
+    description: combine the type, dataset and namespace

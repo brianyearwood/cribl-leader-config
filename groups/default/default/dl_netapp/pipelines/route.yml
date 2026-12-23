@@ -1,0 +1,26 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: default
+    name: dl_netapp_elastic
+    final: true
+    disabled: false
+    pipeline: dl_netapp_elastic
+    description: Identify and funnel data to pipeline.
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=="netapp"
+    output: default
+  - id: 3Ns38m
+    name: default
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

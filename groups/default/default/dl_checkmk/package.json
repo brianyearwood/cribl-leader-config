@@ -1,0 +1,1 @@
+{"version":"0.0.1","tags":{"streamtags":["checkmk_"],"dataType":["logs"],"useCase":["routing"]},"displayName":"dl_checkmk","author":"Dominik Hartmann","description":"Handles checkmk data for application A1938 CHECKMK DLINFRA-2304","name":"dl_checkmk"}

@@ -1,0 +1,115 @@
+output: default
+streamtags: []
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 3
+    disabled: false
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 4
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    disabled: null
+    conf:
+      mode: extract
+      type: json
+      srcField: _raw
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: "'vuln_enrich_recom'"
+          value: id
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'ko'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.windows_dfe_recom'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+          name: __index
+        - name: __id
+          value: C.Mask.sha256(id)
+        - disabled: false
+          name: "'relatedComponent'"
+          value: __e['relatedComponent'].toLowerCase()
+      remove:
+        - cribl_*
+        - host
+        - software*
+        - recommended*
+        - rbac*
+        - os*
+        - endOfSupport*
+      keep: []
+    description: Set field values; Cleanup
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc
+description: Provide ECS conformity for Elastic Integration auditd.log.

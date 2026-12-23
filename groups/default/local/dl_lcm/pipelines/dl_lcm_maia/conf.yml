@@ -1,0 +1,74 @@
+output: default
+streamtags: []
+groups:
+  oOGhdm:
+    name: Drop/Save _raw by __replayed
+    index: 3
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /^(?<logtime>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2},\d{3})\s+\((?<service_name>[^)]+)\)\s+\[(?<log_level>[^\]]+)\s*\]\s+-\s+(?<message_>.*)$/
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          value: "C.Time.strptime(__e['logtime'], \"%Y-%m-%d %H:%M:%S,%L\",
+            false).valueOf() \r\n"
+          name: "'@timestamp'"
+        - disabled: false
+          name: "'log.level'"
+          value: log_level.trim().toLowerCase()
+        - disabled: false
+          name: "'event.kind'"
+          value: '"event"'
+        - disabled: false
+          name: "'event.category'"
+          value: '"configuration"'
+        - disabled: false
+          name: "'service.name'"
+          value: service_name.trim().toLowerCase()
+        - disabled: false
+          name: "'service.type'"
+          value: '"Maia"'
+      remove:
+        - log_level
+        - service_name
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: message_
+          newName: message
+        - currentName: host
+          newName: "'host.name'"
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          value: _raw
+          name: "'event.original'"
+    groupId: oOGhdm
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+    groupId: oOGhdm
+    description: Cleanup
+  - id: drop
+    filter: "__e['log.level']==\"debug\" "
+    disabled: false
+    conf: {}
+    description: drop DEBUG logs
+description: ""

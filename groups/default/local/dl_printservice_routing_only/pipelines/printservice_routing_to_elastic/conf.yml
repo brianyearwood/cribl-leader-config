@@ -1,0 +1,125 @@
+output: default
+streamtags: []
+groups:
+  d30Shl:
+    name: PrintService Fields
+    description: This group defines the fields for the doxis Integration in Elastic
+    index: 0
+  HY4J1T:
+    name: Environment Routing
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+    index: 1
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.timezone'"
+          value: "'Europe/Berlin'"
+        - disabled: false
+          name: "'event.kind'"
+          value: "'event'"
+    description: Set global default fields
+    groupId: d30Shl
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: message
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: d30Shl
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.module'"
+          value: "'printservice'"
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: "'lin'"
+        - disabled: false
+          name: "'namespaceprefix'"
+          value: "'lin.printservice'"
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+        - disabled: false
+          name: "'log.level'"
+          value: message.match(/\d+-\d+-\d+\s+\d+:\d+:\d+,\d+\s+(\w+).*/)[1]
+        - disabled: false
+          name: message
+          value: message.match(/\d+-\d+-\d+\s+\d+:\d+:\d+,\d+\s+\w+\s+(.*)/)[1]
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_sourcetype
+        - cribl_pipe
+        - _raw
+        - facility
+        - facilityName
+    description: Set dataset, module and combine to index
+    groupId: d30Shl
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespaceprefix + '.dev'
+    groupId: HY4J1T
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespaceprefix + '.uat'
+    groupId: HY4J1T
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: namespaceprefix + '.prod'
+    groupId: HY4J1T
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: HY4J1T
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - __replayed
+        - namespaceprefix
+    groupId: HY4J1T
+    description: combine the type, dataset and namespace
+    final: true
+description: ""

@@ -1,0 +1,115 @@
+output: default
+streamtags: []
+groups:
+  eK2vrG:
+    name: Environment Routing
+    index: 2
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: />(?<timestamp>\w{3}\s\d+\s\d{2}:\d{2}:\d{2})\s(?<hostname>\S+)/
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: "'dl.jira'"
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - disabled: false
+          name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - disabled: false
+          name: "'@timestamp'"
+          value: _time * 1000
+        - disabled: false
+          name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - disabled: false
+          name: "'host.name'"
+          value: hostname
+        - disabled: false
+          name: "'host.hostname'"
+          value: hostname
+        - disabled: false
+          name: "'host.ip'"
+          value: "null"
+      remove:
+        - _time
+        - hostname
+        - host
+        - timestamp
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: eK2vrG
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: eK2vrG
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: eK2vrG
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: eK2vrG
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: eK2vrG
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: "'event.original'"
+          value: "'_raw'"
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add: []
+      remove:
+        - _raw

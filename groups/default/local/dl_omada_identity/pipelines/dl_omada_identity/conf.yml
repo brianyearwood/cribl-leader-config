@@ -1,0 +1,141 @@
+output: default
+streamtags: []
+groups:
+  aglMbd:
+    name: Environment Routing
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+    index: 5
+  wsGRbd:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    index: 6
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /DateTime:\s*(?<omada_datetime>[^\r\n]+)\s*Message:\s*(?<omada_message>[\s\S]*)/
+    description: Extract DateTime from message field
+  - id: eval
+    filter: /^\d{2}\.\d{2}\.\d{4}/.test(omada_datetime)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          value: C.Time.strptime(omada_datetime,"%d.%m.%Y %H:%M:%S").valueOf()
+          name: omada_ts_us
+  - id: eval
+    filter: /^\d{1,2}\/\d{1,2}\/\d{4}/.test(omada_datetime)
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          value: C.Time.strptime(omada_datetime,"%m/%d/%Y %H:%M:%S %p").valueOf()
+          name: omada_ts_de
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - event.original
+        - winlog.event_data
+        - omada_datetime
+        - omada_ts_*
+        - winlog.provider_name
+        - host
+      add:
+        - disabled: false
+          value: omada_ts_de || omada_ts_us || __e['@timestamp']
+          name: "'@timestamp'"
+        - disabled: false
+          name: "'service.type'"
+          value: "'Omada Identity'"
+        - disabled: false
+          name: "'service.id'"
+          value: "'a0771'"
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+        - disabled: false
+          name: "'data_stream.dataset'"
+          value: "'system.application'"
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: event.provider
+          newName: "'service.name'"
+        - currentName: omada_message
+          newName: message
+        - currentName: winlog.computer_name
+          newName: "'host.name'"
+  - id: eval
+    filter: edge_env_prod
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'win.omadaid.prod'"
+    groupId: aglMbd
+  - id: eval
+    filter: edge_env_uat
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'win.omadaid.uat'"
+    groupId: aglMbd
+  - id: eval
+    filter: edge_env_dev
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'win.omadaid.dev'"
+    groupId: aglMbd
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: aglMbd
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: aglMbd
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.original'"
+          value: _raw
+    groupId: wsGRbd
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+    groupId: wsGRbd
+    description: Cleanup
+description: ""

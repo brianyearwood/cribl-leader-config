@@ -1,0 +1,297 @@
+output: default
+streamtags: []
+groups:
+  uMVWv3:
+    name: Syslog default extractions
+    description: This will extract syslog routing and standard fields
+    index: 0
+  qbO0CL:
+    name: ECS extractions
+    index: 1
+  Kkncrs:
+    name: Environment Routing
+    index: 2
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+  OG8QcR:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    index: 3
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: __forwardedAttrs.__srcIpPort
+      iterations: 100
+      overwrite: false
+      regex: /^(?<protocol>\w+)\|(?<ip>\d+.\d+.\d+.\d+)/
+    groupId: uMVWv3
+    description: Extract Protocol and IP from Syslog Source
+  - id: eval
+    filter: "true"
+    conf:
+      add:
+        - disabled: false
+          name: "'host.type'"
+          value: "(\r
+
+            \  host[1] == \"i\" ? \"Infrastructure\" :\r
+
+            \  host[1] == \"d\" ? \"Database\" :\r
+
+            \  host[1] == \"a\" ? \"Application\" :\r
+
+            \  host[1] == \"s\" ? \"Storage\" :\r
+
+            \  host[1] == \"l\" ? \"Laptop\" :\r
+
+            \  host[1] == \"m\" ? \"Mobile\" :\r
+
+            \  host[1] == \"v\" ? \"Virtual\" :\r
+
+            \  host[1] == \"n\" ? \"Citrix Worker\" :\r
+
+            \  host[1] == \"p\" ? \"Citrix Worker\" :\r
+
+            \  host[1] == \"r\" ? \"Citrix Worker\" :\r
+
+            \  \"other\"\r
+
+            )"
+        - disabled: false
+          name: "'os.type'"
+          value: "(\r
+
+            \  host[6] == \"w\" ? \"windows\" :\r
+
+            \  host[6] == \"l\" ? \"linux\" :\r
+
+            \  undefined\r
+
+            )"
+        - disabled: false
+          name: "'deployment.environment'"
+          value: "(\r
+
+            \  host[7] == \"d\" ? \"DEV\" :\r
+
+            \  host[7] == \"u\" ? \"UAT\" :\r
+
+            \  host[7] == \"i\" ? \"PRE-PROD\" :\r
+
+            \  host[7] == \"p\" ? \"PROD\" :\r
+
+            \  host[7] == \"b\" ? \"PROD-DR\" :\r
+
+            \  host[1] == \"e\" ? \"DEV-D\" :\r
+
+            \  host[1] == \"v\" ? \"UAT-D\" :\r
+
+            \  undefined\r
+
+            )"
+        - disabled: false
+          name: "'host.ip'"
+          value: ip
+        - disabled: false
+          name: "'host.role'"
+          value: "(\r
+
+            \  host[0] == \"s\" ? \"Server\" :\r
+
+            \  host[0] == \"x\" ? \"Cluster\" :\r
+
+            \  host[0] == \"c\" ? \"Client\" :\r
+
+            \  host[0] == \"w\" ? \"Citrix Worker\" :\r
+
+            \  undefined\r
+
+            )"
+      remove:
+        - ip
+        - protocol
+    groupId: uMVWv3
+    description: This extracts the Host type from the Host name
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: structuredData
+      iterations: 100
+      overwrite: false
+      regex: /\[meta\sappid="(?<appid>\w+)"\ssiem="(?<route_siem>\w+)"\ssourcefile="(?<filepath>[^"]+)/
+    groupId: qbO0CL
+    description: Extract the fields from structured Data
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: filepath
+      iterations: 100
+      overwrite: false
+      regex: /(?<directory>\/(?:[^\/]+\/)*)(?<filename>[^\/]+\.(?<extension>[^\/\.]+))/
+    groupId: qbO0CL
+    description: Extract Filename and Path from the filepath
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - host
+        - appname
+        - cribl_*
+        - msgid
+        - procid
+        - appid
+        - filepath
+        - extension
+        - directory
+        - filename
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'lin'"
+        - name: "'data_stream.namespace'"
+          value: "'lin.fgcenter'"
+          disabled: false
+        - name: "'host.name'"
+          value: host
+          disabled: false
+        - name: "'host.hostname'"
+          value: host
+          disabled: false
+        - disabled: false
+          name: "'ecs.version'"
+          value: "'8.7.0'"
+        - disabled: false
+          name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - disabled: false
+          name: "'event.kind'"
+          value: "'event'"
+        - disabled: false
+          name: "'service.name'"
+          value: "'fgcenter'"
+        - disabled: false
+          name: "'event.category'"
+          value: "'file'"
+        - disabled: false
+          name: "'event.type'"
+          value: "'info'"
+        - disabled: false
+          name: "'service.id'"
+          value: appid
+        - disabled: false
+          name: "'service.type'"
+          value: appname
+        - disabled: false
+          name: "'file.path'"
+          value: filepath
+        - disabled: false
+          name: "'file.extension'"
+          value: extension
+        - disabled: false
+          name: "'file.directory'"
+          value: directory
+        - disabled: false
+          name: "'file.name'"
+          value: filename
+      keep: []
+    final: false
+    groupId: qbO0CL
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: structuredData
+          newName: "'log.syslog.structured_data'"
+        - currentName: route_siem
+          newName: "'labels.route_to_siem'"
+    groupId: qbO0CL
+    description: Rename fields to ECS fields
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3}\s+(?<severity>\w+)\s+(?<message>.*)/
+    groupId: qbO0CL
+    description: "Extracts severity from message and cleans up message. Note: Leave
+      in the existing order, since the prior function references the existing
+      syslog severity in the original severity field which is then renamed."
+  - id: eval
+    filter: edge_env_dev
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'dev'
+    groupId: Kkncrs
+  - id: eval
+    filter: edge_env_uat
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'uat'
+    groupId: Kkncrs
+  - id: eval
+    filter: edge_env_prod
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'prod'
+    groupId: Kkncrs
+  - id: eval
+    filter: __replayed
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: Kkncrs
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - __replayed
+    groupId: Kkncrs
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: OG8QcR
+    description: Set tag used by integration pipeline.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: OG8QcR
+description: "Pipeline to process harvest app events to elastic "

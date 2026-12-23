@@ -1,0 +1,120 @@
+output: default
+streamtags: []
+groups:
+  1XPQpU:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    index: 6
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: mask
+    filter: "true"
+    conf:
+      rules:
+        - replaceExpr: "'[REDACTED]'"
+          disabled: false
+          matchRegex: /(Bearer\s+)[\s\S]*?(?=",\s*"exception"\s*:)/
+      fields:
+        - message
+      depth: 5
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: message
+          value: message.replace(/[\r\n]+/g, ' ').replace(/\\/g, '\\\\')
+  - id: regex_extract
+    filter: "true"
+    disabled: true
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /"@timestamp"\s*:\s*"(?<app_timestamp>[^"]+)"/
+      regexList:
+        - regex: /"level"\s*:\s*"(?<level>[^"]*)"/
+        - regex: /"correlationId"\s*:\s*"(?<correlationId>[^"]*)"/
+        - regex: /"exception"\s*:\s*"(?<exception>[\s\S]*?)"\s*}/
+        - regex: /"message"\s*:\s*"(?<app_message>[\s\S]*?)"\s*,\s*"exception"\s*:/
+  - id: serde
+    filter: "true"
+    disabled: false
+    conf:
+      mode: extract
+      type: json
+      srcField: message
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: C.Time.strptime(__e['@timestamp'].replace(/(\.\d{3})\d+/, '$1'),
+            "%Y-%m-%dT%H:%M:%S.%L%Z").valueOf()
+        - disabled: false
+          name: "'service.type'"
+          value: "'web'"
+        - disabled: false
+          name: "'service.name'"
+          value: "'charisma'"
+        - disabled: false
+          name: exception
+          value: exception || undefined
+        - disabled: false
+          name: level
+          value: "String(level || '').trim().toUpperCase() === 'DBG' ? 'debug' :\r
+
+            String(level || '').trim().toUpperCase() === 'INF' ? 'info' :\r
+
+            String(level || '').trim().toUpperCase() === 'WRN' ? 'warning' :\r
+
+            String(level || '').trim().toUpperCase() === 'ERR' ? 'error' :\r
+
+            String(level || '').trim().toUpperCase() === 'FTL' ? 'fatal' :\r
+
+            String(level || '').trim().toLowerCase()"
+      remove:
+        - app_timestamp
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: level
+          newName: "'log.level'"
+        - newName: "'charisma.correlation_id'"
+          currentName: correlationId
+        - newName: "'error.message'"
+          currentName: exception
+        - currentName: app_message
+          newName: message
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.original'"
+          value: _raw
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: 1XPQpU
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+    groupId: 1XPQpU
+    description: Cleanup
+description: ""

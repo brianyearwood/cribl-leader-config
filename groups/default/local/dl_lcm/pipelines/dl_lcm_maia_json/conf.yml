@@ -1,0 +1,87 @@
+output: default
+streamtags: []
+groups:
+  yPCWlz:
+    name: Drop/Save _raw by __replayed
+    index: 3
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    conf:
+      mode: extract
+      type: json
+      srcField: message
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'service.name'"
+          value: service.toLowerCase()
+        - disabled: false
+          name: "'event.action'"
+          value: service
+        - disabled: false
+          name: "'event.kind'"
+          value: '"event"'
+        - disabled: false
+          name: "'event.category'"
+          value: '"web"'
+        - disabled: false
+          name: "'service.type'"
+          value: '"Maia"'
+        - disabled: false
+          name: accessToken
+          value: '"REDACTED"'
+        - disabled: false
+          name: password
+          value: '"REDACTED"'
+        - disabled: false
+          name: "'event.type'"
+          value: '"access"'
+      remove:
+        - service
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: username
+          newName: "'user.name'"
+        - currentName: host
+          newName: "'host.name'"
+        - currentName: client
+          newName: "'maia.client'"
+        - currentName: encrypted
+          newName: "'maia.encrypted'"
+        - currentName: password
+          newName: "'maia.password'"
+        - currentName: accessToken
+          newName: "'maia.accessToken'"
+        - currentName: params
+          newName: "'maia.params'"
+        - currentName: result
+          newName: "'maia.result'"
+        - currentName: returnCode
+          newName: "'maia.returnCode'"
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.original'"
+          value: _raw
+    groupId: yPCWlz
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+        - message
+    groupId: yPCWlz
+    description: Cleanup
+description: ""

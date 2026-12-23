@@ -1,0 +1,1 @@
+{"name":"dl_netapp","version":"0.0.3","minLogStreamVersion":"3.4.2","author":"magellan-CLDL","description":"Provide data conformity for netapp events according to Elastic Common Schema.","displayName":"dl_netapp","tags":{"streamtags":[],"dataType":["logs"],"useCase":["reduction","routing","filtering","enrichment"]}}

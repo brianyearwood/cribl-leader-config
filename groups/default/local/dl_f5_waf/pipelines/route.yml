@@ -1,0 +1,15 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: default
+    name: dl_f5_waf_elastic
+    final: true
+    disabled: false
+    pipeline: dl_f5_waf_elastic
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: cribl_sourcetype=="f5_waf" && cribl_elastic_flag=="y"
+    output: default

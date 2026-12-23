@@ -1,0 +1,14 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: default
+    name: dl_omada_identity
+    final: true
+    disabled: false
+    pipeline: dl_omada_identity
+    description: ""
+    enableOutputExpression: false
+    filter: "true"
+    clones: []
+    output: default

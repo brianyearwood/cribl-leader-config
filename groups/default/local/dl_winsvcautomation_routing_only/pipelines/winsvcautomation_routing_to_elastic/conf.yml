@@ -1,0 +1,149 @@
+output: default
+streamtags: []
+groups:
+  sVe7YL:
+    name: Winsvcautomation Fields
+    description: This group defines the fields for the Integration in Elastic
+    index: 0
+  moCZAY:
+    name: Environment Routing
+    description: This group performs final routing and normalization
+    index: 1
+asyncFuncTimeout: 1000
+functions:
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: message
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: sVe7YL
+  - id: regex_extract
+    filter: message.match(/\[\w{2}-\d+\s+\/\s+\d+\]/)
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\S+\s+\S+\s+\[(?<loglevel>\w+)\]\s+\[(?<ticketid>[^\]]+)\]\s+(?<message>.*)/
+    groupId: sVe7YL
+  - id: regex_extract
+    filter: message.match(/\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s+\[/)
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s+\[(?<loglevel>[^\]]+)\]\s+(?<message>.*)/
+    groupId: sVe7YL
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2};(?<loglevel>\w+);(?<message>.*)/
+    groupId: sVe7YL
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.module'"
+          value: "'Windows Rundeck Runner'"
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+        - disabled: false
+          name: "'service.id'"
+          value: '"A1950"'
+        - disabled: true
+          name: "'log.severity'"
+          value: message.match(/\[[^\]]+\]\s+(\w+)/)[1]
+        - disabled: true
+          name: message
+          value: message.match(/\[[^\]]+\]\s+\w+\s+(.*)/)[1]
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_pipe
+        - _raw
+        - facility
+        - facilityName
+    description: Set dataset, module and combine to index
+    groupId: sVe7YL
+  - id: json_unroll
+    filter: message.match(/\{/)
+    conf:
+      path: message
+      name: message_json
+    groupId: sVe7YL
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: loglevel
+          newName: "'log.level'"
+        - currentName: ticketid
+          newName: "'ticket.id'"
+        - currentName: Message
+          newName: message
+    groupId: sVe7YL
+  - id: eval
+    filter: log.file.path.indexOf('dalcontacts')>-1
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: message_kv
+          value: message.match(/[^:]+:\s+[^;]+;(.*)/)[1]
+        - disabled: false
+          name: message
+          value: message.match(/([^:]+:\s+[^;]+);/)[1]
+        - disabled: false
+          name: user_mail
+          value: message.match(/[^:]+:\s+([^;]+);/)[1]
+    groupId: sVe7YL
+    description: Extractions specifically for dalcontacts JSON
+  - id: serde
+    filter: log.file.path.indexOf('dalcontacts')>-1
+    conf:
+      mode: extract
+      type: kvp
+      srcField: message_kv
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+      remove:
+        - message_kv
+    groupId: sVe7YL
+    description: Extractions specifically for dalcontacts JSON
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: moCZAY
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add: []
+      remove:
+        - __replayed
+    groupId: moCZAY
+    description: Remove unnecessary fields
+    final: true
+description: ""

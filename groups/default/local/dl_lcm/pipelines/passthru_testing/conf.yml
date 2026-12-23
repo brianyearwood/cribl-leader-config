@@ -1,0 +1,17 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.kind'"
+          value: "'unknown'"
+        - disabled: false
+          name: "'event.category'"
+          value: "'passthru_testing'"
+description: ""

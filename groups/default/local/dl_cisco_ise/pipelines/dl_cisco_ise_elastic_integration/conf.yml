@@ -1,0 +1,229 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /\<(?<tmp_syslog_priority>\d+)\>(?<tmp_date>\w+\s+\d+\s\d+:\d+:\d+)\s+(?<tmp_host>\w+?)\s+(?<tmp_category_name>.*?)\s+(?<tmp_message_id>.*?)\s+(?<tmp_segment_total>\d+?)\s+(?<tmp_segment_number>\d+)\s+(?<tmp_message>.*),/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: tmp_message
+      iterations: 100
+      overwrite: false
+      regex: /(?<tmp_second_date>.*?\d\d\:\d\d)\s+(?<tmp_event_sequence>\d+)\s+(?<tmp_event_code>\d+)\s+(?<tmp_log_level>\w+)\s+(?<tmp_message_description>.*?),(?<tmp_field_values>.*)/
+      regexList:
+        - regex: /Step=(?<tmp_step>\d+)/g
+        - regex: /NetworkDeviceGroups=(?<tmp_network_device_groups>.*?),/g
+  - id: mask
+    filter: "true"
+    disabled: null
+    conf:
+      rules:
+        - disabled: false
+          matchRegex: /(cisco-av-pair\=)/g
+          replaceExpr: '""'
+        - disabled: false
+          matchRegex: /,\s(\w+)\s(\w+)\s(\w+)\=/g
+          replaceExpr: '","+g1+"_"+g2+"_"+g3+"="'
+        - disabled: false
+          matchRegex: /,\s(\w+)\s(\w+)\=/g
+          replaceExpr: '","+g1+"_"+g2+"="'
+      fields:
+        - tmp_field_values
+      depth: 5
+  - id: serde
+    filter: "true"
+    disabled: null
+    conf:
+      mode: extract
+      type: kvp
+      srcField: tmp_field_values
+      cleanFields: true
+      allowedKeyChars: []
+      allowedValueChars: []
+      dstField: tmp
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: tmp_second_date
+      iterations: 100
+      overwrite: false
+      regex: /(?<tmp_timezone>[\+\-]\d\d:\d\d)/
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - disabled: false
+          name: data_stream
+          value: "(data_stream || {dataset: 'cisco_ise.log'})"
+        - disabled: false
+          name: data_stream.namespace
+          value: edge_env_prod?'prod':edge_env_dev?'dev':edge_env_uat?'uat':__replayed?'replayed':'unknown'
+        - disabled: false
+          name: data_stream.type
+          value: "'logs'"
+        - disabled: false
+          name: ecs
+          value: "(ecs || {version: '8.17.0'})"
+        - disabled: false
+          name: event
+          value: "{category: new Array('configuration')}"
+        - disabled: false
+          name: event.action
+          value: "'radius-accounting'"
+        - disabled: false
+          name: event.dataset
+          value: "'cisco_ise.log'"
+        - disabled: false
+          name: event.sequence
+          value: tmp_message_id
+        - disabled: false
+          name: event.code
+          value: tmp_event_code
+        - disabled: false
+          name: event.timezone
+          value: tmp_timezone
+        - disabled: false
+          name: event.ingested
+          value: C.Time.strftime(Date.now()/1000, "%Y-%m-%dT%H:%M:%SZ")
+        - disabled: false
+          name: event.kind
+          value: "'event'"
+        - disabled: false
+          name: input
+          value: "(input || {type: 'udp'})"
+        - disabled: false
+          name: tags
+          value: __replayed?new
+            Array('preserve_original_event','cisco_ise-log','forwarded'):new
+            Array('cisco_ise-log','forwarded')
+        - disabled: false
+          name: __index
+          value: data_stream.type + '-' + data_stream.dataset + '-' +
+            data_stream.namespace
+        - disabled: false
+          name: message
+          value: tmp_message
+        - disabled: false
+          name: cisco_ise
+          value: "{log: (log || {acct: (act || {authentic: tmp.Acct_Authentic})})}"
+        - disabled: false
+          name: cisco_ise.log.acct.session
+          value: "{id: tmp.Acct_Session_Id}"
+        - disabled: false
+          name: cisco_ise.log.acct.status
+          value: "{type: tmp.Acct_Status_Type}"
+        - disabled: false
+          name: cisco_ise.log.acs
+          value: "{session: {id: tmp.AcsSessionID}}"
+        - disabled: false
+          name: cisco_ise.log.airespace
+          value: "{wlan: {id: tmp.Airespace_Wlan_Id}}"
+        - disabled: false
+          name: cisco_ise.log.called_station
+          value: "{id: tmp.Called_Station_ID}"
+        - disabled: false
+          name: cisco_ise.log.calling_station
+          value: "{id: tmp.Calling_Station_ID}"
+        - disabled: false
+          name: cisco_ise.log.category
+          value: "{name: tmp_category_name}"
+        - disabled: false
+          name: cisco_ise.log.class
+          value: tmp.Class
+        - disabled: false
+          name: cisco_ise.log.config_version
+          value: "{id: tmp.ConfigVersionId}"
+        - disabled: false
+          name: cisco_ise.log.cpm
+          value: "{session: {id: tmp.CPMSessionID}}"
+        - disabled: false
+          name: cisco_ise.log.event
+          value: '{timestamp: C.Time.strftime(tmp.Event_Timestamp, "%Y-%m-%dT%H:%M:%SZ")}'
+        - disabled: false
+          name: cisco_ise.log.framed
+          value: "{ip: tmp.Framed_IP_Address}"
+        - disabled: false
+          name: cisco_ise.log.framed.ipv6
+          value: tmp.Framed_IPv6_Address
+        - disabled: false
+          name: cisco_ise.log.location
+          value: tmp.Location
+        - disabled: false
+          name: cisco_ise.log.step
+          value: tmp_step
+        - disabled: false
+          name: cisco_ise.log.message
+          value: "{code: tmp_event_code}"
+        - disabled: false
+          name: cisco_ise.log.message.description
+          value: tmp_message_description
+        - disabled: false
+          name: cisco_ise.log.message.id
+          value: tmp_message_id
+        - disabled: false
+          name: cisco_ise.log.nas
+          value: "{identifier: tmp.NAS_Identifier}"
+        - disabled: false
+          name: cisco_ise.log.nas.ip
+          value: tmp.NAS_IP_Address
+        - disabled: false
+          name: cisco_ise.log.nas.port
+          value: "{number: tmp.NAS_Port}"
+        - disabled: false
+          name: cisco_ise.log.nas.port.type
+          value: tmp.NAS_Port_Type
+        - disabled: false
+          name: cisco_ise.log.network
+          value: "{device: {groups: tmp_network_device_groups}}"
+        - disabled: false
+          name: cisco_ise.log.network.device.name
+          value: tmp.NetworkDeviceName
+        - disabled: false
+          name: cisco_ise.log.request
+          value: "{latency: tmp.RequestLatency}"
+        - disabled: false
+          name: cisco_ise.log.segment
+          value: "{number: tmp_segment_number}"
+        - disabled: false
+          name: cisco_ise.log.segment.total
+          value: tmp_segment_total
+        - disabled: false
+          name: cisco_ise.log.selected
+          value: "{access: {service: tmp.SelectedAccessService}}"
+        - disabled: false
+          name: host
+          value: "{hostname: tmp_host}"
+        - disabled: false
+          name: log
+          value: "{level: tmp_log_level.toLowerCase()}"
+        - disabled: false
+          name: log.syslog
+          value: "{priority: tmp_syslog_priority}"
+        - disabled: false
+          name: log.severity
+          value: "{name: severityName}"
+        - disabled: false
+          name: related
+          value: "{user: tmp.UserName}"
+        - disabled: false
+          name: user
+          value: "{name: tmp.UserName}"
+      remove:
+        - cribl_*
+        - tmp*
+        - facility*
+        - severity*
+    description: fields for cisco ios integration
+    final: false
+description: Pipeline to map cisco ios syslog to elastic integration

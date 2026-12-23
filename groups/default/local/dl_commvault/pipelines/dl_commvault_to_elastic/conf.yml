@@ -1,0 +1,138 @@
+output: default
+streamtags: []
+groups:
+  L9uQMe:
+    name: Environment Routing
+    index: 4
+  YE8tPA:
+    name: Drop/Save _raw by __replayed
+    index: 5
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    conf:
+      mode: extract
+      type: kvp
+      srcField: _raw
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: Utctimestamp
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+  - id: comment
+    filter: "true"
+    conf:
+      comment: This application is managed by Advanced Unibyte and Andrzej Kaminski at
+        DL. Even though the source device does not run on Windows OS, the
+        namespace is set to "win" in order to indicate the application's
+        affilitation.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'net'"
+        - name: "'data_stream.namespace'"
+          value: "'win.commvault'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - name: "'@timestamp'"
+          value: new Date(_time * 1000).toISOString()
+        - name: "'ecs.version'"
+          value: "'8.5'"
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: "Commcellname ? Commcellname : host"
+        - disabled: false
+          name: "'service.id'"
+          value: '"A1937"'
+      remove:
+        - appname
+        - temp_detail
+        - procid
+        - host
+        - Utctimestamp
+  - id: eval
+    filter: edge_env_dev
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.env'"
+          value: "'dev'"
+    groupId: L9uQMe
+  - id: eval
+    filter: edge_env_uat
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.env'"
+          value: "'uat'"
+    groupId: L9uQMe
+  - id: eval
+    filter: edge_env_prod
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.env'"
+          value: "'prod'"
+    groupId: L9uQMe
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: L9uQMe
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+__e['data_stream.env']
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - edge_env_*
+        - __replayed
+        - "'data_stream.env'"
+    groupId: L9uQMe
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: YE8tPA
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+    groupId: YE8tPA
+description: ""

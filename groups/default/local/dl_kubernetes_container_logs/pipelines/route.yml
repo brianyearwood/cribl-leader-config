@@ -1,0 +1,28 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: oNIdZw
+    name: dev/swf-template/e-signature
+    final: true
+    disabled: false
+    pipeline: swf-template_e-signature
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: data_stream.namespace=='dev' &&
+      kubernetes.container.name=='swf-template' &&
+      kubernetes.labels['app_kubernetes_io/name']=='e-signature'
+    output: default
+  - id: default
+    name: default
+    final: true
+    disabled: false
+    pipeline: final_routing
+    description: ""
+    clones: []
+    enableOutputExpression: false
+    outputExpression: null
+    filter: "true"
+    output: default

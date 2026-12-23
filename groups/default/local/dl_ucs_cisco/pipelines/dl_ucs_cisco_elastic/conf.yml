@@ -1,0 +1,301 @@
+output: default
+streamtags: []
+groups:
+  fQUlNe:
+    name: Syslog default extractions
+    description: This will extract syslog routing and standard fields
+    index: 0
+  uZNaRv:
+    name: ECS extractions
+    index: 1
+  viUksN:
+    name: Environment Routing
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+    index: 2
+  TZ2ME9:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    index: 3
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /^<(?<logsyslogpriority>\d+)>:\s+(?<eventcreated>\d{4}\s+\w+\s+\d+\s+\d+:\d+:\d+\s+\w+):\s+%(?<eventprovider>[^-]+)-(?<loglevel_code>\d+)-(?<eventaction_type>[^:]+):\s+\[(?<username>[^\]]+)\]\[(?<userrole>[^\]]+)\]\[(?<eventaction>[^\]]+)\]\[(?<eventcategory>[^\]]+)\]\[(?<eventsequence>[^\]]+)\]\[(?<observername>[^\]]+)\]\[(?<observertype>[^\]]*)\]\[(?<observerproduct>[^\]]*)\]\s+(?<hostname>[^:]+):\s+cmd:\s+(?<processcommand_line>.*?)\s*,\s+logged\s+in\s+from\s+(?<sourceip>\d+\.\d+\.\d+\.\d+)\s+on\s+term\s+(?<userterminal>[^:]+):\s+(?<message>.*)$/
+    groupId: fQUlNe
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: logsyslogpriority
+          newName: "'log.syslog.priority'"
+        - currentName: eventcreated
+          newName: "'event.created'"
+        - currentName: eventprovider
+          newName: "'event.provider'"
+        - currentName: loglevel_code
+          newName: "'log.level_code'"
+        - currentName: eventaction_type
+          newName: "'event.action_type'"
+        - currentName: username
+          newName: "'user.name'"
+        - currentName: userrole
+          newName: "'user.role'"
+        - currentName: eventaction
+          newName: "'event.action'"
+        - currentName: eventcategory
+          newName: "'event.category'"
+        - currentName: eventsequence
+          newName: "'event.sequence'"
+        - currentName: observername
+          newName: "'observer.name'"
+        - currentName: observertype
+          newName: "'observer.type'"
+        - currentName: observerproduct
+          newName: "'observer.product'"
+        - currentName: hostname
+          newName: "'host.name'"
+        - currentName: processcommand_line
+          newName: "'process.command_line'"
+        - currentName: sourceip
+          newName: "'source.ip'"
+        - currentName: userterminal
+          newName: "'user.terminal'"
+    groupId: fQUlNe
+    description: Rename the fields according to ecs (not supported in regex)
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'host.type'"
+          value: "(\r
+
+            \  host[1] == \"i\" ? \"Infrastructure\" :\r
+
+            \  host[1] == \"d\" ? \"Database\" :\r
+
+            \  host[1] == \"a\" ? \"Application\" :\r
+
+            \  host[1] == \"s\" ? \"Storage\" :\r
+
+            \  host[1] == \"l\" ? \"Laptop\" :\r
+
+            \  host[1] == \"m\" ? \"Mobile\" :\r
+
+            \  host[1] == \"v\" ? \"Virtual\" :\r
+
+            \  host[1] == \"n\" ? \"Citrix Worker\" :\r
+
+            \  host[1] == \"p\" ? \"Citrix Worker\" :\r
+
+            \  host[1] == \"r\" ? \"Citrix Worker\" :\r
+
+            \  \"other\"\r
+
+            )"
+        - disabled: false
+          name: "'os.type'"
+          value: "(\r
+
+            \  host[6] == \"w\" ? \"windows\" :\r
+
+            \  host[6] == \"l\" ? \"linux\" :\r
+
+            \  undefined\r
+
+            )"
+        - disabled: false
+          name: "'deployment.environment'"
+          value: "(\r
+
+            \  host[7] == \"d\" ? \"DEV\" :\r
+
+            \  host[7] == \"u\" ? \"UAT\" :\r
+
+            \  host[7] == \"i\" ? \"PRE-PROD\" :\r
+
+            \  host[7] == \"p\" ? \"PROD\" :\r
+
+            \  host[7] == \"b\" ? \"PROD-DR\" :\r
+
+            \  host[1] == \"e\" ? \"DEV-D\" :\r
+
+            \  host[1] == \"v\" ? \"UAT-D\" :\r
+
+            \  undefined\r
+
+            )"
+        - disabled: false
+          name: "'host.ip'"
+          value: ip
+        - disabled: false
+          name: "'host.role'"
+          value: "(\r
+
+            \  host[0] == \"s\" ? \"Server\" :\r
+
+            \  host[0] == \"x\" ? \"Cluster\" :\r
+
+            \  host[0] == \"c\" ? \"Client\" :\r
+
+            \  host[0] == \"w\" ? \"Citrix Worker\" :\r
+
+            \  undefined\r
+
+            )"
+      remove:
+        - ip
+        - protocol
+    groupId: fQUlNe
+    description: This extracts the Host type from the Host name
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: _raw
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: uZNaRv
+  - id: comment
+    filter: "true"
+    conf:
+      comment: This application is managed by Advanced Unibyte and Andrzej Kaminski at
+        DL. Even though the source device does not run on Windows OS, the
+        namespace is set to "win" in order to indicate the application's
+        affilitation.
+    groupId: uZNaRv
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - host
+        - appname
+        - msgid
+        - procid
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'win.ucscisco'"
+        - name: "'host.name'"
+          value: host
+          disabled: false
+        - name: "'host.hostname'"
+          value: host
+          disabled: false
+        - disabled: false
+          name: "'ecs.version'"
+          value: "'8.7.0'"
+        - disabled: false
+          name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - disabled: false
+          name: "'event.kind'"
+          value: "'event'"
+        - disabled: false
+          name: "'service.name'"
+          value: "'ucs_cisco'"
+        - disabled: false
+          name: "'event.category'"
+          value: "'file'"
+        - disabled: false
+          name: "'event.type'"
+          value: "'info'"
+        - disabled: false
+          name: "'service.id'"
+          value: "'SR-0082449'"
+        - disabled: false
+          name: "'service.type'"
+          value: appname
+        - disabled: false
+          name: "'data_stream.dataset_var'"
+          value: "'net-win.ucscisco'"
+      keep: []
+    final: false
+    groupId: uZNaRv
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: viUksN
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: viUksN
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: viUksN
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: viUksN
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset_var'] + '.' +
+            __e['data_stream.namespace']
+      remove:
+        - __replayed
+        - "'data_stream.dataset_var'"
+    groupId: viUksN
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: TZ2ME9
+    description: Set tag used by integration pipeline.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+    groupId: TZ2ME9
+description: ""

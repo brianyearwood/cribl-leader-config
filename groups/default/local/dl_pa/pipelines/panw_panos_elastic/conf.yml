@@ -1,0 +1,107 @@
+groups:
+  0uou7T:
+    name: Environment Routing
+    index: 2
+  B0cZwM:
+    name: Drop/Save _raw by __replayed
+    disabled: false
+    index: 3
+functions:
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - _time
+        - host
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'panw.panos'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: host
+        - name: event
+          value: "{timezone: 'Europe/Berlin'}"
+      keep: []
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: 0uou7T
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: 0uou7T
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: 0uou7T
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: 0uou7T
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - edge_env_*
+        - __replayed
+    groupId: 0uou7T
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: tags
+          value: "'preserve_original_event'"
+    groupId: B0cZwM
+    description: Set tag used by integration pipeline.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: B0cZwM

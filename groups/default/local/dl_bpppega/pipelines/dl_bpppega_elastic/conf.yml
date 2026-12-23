@@ -1,0 +1,302 @@
+output: default
+streamtags:
+  - bpppega_tomcat_siem_
+groups:
+  dvG9qt:
+    name: Syslog default extractions
+    description: This will extract syslog routing and standard fields
+    index: 0
+  2YDmpV:
+    name: Structured data and file extraction
+    index: 1
+  Jvr3Kr:
+    name: ECS extractions
+    index: 2
+  9aI7Jm:
+    name: Environment Routing
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+    index: 3
+    disabled: false
+  1Qzgpf:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    disabled: false
+    index: 4
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: __forwardedAttrs.__srcIpPort
+      iterations: 100
+      overwrite: false
+      regex: /^(?<protocol>\w+)\|(?<ip>\d+.\d+.\d+.\d+)/
+    groupId: dvG9qt
+    description: Extract Protocol and IP from Syslog Source
+  - id: eval
+    filter: "true"
+    conf:
+      add:
+        - disabled: false
+          name: "'host.type'"
+          value: "(\r
+
+            \  host[1] == \"i\" ? \"Infrastructure\" :\r
+
+            \  host[1] == \"d\" ? \"Database\" :\r
+
+            \  host[1] == \"a\" ? \"Application\" :\r
+
+            \  host[1] == \"s\" ? \"Storage\" :\r
+
+            \  host[1] == \"l\" ? \"Laptop\" :\r
+
+            \  host[1] == \"m\" ? \"Mobile\" :\r
+
+            \  host[1] == \"v\" ? \"Virtual\" :\r
+
+            \  host[1] == \"n\" ? \"Citrix Worker\" :\r
+
+            \  host[1] == \"p\" ? \"Citrix Worker\" :\r
+
+            \  host[1] == \"r\" ? \"Citrix Worker\" :\r
+
+            \  \"other\"\r
+
+            )"
+        - disabled: false
+          name: "'os.type'"
+          value: "(\r
+
+            \  host[6] == \"w\" ? \"windows\" :\r
+
+            \  host[6] == \"l\" ? \"linux\" :\r
+
+            \  undefined\r
+
+            )"
+        - disabled: false
+          name: "'deployment.environment'"
+          value: "(\r
+
+            \  host[7] == \"d\" ? \"DEV\" :\r
+
+            \  host[7] == \"u\" ? \"UAT\" :\r
+
+            \  host[7] == \"i\" ? \"PRE-PROD\" :\r
+
+            \  host[7] == \"p\" ? \"PROD\" :\r
+
+            \  host[7] == \"b\" ? \"PROD-DR\" :\r
+
+            \  host[1] == \"e\" ? \"DEV-D\" :\r
+
+            \  host[1] == \"v\" ? \"UAT-D\" :\r
+
+            \  undefined\r
+
+            )"
+        - disabled: false
+          name: "'host.ip'"
+          value: ip
+        - disabled: false
+          name: "'host.role'"
+          value: "(\r
+
+            \  host[0] == \"s\" ? \"Server\" :\r
+
+            \  host[0] == \"x\" ? \"Cluster\" :\r
+
+            \  host[0] == \"c\" ? \"Client\" :\r
+
+            \  host[0] == \"w\" ? \"Citrix Worker\" :\r
+
+            \  undefined\r
+
+            )"
+      remove:
+        - ip
+        - protocol
+    groupId: dvG9qt
+    description: This extracts the Host type from the Host name
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: structuredData
+      iterations: 100
+      overwrite: false
+      regex: /\[meta\sappid="(?<appid>\w+)"\ssiem="(?<route_siem>\w+)"\ssourcefile="(?<filepath>[^"]+)/
+    description: Extract the fields from structured Data
+    groupId: 2YDmpV
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: filepath
+      iterations: 100
+      overwrite: false
+      regex: /(?<directory>\/(?:[^\/]+\/)*)(?<filename>[^\/]+\.(?<extension>[^\/\.]+))/
+    description: Extract Filename and Path from the filepath
+    groupId: 2YDmpV
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: filename
+          newName: "'file.name'"
+        - currentName: filepath
+          newName: "'file.path'"
+    groupId: 2YDmpV
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: message
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: Jvr3Kr
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - host
+        - appname
+        - cribl_*
+        - msgid
+        - procid
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'lin'"
+        - name: "'data_stream.namespace'"
+          value: "'lin.bpppega'"
+          disabled: false
+        - name: "'host.name'"
+          value: host
+          disabled: false
+        - name: "'host.hostname'"
+          value: host
+          disabled: false
+        - disabled: false
+          name: "'ecs.version'"
+          value: "'8.7.0'"
+        - disabled: false
+          name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - disabled: false
+          name: "'event.kind'"
+          value: "'event'"
+        - disabled: false
+          name: "'service.name'"
+          value: "'bpppega'"
+        - disabled: false
+          name: "'event.category'"
+          value: "'file'"
+        - disabled: false
+          name: "'event.type'"
+          value: "'info'"
+        - disabled: false
+          name: "'service.id'"
+          value: "'a1980'"
+        - disabled: false
+          name: "'service.type'"
+          value: appname
+        - disabled: false
+          name: message
+          value: message.match(/\d+-\d+-\d+\s+\d+:\d+:\d+,\d+\s+(.*)/)[1]
+      keep: []
+    final: false
+    groupId: Jvr3Kr
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - newName: "'log.syslog.structured_data'"
+          currentName: structuredData
+    groupId: Jvr3Kr
+    description: Rename fields to ECS fields
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'dev'
+    groupId: 9aI7Jm
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'uat'
+    groupId: 9aI7Jm
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'prod'
+    groupId: 9aI7Jm
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: 9aI7Jm
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - __replayed
+    groupId: 9aI7Jm
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: 1Qzgpf
+    description: Set tag used by integration pipeline.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: 1Qzgpf

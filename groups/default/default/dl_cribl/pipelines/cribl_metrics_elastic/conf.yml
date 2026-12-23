@@ -1,0 +1,44 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename: []
+      renameExpr: "name.indexOf('_value') > -1 ? __e._metric : name"
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'metrics'"
+        - name: "'data_stream.dataset'"
+          value: "'cribl.metrics'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - name: "'@timestamp'"
+          value: _time*1000
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'host.name'"
+          value: event_host
+        - name: "'host.hostname'"
+          value: event_host
+        - name: "'ecs.version'"
+          value: "'8.6'"
+        - name: "'event.kind'"
+          value: "'metric'"
+      remove:
+        - _time
+        - _metric
+        - event_source
+        - host
+        - source

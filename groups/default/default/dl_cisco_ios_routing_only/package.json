@@ -1,0 +1,1 @@
+{"version":"0.0.1","tags":{"streamtags":[],"dataType":["logs"],"useCase":["routing"],"technology":["cisco"]},"displayName":"dl_cisco_ios_routing_only","description":"This pack forwards the syslog messages from Cisco IOS directly to elastic to match the cisco_ios integration","author":"Frank Doege","name":"dl_cisco_ios_routing_only"}

@@ -1,0 +1,77 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: true
+      regex: /^(\S+\s+){3}(?<host>\S+)\s+(?<appname>\S+)\s+((?<log_level>DEBUG|INFO|WARN|ERROR|CRITICAL)(\s+|:))?(?<message>.*)/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /^(?<time>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2},\d{3})\s+(?<message>.*)/
+      regexList:
+        - regex: /^\[(?<time>\d+\/\w+\/\d+:\d{2}:\d{2}:\d{2}\s+[+-]\d{4})\]\s+(?<message>.*)/
+        - regex: /^(?<time>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}.\d{3}):(?<message>.*)/
+  - id: auto_timestamp
+    filter: "true"
+    disabled: null
+    conf:
+      srcField: time
+      dstField: timestamp
+      defaultTimezone: Europe/Berlin
+      timeExpression: time.getTime()
+      offset: 0
+      maxLen: 150
+      defaultTime: none
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+  - id: rename
+    filter: "true"
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: appname
+          newName: "'log.syslog.appname'"
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: "'ecs.version'"
+          value: "'8.8'"
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.doxis'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+        - name: "'event.created'"
+          value: Math.floor(Date.now() / 1000) * 1000
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: host
+        - name: "'@timestamp'"
+          value: "timestamp ? timestamp : _time * 1000"
+        - name: "'log.level'"
+          value: "log_level ? log_level.toLowerCase() : 'unkown'"
+      remove:
+        - cribl_*
+        - _time
+        - host
+        - log_level
+        - timestamp

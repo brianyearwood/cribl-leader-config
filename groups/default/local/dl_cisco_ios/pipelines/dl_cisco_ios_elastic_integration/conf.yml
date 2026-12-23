@@ -1,0 +1,102 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /\<(?<tmp_priority>\d+)\>(?<tmp_sequence>\d+):\s.*?:\s(?<tmp_date>\w+\s\d+\s\d+:\d+:\d+\.\d+):\s%(?<tmp_facility>\w+?)-(?<tmp_severity>\d+)-(?<tmp_code>.*?):\s(?<tmp_unknown1>.*?):\s(?<tmp_unknown2>.*?):\s(?<tmp_message>.*)/
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: data_stream
+          value: "(data_stream || {dataset: 'cisco_ios.log'})"
+        - disabled: false
+          name: data_stream.namespace
+          value: edge_env_prod?'prod':edge_env_dev?'dev':edge_env_uat?'uat':__replayed?'replayed':'unknown'
+        - disabled: false
+          name: data_stream.type
+          value: "'logs'"
+        - disabled: false
+          name: ecs
+          value: "(ecs || {version: '8.17.0'})"
+        - disabled: false
+          name: event
+          value: "(event || {category: new Array('network')})"
+        - disabled: false
+          name: event.dataset
+          value: "'cisco_ios.log'"
+        - disabled: false
+          name: event.original
+          value: _raw
+        - disabled: false
+          name: event.sequence
+          value: tmp_sequence
+        - disabled: false
+          name: event.code
+          value: tmp_code
+        - disabled: false
+          name: event.provider
+          value: "'firewall'"
+        - disabled: false
+          name: event.severity
+          value: tmp_severity
+        - disabled: false
+          name: event.timezone
+          value: "'+00:00'"
+        - disabled: false
+          name: event.ingested
+          value: C.Time.strftime(Date.now()/1000, "%Y-%m-%dT%H:%M:%SZ")
+        - disabled: false
+          name: input
+          value: "(input || {type: 'tcp'})"
+        - disabled: false
+          name: observer
+          value: "(observer || {product: 'IOS'})"
+        - disabled: false
+          name: observer.type
+          value: "'firewall'"
+        - disabled: false
+          name: observer.vendor
+          value: "'Cisco'"
+        - disabled: false
+          name: tags
+          value: __replayed?new
+            Array('preserve_original_event','cisco_ios','forwarded'):new
+            Array('cisco_ios','forwarded')
+        - disabled: false
+          name: log
+          value: "(log || {source: (source || {address: (host || host_fqdn)})})"
+        - disabled: false
+          name: log.level
+          value: severityName
+        - disabled: false
+          name: log.syslog
+          value: "(log.syslog || {priority: tmp_priority})"
+        - disabled: false
+          name: cisco
+          value: "(cisco || {ios: (ios || {facility: tmp_facility})})"
+        - disabled: false
+          name: cisco.ios.message_count
+          value: tmp_sequence
+        - disabled: false
+          name: __index
+          value: data_stream.type + '-' + data_stream.dataset + '-' +
+            data_stream.namespace
+        - disabled: false
+          name: message
+          value: tmp_message
+      remove:
+        - tmp*
+        - _raw
+        - _time
+    description: fields for cisco ios integration
+description: Pipeline to map cisco ios syslog to elastic integration

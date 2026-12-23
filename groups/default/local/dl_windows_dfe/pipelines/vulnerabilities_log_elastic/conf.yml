@@ -1,0 +1,177 @@
+output: default
+streamtags: []
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 4
+    disabled: false
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 5
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    disabled: null
+    conf:
+      mode: extract
+      type: json
+      srcField: _raw
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: "'vuln_enrich_cve'"
+          value: cveId
+        - name: "'vuln_enrich_recom'"
+          value: recommendationReference
+        - disabled: false
+          name: "'firstseen_temp'"
+          value: C.Time.strptime(firstSeenTimestamp,"%Y-%m-%d %H:%M:%S")
+        - disabled: false
+          name: "'lastseen_temp'"
+          value: C.Time.strptime(lastSeenTimestamp,"%Y-%m-%d %H:%M:%S")
+  - id: rename
+    filter: "true"
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - newName: "'vulnerability.category'"
+          currentName: osPlatform
+        - newName: "'vulnerability.id'"
+          currentName: cveId
+        - newName: "'vulnerability.report_id'"
+          currentName: id
+        - newName: "'vulnerability.score.base'"
+          currentName: cvssScore
+        - newName: "'vulnerability.severity'"
+          currentName: vulnerabilitySeverityLevel
+        - currentName: firstseen_temp
+          newName: "'vulnerability.firstSeen'"
+        - currentName: lastseen_temp
+          newName: "'vulnerability.lastSeen'"
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.windows_dfe'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+          name: __index
+        - name: "'host.name'"
+          value: deviceName
+        - name: "'host.hostname'"
+          value: deviceName
+        - name: "'host.ip'"
+          value: "null"
+        - name: "'vulnerability.classification'"
+          value: "'CVSS'"
+        - name: "'vulnerability.enumeration'"
+          value: "'CVE'"
+        - name: "'vulnerability.reference'"
+          value: "'https://cve.mitre.org/cgi-bin/cvename.cgi?name=' +
+            __e['vulnerability.id']"
+        - name: "'vulnerability.scanner.vendor'"
+          value: "'Microsoft'"
+        - name: "'vulnerability.score.environmental'"
+          value: "null"
+        - name: "'vulnerability.score.temporal'"
+          value: "null"
+        - name: "'vulnerability.score.version'"
+          value: "null"
+        - name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'vulnerability.severity'"
+          value: "!__e['vulnerability.severity'] ? \"info\" :
+            __e['vulnerability.severity'].toLowerCase()"
+        - name: "'severity_string_array'"
+          value: '["info","low","medium","high","critical"]'
+        - name: "'vulnerability.severity_id'"
+          value: '!__e["vulnerability.severity"] ? 0 :
+            severity_string_array.indexOf(__e["vulnerability.severity"])'
+        - name: "'vulnerability.severity_combined'"
+          value: __e["vulnerability.severity_id"] + ' ' + __e["vulnerability.severity"]
+        - disabled: false
+          name: "'vulnerability.has_been_mitigated'"
+          value: __e["securityUpdateAvailable"]
+        - disabled: false
+          name: "'vulnerability.exploit_available'"
+          value: 'exploitabilityLevel=="NoExploit" ? false : true'
+      remove:
+        - cribl_*
+        - host
+        - software*
+        - recommended*
+        - rbac*
+        - os*
+        - endOfSupport*
+      keep: []
+    description: Set field values; Cleanup
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc
+description: Provide ECS conformity for Elastic Integration auditd.log.

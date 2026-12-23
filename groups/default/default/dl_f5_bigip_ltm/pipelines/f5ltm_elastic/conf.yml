@@ -1,0 +1,100 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: true
+      regex: /^<\d+>\s+(?<_time>(\S+\s+){2}\S+)\s+(?<host_name>\S+)\s+(?<message>.*)/
+  - id: auto_timestamp
+    filter: "true"
+    disabled: null
+    conf:
+      srcField: _time
+      dstField: '"@timestamp"'
+      defaultTimezone: local
+      timeExpression: time.getTime()
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /^(?<network_application>[^:]+):(?<message>.*)/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /(?<_NAME_0>[\w-]+)=(\")?(?<_VALUE_0>[^,]*?)(,|(\")|$)/
+      fieldNameExpression: "`f5.ltm.${name}`"
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: facilityName
+          newName: '"log.syslog.facility.name"'
+        - currentName: facility
+          newName: '"log.syslog.facility.code"'
+        - currentName: severity
+          newName: '"log.syslog.severity.code"'
+        - currentName: severityName
+          newName: '"log.syslog.severity.name"'
+        - currentName: host_name
+          newName: '"host.name"'
+        - currentName: '"f5.ltm.user"'
+          newName: '"user.name"'
+        - currentName: '"f5.ltm.http_referrer"'
+          newName: '"http.request.referrer"'
+        - currentName: '"f5.ltm.http_method"'
+          newName: '"http.request.method"'
+        - currentName: '"f5.ltm.http_status"'
+          newName: '"http.response.status_code"'
+        - currentName: '"f5.ltm.http_user_agent"'
+          newName: '"user_agent.original"'
+        - currentName: '"f5.ltm.http_version"'
+          newName: '"http.version"'
+        - currentName: '"f5.ltm.http_url"'
+          newName: '"url.original"'
+        - currentName: '"f5.ltm.http_host"'
+          newName: '"url.domain"'
+        - currentName: '"f5.ltm.f5_ltm"'
+          newName: '"rule.name"'
+        - currentName: '"f5.ltm.http_uri"'
+          newName: '"url.path"'
+        - currentName: '"f5.ltm.snat_port"'
+          newName: '"source.nat.port"'
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+        - cribl_*
+        - host
+        - _time
+        - message
+        - network_application
+      add:
+        - name: '"event.created"'
+          value: Math.floor(Date.now()/1000)*1000
+        - name: __index
+          value: '"logs-dleasing.f5ltm-cribl"'
+        - name: '"network.application"'
+          value: network_application.toLowerCase()
+      keep: []

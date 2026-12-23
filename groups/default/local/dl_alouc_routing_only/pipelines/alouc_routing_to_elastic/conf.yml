@@ -1,0 +1,88 @@
+output: default
+streamtags: []
+groups:
+  NuDalD:
+    name: Winsvcautomation Fields
+    description: This group defines the fields for the Integration in Elastic
+    index: 0
+  XDLqVk:
+    name: Environment Routing
+    description: This group performs final routing and normalization
+    index: 1
+asyncFuncTimeout: 1000
+functions:
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: message
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: NuDalD
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2};(?<loglevel>\w+);(?<message>.*)/
+    groupId: NuDalD
+  - id: rename
+    filter: "true"
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: loglevel
+          newName: "'log.level'"
+    groupId: NuDalD
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'event.module'"
+          value: "'ALO unified communication'"
+        - disabled: false
+          name: "'data_stream.type'"
+          value: "'logs'"
+        - disabled: false
+          name: "'service.id'"
+          value: '"A1914"'
+      remove:
+        - cribl_mtda_flag
+        - cribl_elastic_flag
+        - cribl_pipe
+        - _raw
+        - facility
+        - facilityName
+    description: Set dataset, module and combine to index
+    groupId: NuDalD
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: XDLqVk
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add: []
+      remove:
+        - __replayed
+    groupId: XDLqVk
+    description: Remove unnecessary fields
+    final: true
+description: ""

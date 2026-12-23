@@ -1,0 +1,141 @@
+output: default
+streamtags: []
+groups:
+  XNmQUq:
+    name: Environment Routing
+    index: 3
+  1x03Bf:
+    name: Drop/Save _raw by __replayed
+    index: 4
+asyncFuncTimeout: 1000
+functions:
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: _raw
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /(?<syslog_sequence_number>\d+):\s+(?<host_name>\w+):\s+\w+\s+\d+\s+\d+:\d+:\d+\.\d+:\s+(?<message>.*)/
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'net'"
+        - name: "'data_stream.namespace'"
+          value: "'win.ciscocatalyst'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - name: "'@timestamp'"
+          value: new Date(_time * 1000).toISOString()
+        - name: "'ecs.version'"
+          value: "'8.5'"
+        - name: "'event.kind'"
+          value: "'event'"
+        - name: "'host.name'"
+          value: host
+        - name: "'host.hostname'"
+          value: host_name
+        - disabled: true
+          name: "'service.id'"
+          value: '"n/a"'
+        - disabled: false
+          name: "'log.severity'"
+          value: severityName
+        - disabled: false
+          name: "'syslog.sequence_number'"
+          value: syslog_sequence_number
+        - disabled: false
+          name: "'host.ip'"
+          value: host.match(/([^%]+)/)[1]
+      remove:
+        - appname
+        - temp_detail
+        - procid
+        - Utctimestamp
+        - severityName
+        - syslog_sequence_number
+        - host_name
+        - host
+  - id: eval
+    filter: edge_env_dev
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.env'"
+          value: "'dev'"
+    groupId: XNmQUq
+  - id: eval
+    filter: edge_env_uat
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.env'"
+          value: "'uat'"
+    groupId: XNmQUq
+  - id: eval
+    filter: edge_env_prod
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.env'"
+          value: "'prod'"
+    groupId: XNmQUq
+  - id: eval
+    filter: __replayed
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: XNmQUq
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+__e['data_stream.env']
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - edge_env_*
+        - __replayed
+        - "'data_stream.env'"
+    groupId: XNmQUq
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: 1x03Bf
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+    groupId: 1x03Bf
+description: ""

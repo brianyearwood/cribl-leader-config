@@ -1,0 +1,136 @@
+output: default
+streamtags: []
+groups:
+  0uou7T:
+    name: Environment Routing
+    index: 3
+  B0cZwM:
+    name: Drop/Save _raw by __replayed
+    disabled: false
+    index: 4
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    disabled: null
+    conf:
+      mode: extract
+      type: json
+      srcField: message
+      dstField: neuvector
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _time
+        - host
+        - appname
+        - cribl_*
+        - facility
+        - facilityName
+        - msgid
+        - procid
+        - severity
+        - severityName
+        - message
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'dl.neuvector'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+          disabled: false
+        - name: "'host.name'"
+          value: host
+          disabled: false
+        - name: "'host.hostname'"
+          value: host
+          disabled: false
+        - disabled: false
+          name: "'ecs.version'"
+          value: "'8.7.0'"
+        - disabled: false
+          name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - disabled: false
+          name: "'event.kind'"
+          value: "'event'"
+        - disabled: false
+          name: neuvector.reported_timestamp
+          value: neuvector.reported_timestamp * 1000
+      keep: []
+    final: false
+  - id: eval
+    filter: neuvector.aggregation_from
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: neuvector.aggregation_from
+          value: neuvector.aggregation_from * 1000
+    description: Conver Timestamp to Millisecond Epoch
+  - id: eval
+    filter: edge_env_dev
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: 0uou7T
+  - id: eval
+    filter: edge_env_uat
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: 0uou7T
+  - id: eval
+    filter: edge_env_prod
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: 0uou7T
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: 0uou7T
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - edge_env_*
+        - __replayed
+    groupId: 0uou7T
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: B0cZwM
+    description: Set tag used by integration pipeline.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: B0cZwM

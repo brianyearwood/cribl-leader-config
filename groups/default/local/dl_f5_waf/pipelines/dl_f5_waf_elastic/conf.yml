@@ -1,0 +1,344 @@
+output: default
+streamtags: []
+groups:
+  j6SrF5:
+    name: Primary extractions
+    description: Extractions for the different log types
+    index: 2
+    disabled: false
+  5k9MsH:
+    name: Structured data and file extraction
+    index: 3
+    disabled: false
+  QfdAlt:
+    name: ECS extractions
+    index: 4
+    disabled: false
+  CQlY8S:
+    name: Environment Routing
+    description: This group sets the data_stream.namespace to dev,uat,prod or
+      replayed depending on the ingested data
+    index: 5
+    disabled: false
+  u64gtY:
+    name: Drop/Save _raw by __replayed
+    description: This group handles replayed events and stores them into
+      event.original, _raw is dropped at the end
+    index: 6
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    conf:
+      add:
+        - disabled: false
+          name: "'deployment.environment'"
+          value: '"prod"'
+        - disabled: false
+          name: "'description'"
+          value: '"WAF DL Prod"'
+    description: Setting description
+  - id: comment
+    filter: "true"
+    conf:
+      comment: Most extractions are denied by elastic ecs or DL net dataset due to
+        colliding field names. Thus they are currently deactivated.
+  - id: serde
+    filter: "true"
+    disabled: true
+    conf:
+      mode: extract
+      type: kvp
+      srcField: _raw
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+    groupId: j6SrF5
+  - id: regex_extract
+    filter: _raw.match(/tmm\d+\[\d+\]/)
+    disabled: true
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /(?<level>\w+)\s+(?<module>\w+)\[(?<pid>\d+)\]:\s+(?<event_code>\d+):(?<event_severity>\d+):\s+(?<src_ip>\d+\.\d+\.\d+\.\d+)%(?<src_vlan>\d+):(?<src_port>\d+)\s+->\s+(?<dst_ip>\d+\.\d+\.\d+\.\d+)%(?<dst_vlan>\d+):(?<dst_port>\d+):\s+(?<message>.+)/
+      regexList: []
+    groupId: j6SrF5
+    description: Extractions for waf log type 1
+  - id: regex_extract
+    filter: _raw.match(/tmm\[\d+\]/) && _raw.indexOf('->')==-1
+    disabled: true
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: true
+      regex: /\d{2}:\d{2}:\d{2}\s+\S+\s+(?<level>\w+)\s+(?<module>tmm\d*\[\d+\]):\s+(?<event_code>\d+):(?<event_severity>\d+):\s+(?<context>[^:]+):(?<policy>[^:]+):(?<session>\w+):\s+(?<message>.+)/
+    groupId: j6SrF5
+    description: Extractions for waf log type 3
+  - id: regex_extract
+    filter: _raw.match(/tmm\[\d+\]/) && _raw.indexOf('->')>-1
+    disabled: true
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /(?<severity>\w+)\s+(?<module>tmm)(?<module_num>\d+)?\[(?<pid>\d+)\]:\s+(?<msg_id>\d+):(?<msg_level>\d+):\s+(?<src_ip>\d+\.\d+\.\d+\.\d+)%(?<src_rd>\d+):(?<src_port>\d+)\s+->\s+(?<dst_ip>\d+\.\d+\.\d+\.\d+)%(?<dst_rd>\d+):(?<dst_port>\d+):\s+(?<message>.*)/
+    groupId: j6SrF5
+    description: Extractions for waf log type 6
+  - id: regex_extract
+    filter: _raw.match(/logger\[\d+\]/)
+    disabled: true
+    conf:
+      source: _raw
+      iterations: 100
+      overwrite: false
+      regex: /\d{2}:\d{2}:\d{2}\s+\S+\s+(?<level>\w+)\s+(?<module>\w+\d*\[\d+\]):\s+\[(?<tag>[^\]]+)\]\s+(?<client_ip>\d+\.\d+\.\d+\.\d+)\s+-\s+(?<user>\S+)\s+\[(?<timestamp_message>[^\]]+)\]\s+"(?<request>[^"]+)"(?:\s+(?<status>\d+)\s+(?<bytes>\d+))?/
+    groupId: j6SrF5
+    description: Extractions for waf log type 4
+  - id: serde
+    filter: message.indexOf('LTM:f5')>-1
+    disabled: true
+    conf:
+      mode: extract
+      type: kvp
+      srcField: message
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+    groupId: j6SrF5
+    description: Extractions for waf log type 2
+  - id: serde
+    filter: message.indexOf('tmsh')>-1
+    disabled: true
+    conf:
+      mode: extract
+      type: kvp
+      srcField: message
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+    groupId: j6SrF5
+    description: Extraction for waf log type 5
+  - id: serde
+    filter: _raw.indexOf("hostname=")==0
+    disabled: true
+    conf:
+      mode: extract
+      type: kvp
+      srcField: _raw
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+    groupId: j6SrF5
+    description: Extraction for waf log type 7
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: message
+          value: "message ? message : _raw"
+        - disabled: false
+          name: message
+          value: "message.match(/\\w+\\s+\\d+\\d+\\:\\d+\\:\\d+\\s+\\w+\\.\\w+\\.deutsche\
+            -leasing.com\\s+(.*)/) ?
+            message.match(/\\w+\\s+\\d+\\d+\\:\\d+\\:\\d+\\s+\\w+\\.\\w+\\.deut\
+            sche-leasing.com\\s+(.*)/)[1] : message"
+    groupId: j6SrF5
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: structuredData
+      iterations: 100
+      overwrite: false
+      regex: /\[meta\sappid="(?<appid>\w+)"\ssiem="(?<route_siem>\w+)"\ssourcefile="(?<filepath>[^"]+)/
+    description: Extract the fields from structured Data
+    groupId: 5k9MsH
+  - id: regex_extract
+    filter: "true"
+    disabled: false
+    conf:
+      source: filepath
+      iterations: 100
+      overwrite: false
+      regex: /(?<directory>\/(?:[^\/]+\/)*)(?<filename>[^\/]+\.(?<extension>[^\/\.]+))/
+    description: Extract Filename and Path from the filepath
+    groupId: 5k9MsH
+  - id: regex_extract
+    filter: "true"
+    conf:
+      source: message
+      iterations: 100
+      overwrite: false
+      regex: /timestamp="(?<timestamp>\w+\s+\d+\s+\d+\s+\d+:\d+:\d+)"/
+    groupId: 5k9MsH
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - _time
+        - host
+        - appname
+        - cribl_*
+        - msgid
+        - procid
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: _time * 1000
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'f5_bigip.log'"
+        - name: "'data_stream.namespace'"
+          value: "'net.waf'"
+          disabled: false
+        - name: "'host.name'"
+          value: host
+          disabled: false
+        - name: "'host.hostname'"
+          value: host
+          disabled: false
+        - disabled: false
+          name: "'ecs.version'"
+          value: "'8.7.0'"
+        - disabled: false
+          name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - disabled: false
+          name: "'event.kind'"
+          value: "'event'"
+        - disabled: false
+          name: "'service.name'"
+          value: "'f5_waf'"
+        - disabled: false
+          name: "'event.category'"
+          value: "'file'"
+        - disabled: false
+          name: "'event.type'"
+          value: "'info'"
+        - disabled: false
+          name: "'service.id'"
+          value: "'a1940'"
+        - disabled: false
+          name: "'service.type'"
+          value: appname
+        - disabled: false
+          value: C.Time.strptime(timestamp, "%b %d %Y %H:%M:%S")
+          name: timestamp
+      keep: []
+    final: false
+    groupId: QfdAlt
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: severity
+          newName: "'log.syslog.severity.code'"
+        - currentName: severityName
+          newName: "'log.syslog.severity.name'"
+        - currentName: facility
+          newName: "'log.syslog.facility.code'"
+        - currentName: facilityName
+          newName: "'log.syslog.facility.name'"
+        - newName: "'log.syslog.structured_data'"
+          currentName: structuredData
+    groupId: QfdAlt
+    description: Rename fields to ECS fields
+  - id: auto_timestamp
+    filter: "true"
+    disabled: false
+    conf:
+      srcField: timestamp
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime() / 1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+    groupId: QfdAlt
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: _time*1000
+    groupId: QfdAlt
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'dev'
+    groupId: CQlY8S
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'uat'
+    groupId: CQlY8S
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: "'data_stream.namespace'"
+          value: __e['data_stream.namespace']+'.'+'prod'
+    groupId: CQlY8S
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: CQlY8S
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+      remove:
+        - __replayed
+    groupId: CQlY8S
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: u64gtY
+    description: Set tag used by integration pipeline.
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - _raw
+        - timestamp
+    groupId: u64gtY

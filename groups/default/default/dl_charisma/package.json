@@ -1,0 +1,1 @@
+{"version":"0.0.1","tags":{"streamtags":[]},"exports":[],"displayName":"dl_charisma","description":"This pack processes Charisma application logs collected by Elastic Agent filestream from the confirmed Charisma UNC log paths.","name":"dl_charisma"}

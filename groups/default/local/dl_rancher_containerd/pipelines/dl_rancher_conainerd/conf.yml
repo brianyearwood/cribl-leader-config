@@ -1,0 +1,68 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    conf:
+      mode: extract
+      type: kvp
+      srcField: message
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+      dstField: rancher
+  - id: auto_timestamp
+    filter: "true"
+    conf:
+      srcField: rancher.time
+      dstField: _time
+      defaultTimezone: local
+      timeExpression: time.getTime()/1000
+      offset: 0
+      maxLen: 150
+      defaultTime: now
+      latestDateAllowed: +1week
+      earliestDateAllowed: -420weeks
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: rancher.msg
+          newName: message
+        - currentName: rancher.level
+          newName: log.level
+        - currentName: rancher.error
+          newName: error.message
+        - currentName: rancher.ContainerID
+          newName: container.id
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      printUndefineds: false
+      remove:
+        - rancher.time
+        - cribl*
+        - edge_env_*
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: new Date(_time * 1000).toISOString()
+  - id: eval
+    filter: __replayed
+    conf:
+      add:
+        - disabled: false
+          name: data_stream.namespace
+          value: "'replayed'"
+        - disabled: false
+          name: __index
+          value: data_stream.type + '-' + data_stream.dataset + '-' +
+            data_stream.namespace
+        - disabled: false
+          name: "'event.original'"
+          value: __raw

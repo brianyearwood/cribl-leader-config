@@ -1,0 +1,106 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: message
+      iterations: 100
+      overwrite: true
+      regex: /^(?<regex_header>.*?)\]\s+"(?<message>.+?)"\s+(?<regex_kv>.*)/
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: regex_header
+      iterations: 100
+      overwrite: false
+      regex: /^(?<regex_level>.)(?<regex_timestamp>\d{4}\s+\S*)\s+(?<regex_pid>\d+)\s+(?<regex_source_file>.+?):(?<regex_source_line>\d+)/
+  - id: serde
+    filter: "true"
+    disabled: null
+    conf:
+      mode: extract
+      type: kvp
+      srcField: regex_kv
+      cleanFields: false
+      allowedKeyChars: []
+      allowedValueChars: []
+      dstField: rancher
+  - id: rename
+    filter: "true"
+    disabled: null
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: rancher.containerID
+          newName: "'container.id'"
+        - currentName: rancher.err
+          newName: "'error.message'"
+        - currentName: regex_pid
+          newName: "'process.pid'"
+        - currentName: regex_source_file
+          newName: "'log.origin.file.name'"
+        - currentName: regex_source_line
+          newName: "'log.origin.file.line'"
+  - id: eval
+    filter: regex_level == 'I'
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: log.level
+          value: "'Info'"
+  - id: eval
+    filter: regex_level == 'W'
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: log.level
+          value: "'Warning'"
+  - id: eval
+    filter: regex_level == 'E'
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: log.level
+          value: "'Error'"
+  - id: eval
+    filter: regex_level == 'F'
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: log.level
+          value: "'Fatal'"
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - regex_kv
+        - _time
+        - cribl*
+        - edge_env_*
+        - regex_*
+      add: []
+  - id: eval
+    filter: __replayed
+    disabled: null
+    conf:
+      add:
+        - disabled: false
+          name: data_stream.namespace
+          value: "'replayed'"
+        - disabled: false
+          name: __index
+          value: data_stream.type + '-' + data_stream.dataset + '-' +
+            data_stream.namespace
+        - disabled: false
+          name: "'event.original'"
+          value: __raw

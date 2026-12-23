@@ -1,0 +1,1 @@
+{"version":"0.0.1","tags":{"streamtags":[],"dataType":["logs"],"useCase":["routing"]},"exports":[],"displayName":"dl_cisco_catalyst","author":"Dominik Hartmann","description":"Routes syslog tcp Cisco Catalyst logs to elastic CTLE ","name":"dl_cisco_catalyst"}

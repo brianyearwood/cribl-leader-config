@@ -1,0 +1,165 @@
+output: default
+streamtags: []
+groups:
+  DQ02ht:
+    name: Environment Routing
+    index: 3
+    disabled: false
+  EP9fHc:
+    name: Drop/Save _raw by __replayed
+    index: 4
+    disabled: false
+asyncFuncTimeout: 1000
+functions:
+  - id: serde
+    filter: "true"
+    disabled: null
+    conf:
+      mode: extract
+      type: json
+      srcField: _raw
+  - id: rename
+    filter: "true"
+    disabled: false
+    conf:
+      wildcardDepth: 5
+      rename:
+        - currentName: macAddress
+          newName: "'host.macaddress'"
+        - currentName: biosGUID
+          newName: "'tenable_sc.asset.bios.guid'"
+        - newName: "'tenable_sc.asset.host_uniqueness'"
+          currentName: hostUniqueness
+        - newName: "'tenable_sc.asset.netbios.name'"
+          currentName: netbiosName
+        - newName: "'tenable_sc.asset.os_cpe'"
+          currentName: osCPE
+        - newName: "'tenable_sc.asset.plugin_set'"
+          currentName: pluginSet
+        - currentName: policyName
+          newName: "'tenable_sc.asset.policy.name'"
+        - currentName: repository.dataFormat
+          newName: "'tenable_sc.asset.repository.data_format'"
+        - newName: "'tenable_sc.asset.repository.id'"
+          currentName: repository.id
+        - newName: "'tenable_sc.asset.repository.name'"
+          currentName: repository.name
+        - newName: "'tenable_sc.asset.score'"
+          currentName: score
+        - newName: "'tenable_sc.asset.severity.critical'"
+          currentName: severityCritical
+        - newName: "'tenable_sc.asset.severity.high'"
+          currentName: severityHigh
+        - newName: "'tenable_sc.asset.severity.medium'"
+          currentName: severityMedium
+        - newName: "'tenable_sc.asset.severity.info'"
+          currentName: severityInfo
+        - newName: "'tenable_sc.asset.severity.low'"
+          currentName: severityLow
+        - newName: "'tenable_sc.asset.total'"
+          currentName: total
+        - newName: "'tenable_sc.asset.uniqueness'"
+          currentName: uniqueness
+        - currentName: hostUUID
+          newName: "'tenable_sc.asset.uuid'"
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.type'"
+          value: "'logs'"
+        - name: "'data_stream.dataset'"
+          value: "'tenable_sc.asset'"
+        - name: "'data_stream.namespace'"
+          value: "'cribl'"
+        - name: "'event.created'"
+          value: Math.floor(Date.now()/1000)*1000
+        - value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+          name: __index
+        - name: "'host.name'"
+          value: deviceName
+        - name: "'host.hostname'"
+          value: deviceName
+        - name: "'tenable_sc.asset.ip'"
+          value: __e["ip"]
+        - name: "'tenable_sc.asset.macaddress'"
+          value: __e["host.macaddress"]
+        - name: "'tenable_sc.asset.custom_hash'"
+          value: C.Mask.sha256(tenable_sc.asset.repository.id+''+enable_sc.asset.ip+''+enable_sc.asset.dns.name)
+        - disabled: false
+          name: "'enrich_ip'"
+          value: __e["ip"]
+        - disabled: false
+          name: "'tenable_sc.asset.dns.name'"
+          value: __e["dnsName"]
+        - disabled: false
+          name: "'host.ip'"
+          value: __e["ip"]
+      remove:
+        - cribl_*
+        - host
+        - software*
+        - recommended*
+        - rbac*
+        - endOfSupport*
+      keep: []
+    description: Set field values; Cleanup
+  - id: eval
+    filter: edge_env_dev
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'dev'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_uat
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'uat'"
+    groupId: DQ02ht
+  - id: eval
+    filter: edge_env_prod
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'prod'"
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'data_stream.namespace'"
+          value: "'replayed'"
+    groupId: DQ02ht
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      add:
+        - name: __index
+          value: __e['data_stream.type'] + '-' + __e['data_stream.dataset'] + '-' +
+            __e['data_stream.namespace']
+    groupId: DQ02ht
+  - id: eval
+    filter: __replayed
+    disabled: false
+    conf:
+      add:
+        - name: "'event.original'"
+          value: _raw
+    groupId: EP9fHc
+  - id: eval
+    filter: "true"
+    disabled: false
+    conf:
+      remove:
+        - _raw
+    groupId: EP9fHc
+description: Provide ECS conformity for Elastic Integration auditd.log.

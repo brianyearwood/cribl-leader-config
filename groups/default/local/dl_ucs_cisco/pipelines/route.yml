@@ -1,0 +1,14 @@
+id: default
+groups: {}
+comments: []
+routes:
+  - id: default
+    name: dl_ucs_cisco_elastic
+    final: true
+    disabled: false
+    pipeline: dl_ucs_cisco_elastic
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="ucs_cisco" && cribl_elastic_flag=="y"
+    clones: []
+    output: default
