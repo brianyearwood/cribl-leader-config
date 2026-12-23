@@ -1,0 +1,37 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: dynamic_sampling
+    filter: "true"
+    conf:
+      mode: sqrt
+      keyExpr: "`${cribl_sourcetype || 'no_cribl_sourcetype'}`"
+      samplePeriod: 60
+      minEvents: 100
+      maxSampleRate: 2000
+    description: Use a logarithmic sampling function that drops events grouped by
+      cribl_sourcetype
+  - id: eval
+    filter: __e['@timestamp'] == undefined
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: Date.now()
+        - disabled: false
+          name: _time
+          value: Date.now()
+      remove: []
+      keep: []
+    description: sets a valid timestamp for elastic if there is none provided
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      keep: []
+      remove:
+        - edge_env_*
+    description: Removes Cribl internal variables

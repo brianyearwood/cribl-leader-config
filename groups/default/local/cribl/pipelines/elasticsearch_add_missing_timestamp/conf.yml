@@ -1,0 +1,26 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: __e['@timestamp'] == undefined
+    conf:
+      printUndefineds: false
+      add:
+        - disabled: false
+          name: "'@timestamp'"
+          value: Date.now()
+        - disabled: false
+          name: _time
+          value: Date.now()
+      remove: []
+      keep: []
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      keep: []
+      remove:
+        - edge_env_*
+    description: Removes Cribl internal variables

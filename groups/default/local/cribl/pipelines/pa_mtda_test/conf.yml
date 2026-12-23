@@ -1,0 +1,15 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      add:
+        - name: _raw
+          value: _raw.replace(/ISFS101 1,/, "TEST-ISFS101 1,")
+      remove:
+        - cribl_sourcetype
+        - cribl_mtda_flag

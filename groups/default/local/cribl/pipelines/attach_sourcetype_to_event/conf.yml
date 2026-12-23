@@ -1,0 +1,203 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: regex_extract
+    filter: "true"
+    disabled: null
+    conf:
+      source: host
+      iterations: 100
+      overwrite: true
+      regex: /^(?<host>[^%]+)/
+    description: Remove VLAN information from host field.
+  - id: lookup
+    filter: "true"
+    disabled: false
+    conf:
+      matchMode: exact
+      reloadPeriodSec: 60
+      addToEvent: false
+      inFields:
+        - eventField: host
+          lookupField: host
+      ignoreCase: false
+      file: deutsche_leasing_host_mapping.csv
+      outFields:
+        - lookupField: sourcetype
+          eventField: cribl_sourcetype
+          defaultValue: unknown
+  - id: eval
+    filter: event.original.match("^<Event ")
+    disabled: null
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"windows"'
+    description: recognize windows events via winlogbeat
+  - id: eval
+    filter: _raw.match("%UCSM")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"cisco_ucs"'
+  - id: eval
+    filter: _raw.match("audit7?__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"linux"'
+  - id: eval
+    filter: _raw.match("ldap_\\S+__\\s+")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"oud_ldap"'
+  - id: eval
+    filter: _raw.match("nexus__")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"nexus"'
+  - id: eval
+    filter: _raw.match(" LTM:")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"f5_bigip_ltm"'
+        - name: host_lookup
+          value: _raw.match("^<\\d+>.?(\\S+\\s+\\S+\\s+\\S+)\\s+(\\S+)")[2]
+  - id: eval
+    filter: _raw.match("^\\S+\\s\\d+\\s\\d\\d:\\d\\d:\\d\\d\\s(INS[ALS]\\S+)\\s+")
+    disabled: false
+    conf:
+      keep: []
+      add:
+        - name: host_lookup
+          value: _raw.match("^\\S+\\s\\d+\\s\\d\\d:\\d\\d:\\d\\d\\s(INS[ALS]\\S+)\\s+")[1]
+    description: new host extraction for Cisco ACI events
+  - id: eval
+    filter: _raw.match("^<\\d+>INS[IP][^:]+:")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: _raw.match("^<\\d+>(INS[IP][^:]+):")[1]
+    description: extract host for Cisco IPN and Perimeter events
+  - id: eval
+    filter: _raw.match("^<\\d+>\\d+:\\s+INSM[^:]+:")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: _raw.match("^<\\d+>\\d+:\\s+(INSM[^:]+):")[1]
+    description: extract host for Cisco Mgmt events
+  - id: eval
+    filter: _raw.match("^Events:.*Computer\\s+=\\s+{\\S+}\\s+")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: _raw.match("Computer\\s+=\\s+{(\\S+)}\\s+")[1]
+    description: extract host for Commvault events
+  - id: eval
+    filter: _raw.match("^(Alerts|AuditTrail):\\s+.*(Alerttime|Audittime)")
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"commvault"'
+    description: hard assign source type for commvault
+  - id: eval
+    filter: message.match("^\\s\\S+\\s+\\S+\\s+(SICTNSLP001|SICTNSLB001)\\s+")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: message.match("^\\s\\S+\\s+\\S+\\s+(SICTNSLP001|SICTNSLB001)\\s+")[1]
+    description: extract host for Citrix Netscaler events
+  - id: eval
+    filter: (cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker") &&
+      message.match("^IDS[PN]")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: message.match("^([^:]+):")[1]
+    description: Extract hostname from message
+  - id: eval
+    filter: (cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker") &&
+      _raw.match("^hostname=")
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: _raw.match('^hostname="([^"]+)')[1]
+    description: Extract hostname from message
+  - id: eval
+    filter: (cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker") &&
+      _raw.match(/\+\d*\s(sivvc[^ ]+)\s/g)
+    disabled: false
+    conf:
+      add:
+        - name: host_lookup
+          value: _raw.match(/\+\d*\s(sivvc[^ ]+)\s/)[1]
+    description: vcenter host extraction
+  - id: lookup
+    filter: cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker"
+    disabled: false
+    conf:
+      matchMode: exact
+      reloadPeriodSec: 60
+      addToEvent: false
+      inFields:
+        - eventField: host_lookup
+          lookupField: host
+      ignoreCase: false
+      file: deutsche_leasing_host_mapping.csv
+      outFields:
+        - lookupField: sourcetype
+          eventField: cribl_sourcetype
+          defaultValue: unknown
+    description: set new cribl_sourcetype according to mapping
+  - id: eval
+    filter: cribl_sourcetype=="lc" || cribl_sourcetype=="cribl_worker"
+    disabled: false
+    conf:
+      add:
+        - name: cribl_sourcetype
+          value: '"unknown"'
+    description: if cribl_sourcetype still not determined, set explicitly to unknown
+  - id: lookup
+    filter: "true"
+    disabled: false
+    conf:
+      matchMode: exact
+      reloadPeriodSec: 60
+      addToEvent: false
+      inFields:
+        - eventField: cribl_sourcetype
+          lookupField: sourcetype
+      ignoreCase: false
+      file: sourcetype_mtda_flag.csv
+      outFields:
+        - lookupField: mtda_flag
+          eventField: cribl_mtda_flag
+        - lookupField: elastic_flag
+          eventField: cribl_elastic_flag
+    description: Setting the mtda & elastic flags
+  - id: eval
+    filter: "true"
+    disabled: null
+    conf:
+      remove:
+        - host_lookup
+        - cribl_prod_flag
+        - cribl_pipe
+    description: remove temp values

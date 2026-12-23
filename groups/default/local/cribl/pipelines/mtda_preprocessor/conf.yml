@@ -1,0 +1,21 @@
+output: default
+streamtags: []
+groups: {}
+asyncFuncTimeout: 1000
+functions:
+  - id: drop
+    filter: cribl_sourcetype=="oud_ldap" && _raw.match("ldap_actrl__")
+    conf: {}
+  - id: eval
+    filter: "true"
+    conf:
+      printUndefineds: false
+      remove:
+        - cribl_sourcetype
+        - cribl_mtda_flag
+        - edge_env_*
+        - cribl_elastic_flag
+      add:
+        - disabled: false
+          name: cribl_ctle_sourcetype
+          value: cribl_sourcetype
