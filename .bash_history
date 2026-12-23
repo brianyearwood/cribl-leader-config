@@ -62,3 +62,56 @@ sudo cat /tmp/cribl_git_key
 sudo su - 
 ext
 exit
+cd /opt/cust-diags/
+tar xzf stream-SICTLBLB050.eu.deutsche-leasing.com-20261217T133636.tar.gz 
+cd local/cribl
+vi inputs.yml 
+cat inputs.yml 
+cd ../../
+cd ../
+cd cribl/
+cd default/
+ls
+cd ../groups/default/local/
+ls -l 
+cd cribl
+ls -l
+vi inputs.yml 
+vi inputs.yml 
+grep pack inputs.yml 
+cd /opt/cust-diags/
+ls
+cd default/
+ls -l 
+ls -l | grep multilog_edge_preprocesso
+cp -Rp multilog_edge_preprocessor /opt/cribl/groups/default/default/
+ls -l /opt/cribl/groups/default/default/
+cd ..
+cd local/
+ls -l 
+ls -l | grep multilog_edge_preprocesso
+cp -Rp multilog_edge_preprocessor/ /opt/cribl/groups/default/local/
+cd pipelines
+cd cribl/pipelines/
+ls
+vi route.yml 
+grep filter route.yml 
+grep filter route.yml  | grep syslog
+grep filter route.yml  | grep tls
+grep filter route.yml  | grep tls
+grep filter route.yml  | grep vxps
+grep filter route.yml  | grepm
+grep filter route.yml  | grep vm
+grep -rin filter route.yml  | grep vm
+vi route.yml 
+cd ..
+cd ..
+cd ..
+cd default/
+ls
+vi ../local/cribl/pipelines/route.yml 
+cp -Rp dl_vmware_elastic/ /opt/cribl/groups/default
+cd ../local/
+ls -l 
+cp -Rp dl_vmware_elastic /opt/cribl/groups/default/local/
+exit
