@@ -1,0 +1,998 @@
+id: default
+groups:
+  WDExy4:
+    name: MTDA SIEM Forward
+    description: Data here will be forwarded to the SIEM
+    index: 11
+  WRDvYJ:
+    name: Elastic Log Forward
+    description: Any Routes in this Block will send to elastic
+    index: 15
+comments:
+  - id: bxRGXl
+    comment: General Routing Section
+    index: 2
+  - id: a0a8Gz
+    comment: MTDA Siem Routing Section
+    index: 10
+  - id: QgfBsZ
+    comment: Otel Routing Section
+    index: 17
+  - id: TmNvYn
+    comment: Elastic Routing Section
+    index: 19
+  - id: UZvLnu
+    comment: "Deactivated old doxis onboarding via syslog, new elastic agent
+      onbaording can be found below - after confirmed migration: delete route,
+      pack and sourcetypes in preprocessor and .csv"
+    index: 23
+    groupId: WRDvYJ
+routes:
+  - id: 0nV8qc
+    name: DropNONmtda
+    final: true
+    disabled: true
+    pipeline: devnull
+    description: Drop all audit events from dev that do not contain key=mtda_
+    enableOutputExpression: false
+    filter: __inputId=='cribl_tcp:Cribl-EDGE-Nodes' && _raw.match(/S.{5}LD\d{3}/i)
+      && _raw.match("audit__") && !(_raw.match('key="mtda_'))
+    clones: []
+    output: devnull
+  - id: iil0FU
+    name: drop_replayed
+    final: true
+    disabled: true
+    pipeline: devnull
+    description: ""
+    enableOutputExpression: false
+    filter: __replayed
+    clones: []
+    output: devnull
+  - id: cOJinh
+    name: drop_cribl_logs
+    final: true
+    disabled: false
+    pipeline: devnull
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cribl"
+    clones: []
+    output: devnull
+  - id: WL1mWf
+    name: drop_cribl_logs_auditd
+    final: true
+    disabled: false
+    pipeline: devnull_cribl
+    description: ""
+    enableOutputExpression: false
+    filter: _raw.indexOf("/opt/cribl")>-1
+    clones: []
+    output: devnull
+  - id: yUtQbL
+    name: elastic_apm_traces_metrics_to_elastic
+    final: true
+    disabled: false
+    pipeline: passthru
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="elastic_apm" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+  - id: nboe1B
+    name: send_to_replay
+    final: false
+    disabled: false
+    pipeline: passthru
+    description: ""
+    enableOutputExpression: false
+    filter: "!__replayed"
+    clones:
+      - {}
+    output: s3_replay
+  - id: xHNGp1
+    name: cribl_usage_to_elastic
+    final: false
+    disabled: false
+    pipeline: pack:dl_cribl_usage
+    description: Aggregates size of _raw/__raw by cribl_sourcetype and environment
+      for license usage analysis
+    enableOutputExpression: false
+    filter: "true"
+    clones:
+      - {}
+    output: dl_central_logging_elastic
+  - id: nxUWka
+    name: pa_logs_bus_tufin_forward
+    final: false
+    disabled: false
+    pipeline: passthru
+    description: Forward all Palo Alto Logs directly to Tufin (satufilp001) with UDP514
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="pa" && !__replayed
+    clones:
+      - {}
+    output: out_bus_tufin_pa_udp_514
+  - id: PNzPuT
+    name: drop_without_flag
+    final: true
+    disabled: false
+    pipeline: passthru
+    description: ""
+    enableOutputExpression: false
+    filter: "!cribl_mtda_flag && !cribl_elastic_flag"
+    clones: []
+    output: devnull
+  - id: WHUksl
+    name: mtda_cribl_tcp_out
+    final: false
+    disabled: false
+    pipeline: mtda_preprocessor
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_mtda_flag=="y" && !__replayed && cribl_sourcetype!="winlogbeat" &&
+      cribl_sourcetype!="kubernetes_container_logs"
+    clones:
+      - {}
+    output: mtda_cribl
+    groupId: WDExy4
+  - id: ABxbUC
+    name: mtda_cribl_tcp_out_kubernetes_container_logs_argocd
+    final: false
+    disabled: false
+    pipeline: mtda_preprocessor
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_mtda_flag=="y" && !__replayed &&
+      cribl_sourcetype=="kubernetes_container_logs" &&
+      kubernetes.namespace=="argocd"
+    clones:
+      - {}
+    output: mtda_cribl
+    groupId: WDExy4
+  - id: TsOi4Y
+    name: mtda_cribl_tcp_out_kubernetes_container_logs_rancher_api_audit
+    final: false
+    disabled: false
+    pipeline: mtda_preprocessor
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_mtda_flag=="y" && !__replayed &&
+      cribl_sourcetype=="kubernetes_container_logs" &&
+      kubernetes.namespace=="cattle-system" &&
+      kubernetes.container.name=="rancher-audit-log"
+    clones:
+      - {}
+    output: mtda_cribl
+    groupId: WDExy4
+  - id: E4sKs8
+    name: mtda_cribl_tcp_out_kubernetes_container_logs_ciam
+    final: false
+    disabled: false
+    pipeline: mtda_preprocessor
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_mtda_flag=="y" && !__replayed &&
+      cribl_sourcetype=="kubernetes_container_logs" &&
+      (kubernetes.namespace=="ciam" || kubernetes.namespace=="ciam-gitops")
+    clones:
+      - {}
+    output: mtda_cribl
+    groupId: WDExy4
+  - id: EegAwE
+    name: mtda_cribl_tcp_out_kubernetes_container_logs_leo
+    final: false
+    disabled: false
+    pipeline: mtda_preprocessor
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_mtda_flag=="y" && !__replayed &&
+      cribl_sourcetype=="kubernetes_container_logs" &&
+      (kubernetes.namespace=="leo" || kubernetes.namespace=="leo-review")
+    clones:
+      - {}
+    output: mtda_cribl
+    groupId: WDExy4
+  - id: ksSevZ
+    name: mtda_cribl_tcp_out_winlogbeat
+    final: false
+    disabled: false
+    pipeline: pack:dl_winlogbeat_mtda
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="winlogbeat" && cribl_mtda_flag=="y" && !__replayed
+    clones:
+      - {}
+    output: mtda_cribl
+    groupId: WDExy4
+  - id: bbGvlJ
+    name: otel_to_elastic
+    final: true
+    disabled: false
+    pipeline: passthru
+    description: Send OTEL Events to Elastic EDOT Gateways
+    enableOutputExpression: false
+    filter: cribl_logtype=='otel'
+    clones: []
+    output: edot_gateway_elastic
+  - id: 2ZCece
+    name: generic_elastic_agent_metrics_to_elastic
+    final: true
+    disabled: false
+    pipeline: passthru
+    description: Route all Generic Metrics from Elastic Agents to Elastic
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="generic_elastic_metric" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: Djivjt
+    name: ucs_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_ucs
+    description: Route UCS to Elastic
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="ucs"||cribl_sourcetype=="ucs_siem") &&
+      cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 21e6BM
+    name: harvest_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_harvest
+    description: ""
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="harvest" || cribl_sourcetype=="harvest_siem") &&
+      cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 4t548c
+    name: doxis_to_elastic
+    final: true
+    disabled: true
+    pipeline: pack:dl_doxis
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="doxis" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: J4B4Jy
+    name: winlogbeat_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_winlogbeat_elastic
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="winlogbeat" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: xyxpks
+    name: pa_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_pa
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="pa" && cribl_elastic_flag=="y"
+    clones:
+      - {}
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: uSmrLN
+    name: linux_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_linux
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="linux" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: lf4jR7
+    name: linuxjournal_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_linux_journal
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="linux_journal" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: qDYLF5
+    name: cbs_jboss_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_cbs_jboss
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cbs_jboss" && cribl_elastic_flag=="y"
+    clones: []
+    output: devnull
+    groupId: WRDvYJ
+  - id: 1jnyiK
+    name: fgcenter_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_fgcenter
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="fgcenter" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 1SMK5C
+    name: network_office_switches_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_network_office_switches
+    description: ""
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="network_office_switches_de" ||
+      cribl_sourcetype=="network_office_switches_intl") &&
+      cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: Pg2BD2
+    name: elastic_agent_to_elastic
+    final: true
+    disabled: false
+    pipeline: passthru
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="elastic_agent" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: W8vCZZ
+    name: kubernetes_container_logs_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_kubernetes_container_logs
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="kubernetes_container_logs" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 8npf8x
+    name: kubernetes_audit_logs_to_elastic
+    final: true
+    disabled: false
+    pipeline: passthru
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="kubernetes_audit_logs" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: wPeFiN
+    name: pirobase_logs_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_pirobase_routing_only
+    description: Forward Pirobase App to Elastic
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="app_pirobase" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: nzWRWJ
+    name: app_ucs_logs_to_elastic
+    final: true
+    disabled: false
+    pipeline: passthru
+    description: Forward UCS App to Elastic
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="app_ucs" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: K2PPTe
+    name: blancco_audit_logs_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_blancco
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="app_blancco_audit" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: FOmH5M
+    name: omnivista_logs_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_omnivista
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="app_omnivista" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: OYRYnm
+    name: rancher_kubelet_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_rancher_kubelet
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="rancher_kubelet" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: yIRCCr
+    name: kubernetes_metrics_to_elastic
+    final: true
+    disabled: false
+    pipeline: passthru
+    description: Route all Kubernetes Metrics from Kubernetes Elastic Agent to Elastic
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="kubernetes_metrics" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: GK6nEt
+    name: rancher_containerd_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_rancher_containerd
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="rancher_containerd" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 1CN7f9
+    name: jira_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_jira
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="jira" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 789Hnj
+    name: windows_dfe_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_windows_dfe
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="windows_dfe" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: ASlXGI
+    name: windows_dfe_desc_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_windows_dfe_desc
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="windows_dfe_desc" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: tcNZgA
+    name: miles_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_miles
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="miles" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: GO3XDM
+    name: windows_dfe_recom_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_windows_dfe_recom
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="windows_dfe_recom" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 9YLs81
+    name: tenable_vuln_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_tenable_vuln
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="tenable_vuln" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: vKrEKe
+    name: tenable_plugin_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_tenable_plugin
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="tenable_plugin" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: wzXVa8
+    name: tenable_asset_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_tenable_asset
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="tenable_asset" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 5RTS7i
+    name: cribl_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_cribl
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cribl" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: uoR7WU
+    name: proofpoint_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_proofpoint
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="proofpoint" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: nImu1C
+    name: f5_bigip_ltm_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_f5_bigip_ltm
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="f5_bigip_ltm" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: cAAucv
+    name: f5_bigip_awaf_to_elastic
+    final: true
+    disabled: true
+    pipeline: pack:dl_f5_bigip_awaf
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="f5_bigip_awaf" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: x4GcXE
+    name: f5_bigip_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_f5_bigip
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="f5_bigip" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: WtCetW
+    name: cleondris_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_cleondris
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cleondris" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: 1yZWZZ
+    name: cisco_ios_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_cisco_ios_routing_only
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cisco_ios"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: 53NF2i
+    name: cisco_ise_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_cisco_ise_routing_only
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cisco_ise"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: v2Ecpz
+    name: neuvector_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_neuvector
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="neuvector" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: AEr9cF
+    name: dlconnect_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_dlconnect
+    description: Route DL Connect to Elastic
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="dlc" || cribl_sourcetype=="dlc_siem") &&
+      cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: cin8r5
+    name: fgcenternew_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_fgcenter_new
+    description: Send new fgcenter Events to Elastic
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="fgcenterapp" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: BCBEtm
+    name: lcm_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_lcm
+    description: Route DL Connect to Elastic
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="lcm" || cribl_sourcetype=="lcm_maia") &&
+      cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: e4nnEf
+    name: bpppega_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_bpppega
+    description: Route BPP PEGA to Elastic
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="bpppega" && cribl_elastic_flag
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: WOJy86
+    name: checkmk_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_checkmk
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="checkmk" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: OsH4LZ
+    name: edwarehouse_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_edwarehouse_routing_only
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="edwarehouse" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: XO4n7n
+    name: doxis_elastic_agent_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_doxisIntegration_routing_only
+    description: ""
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="doxis_integration"||cribl_sourcetype=='doxis_integration_siem')
+      && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: r3yYaA
+    name: f5_waf_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_f5_waf
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="f5_waf" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: J6GzXB
+    name: mtzbs_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_mtzbs_routing_only
+    description: ""
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="mtzbs" || cribl_sourcetype=="mtzbs_siem") &&
+      cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: UDHUOk
+    name: printservice_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_printservice_routing_only
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="printservice" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: Ji0SDf
+    name: ucs_cisco_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_ucs_cisco
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="ucs_cisco" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: bimpJj
+    name: mct_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_multicash
+    description: ""
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="app_multicash"||cribl_sourcetype=="multicash_siem")
+      && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: k6pl58
+    name: dcs_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_dcs
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="app_dcs" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: QEJ0le
+    name: charisma_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_charisma
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="charisma" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 5dv22p
+    name: trigonis_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_trigonis_routing_only
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="trigonis" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: wEqfQu
+    name: iasystem_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_iasystem_routing_only
+    description: ""
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="iasystem" || cribl_sourcetype=="iasystem_siem") &&
+      cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 1IL4p1
+    name: winsvcautomation_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_winsvcautomation_routing_only
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="winsvcautomation" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: ykBu8f
+    name: vault_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_vault
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="vault" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: CHlT3C
+    name: fmm_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_fmm
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="fmm" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: s6cPes
+    name: omada_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_omada_identity
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="omada_identity" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: 6yFwhw
+    name: cisco_aci_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_cisco_aci
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cisco_aci" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: tFmDIo
+    name: cisco_ucs_to_elastic
+    final: true
+    disabled: true
+    pipeline: pack:dl_cisco_ucs
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cisco_ucs" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: pw6GX9
+    name: cisco_ipn_perimeter_to_elastic
+    final: true
+    disabled: true
+    pipeline: pack:dl_cisco_ipn_perimeter
+    description: ""
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="cisco_ios_nex" ||
+      cribl_sourcetype=="cisco_ios_cat")  && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: Hef0ei
+    name: citrix_netscaler_to_elastic
+    final: true
+    disabled: true
+    pipeline: pack:dl_citrix_netscaler
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="citrix" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: DO3eYc
+    name: netapp_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_netapp
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="netapp" && cribl_elastic_flag=="y"
+    clones: []
+    output: elastic_prod_uat_output_router
+    groupId: WRDvYJ
+  - id: dpUJde
+    name: commvault_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_commvault
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="commvault" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: tMXlYE
+    name: cisco_nexus_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_cisco_nexus
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cisco_nexus" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: wCBNL5
+    name: vmware_to_elastic
+    final: true
+    disabled: true
+    pipeline: pack:dl_vmware_elastic
+    description: ""
+    enableOutputExpression: false
+    filter: (cribl_sourcetype=="vmware" || cribl_sourcetype=="vcenter") &&
+      cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: ICSORb
+    name: vsphere_hypervisor_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_vmware_elastic
+    description: Hypervisor is the internal application name for VMware vSphere
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="vsphere_hypervisor" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: yDSQZG
+    name: ciscio_catalyst_to_elastic
+    final: true
+    disabled: false
+    pipeline: pack:dl_cisco_ios
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_sourcetype=="cisco_ios_cat" && cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+    groupId: WRDvYJ
+  - id: ii7ySN
+    name: central:logging_elastic_out
+    final: true
+    disabled: true
+    pipeline: main
+    description: ""
+    enableOutputExpression: false
+    filter: cribl_elastic_flag=="y"
+    clones: []
+    output: dl_central_logging_elastic
+  - id: default
+    name: default
+    final: true
+    disabled: true
+    pipeline: main
+    description: ""
+    enableOutputExpression: false
+    filter: "true"
+    clones: []
+    output: default
