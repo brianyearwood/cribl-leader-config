@@ -115,3 +115,96 @@ cd ../local/
 ls -l 
 cp -Rp dl_vmware_elastic /opt/cribl/groups/default/local/
 exit
+cd /opt
+ls
+cd cust-diags/
+ls
+cd ..
+cd cribl/groups/
+ls
+cd default
+ls
+cd local/
+ls -l 
+cd cribl/
+ls -l 
+cd ..
+cd ..
+os
+os
+ls
+ls -l default/
+mv dl_vmware_elastic/ default/
+ls -l 
+cd default/
+ls
+cd ..
+cd ..
+cd ..
+cd /opt/cribl/groups/
+ls
+cd default
+ls
+cd local/
+ls -l 
+cd dl_vmware_elastic/
+ls
+cd pipelines/
+ls
+cd ..
+cd ..
+cd
+cd /opt/cust-diags/
+ls -l
+cd local/cribl/
+ls
+cd pipelines/
+s -l 
+ls -l 
+mkdir /opt/cribl/groups/default/local/pipelines
+cp -p route.yml /opt/cribl/groups/default/local/pipelines
+exit
+cd /opt/cribl/groups/default
+ls
+cd default/
+ls
+pwd
+cd ..
+cd local/
+ls
+cd pipelines/
+ls
+cd ..
+ls l 
+ls -l 
+mv pipelines/ cribl/
+cd cribl
+ls -l 
+exit
+cd /opt/cust-diags/
+ls -l
+cd default/
+ls -l 
+cp -Rp dl_* /opt/cribl/groups/default/default/
+cd ../local/
+ls
+cp -Rp dl_* /opt/cribl/groups/default/local/
+exit
+cd /opt/cust-diags/
+cd local/cribl/
+cd pipelines/
+ls -l 
+cp -Rp * /opt/cribl/groups/default/local/cribl/pipelines/
+exit
+cd /opt/cribl/groups/
+cd default
+cd local/
+cd cribl/pipelines/
+vi route.yml 
+vi route.yml 
+cat route.yml 
+grep null route.yml 
+grep null route.yml 
+vi route.yml 
+vi route.yml 
+exit

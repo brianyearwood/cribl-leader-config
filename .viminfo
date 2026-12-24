@@ -11,17 +11,29 @@
 # hlsearch on (H) or off (h):
 ~h
 # Last Search Pattern:
-~MSle0~/vmware
+~MSle0/vmware
+
+# Last Substitute Search Pattern:
+~MSle0~&output:.*
+
+# Last Substitute String:
+$output: devnull
 
 # Command Line History (newest to oldest):
+:wq!
+|2,0,1798030588,,"wq!"
+:%s/output:.*/output: devnull/g
+|2,0,1798030581,,"%s/output:.*/output: devnull/g"
 :q!
-|2,0,1797937198,,"q!"
+|2,0,1798030565,,"q!"
+:q1
+|2,0,1798030563,,"q1"
 :952
 |2,0,1797937110,,"952"
-:wq!
-|2,0,1797935389,,"wq!"
 
 # Search String History (newest to oldest):
+? output:.*
+|2,1,1798030581,,"output:.*"
 ?/vmware
 |2,1,1797937191,47,"vmware"
 ?/syslog
@@ -39,34 +51,202 @@
 |3,1,36,0,1,0,1797935332,"false"
 
 # File marks:
-'0  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,48,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
-'1  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,49,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
-'2  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,50,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
-'3  1  0  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,51,1,0,1797936926,"/opt/cust-diags/local/cribl/pipelines/route.yml"
-'4  1  0  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,52,1,0,1797936926,"/opt/cust-diags/local/cribl/pipelines/route.yml"
-'5  1  0  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,53,1,0,1797936926,"/opt/cust-diags/local/cribl/pipelines/route.yml"
-'6  1  0  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,54,1,0,1797936926,"/opt/cust-diags/local/cribl/pipelines/route.yml"
-'7  148  4  ~/groups/default/local/cribl/inputs.yml
-|4,55,148,4,1797935389,"~/groups/default/local/cribl/inputs.yml"
-'8  201  18  ~/groups/default/local/cribl/inputs.yml
-|4,56,201,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
-'9  91  18  ~/groups/default/local/cribl/inputs.yml
-|4,57,91,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
+'0  998  10  ~/groups/default/local/cribl/pipelines/route.yml
+|4,48,998,10,1798030588,"~/groups/default/local/cribl/pipelines/route.yml"
+'1  194  45  ~/groups/default/local/cribl/pipelines/route.yml
+|4,49,194,45,1798030565,"~/groups/default/local/cribl/pipelines/route.yml"
+'2  194  45  ~/groups/default/local/cribl/pipelines/route.yml
+|4,50,194,45,1798030565,"~/groups/default/local/cribl/pipelines/route.yml"
+'3  194  14  ~/groups/default/local/cribl/pipelines/route.yml
+|4,51,194,14,1798030312,"~/groups/default/local/cribl/pipelines/route.yml"
+'4  194  14  ~/groups/default/local/cribl/pipelines/route.yml
+|4,52,194,14,1798030312,"~/groups/default/local/cribl/pipelines/route.yml"
+'5  194  18  ~/groups/default/local/cribl/pipelines/route.yml
+|4,53,194,18,1798030118,"~/groups/default/local/cribl/pipelines/route.yml"
+'6  194  18  ~/groups/default/local/cribl/pipelines/route.yml
+|4,54,194,18,1798030118,"~/groups/default/local/cribl/pipelines/route.yml"
+'7  194  18  ~/groups/default/local/cribl/pipelines/route.yml
+|4,55,194,18,1798030118,"~/groups/default/local/cribl/pipelines/route.yml"
+'8  194  18  ~/groups/default/local/cribl/pipelines/route.yml
+|4,56,194,18,1798030118,"~/groups/default/local/cribl/pipelines/route.yml"
+'9  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,57,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
 
 # Jumplist (newest first):
+-'  998  10  ~/groups/default/local/cribl/pipelines/route.yml
+|4,39,998,10,1798030588,"~/groups/default/local/cribl/pipelines/route.yml"
+-'  194  21  ~/groups/default/local/cribl/pipelines/route.yml
+|4,39,194,21,1798030581,"~/groups/default/local/cribl/pipelines/route.yml"
+-'  194  45  ~/groups/default/local/cribl/pipelines/route.yml
+|4,39,194,45,1798030565,"~/groups/default/local/cribl/pipelines/route.yml"
+-'  194  14  ~/groups/default/local/cribl/pipelines/route.yml
+|4,39,194,14,1798030312,"~/groups/default/local/cribl/pipelines/route.yml"
+-'  194  18  ~/groups/default/local/cribl/pipelines/route.yml
+|4,39,194,18,1798030118,"~/groups/default/local/cribl/pipelines/route.yml"
+-'  1  0  ~/groups/default/local/cribl/pipelines/route.yml
+|4,39,1,0,1798029457,"~/groups/default/local/cribl/pipelines/route.yml"
+-'  1  0  ~/groups/default/local/cribl/pipelines/route.yml
+|4,39,1,0,1798029457,"~/groups/default/local/cribl/pipelines/route.yml"
+-'  1  0  ~/groups/default/local/cribl/pipelines/route.yml
+|4,39,1,0,1798029457,"~/groups/default/local/cribl/pipelines/route.yml"
+-'  1  0  ~/groups/default/local/cribl/pipelines/route.yml
+|4,39,1,0,1798029457,"~/groups/default/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
 -'  961  35  /opt/cust-diags/local/cribl/pipelines/route.yml
 |4,39,961,35,1797937198,"/opt/cust-diags/local/cribl/pipelines/route.yml"
 -'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
 |4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
 -'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937191,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
 |4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  952  32  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,952,32,1797937156,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
 -'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
 |4,39,949,22,1797937153,"/opt/cust-diags/local/cribl/pipelines/route.yml"
 -'  949  22  /opt/cust-diags/local/cribl/pipelines/route.yml
@@ -77,192 +257,32 @@
 |4,39,946,10,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
 -'  961  22  /opt/cust-diags/local/cribl/pipelines/route.yml
 |4,39,961,22,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
--'  25  51  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,39,25,51,1797937103,"/opt/cust-diags/local/cribl/pipelines/route.yml"
--'  25  51  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,39,25,51,1797937103,"/opt/cust-diags/local/cribl/pipelines/route.yml"
--'  1  0  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,39,1,0,1797937082,"/opt/cust-diags/local/cribl/pipelines/route.yml"
--'  1  0  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,39,1,0,1797937082,"/opt/cust-diags/local/cribl/pipelines/route.yml"
--'  1  0  /opt/cust-diags/local/cribl/pipelines/route.yml
-|4,39,1,0,1797936926,"/opt/cust-diags/local/cribl/pipelines/route.yml"
--'  148  4  ~/groups/default/local/cribl/inputs.yml
-|4,39,148,4,1797935389,"~/groups/default/local/cribl/inputs.yml"
--'  148  4  ~/groups/default/local/cribl/inputs.yml
-|4,39,148,4,1797935389,"~/groups/default/local/cribl/inputs.yml"
--'  148  4  ~/groups/default/local/cribl/inputs.yml
-|4,39,148,4,1797935389,"~/groups/default/local/cribl/inputs.yml"
--'  148  4  ~/groups/default/local/cribl/inputs.yml
-|4,39,148,4,1797935389,"~/groups/default/local/cribl/inputs.yml"
--'  148  4  ~/groups/default/local/cribl/inputs.yml
-|4,39,148,4,1797935389,"~/groups/default/local/cribl/inputs.yml"
--'  148  4  ~/groups/default/local/cribl/inputs.yml
-|4,39,148,4,1797935389,"~/groups/default/local/cribl/inputs.yml"
--'  148  4  ~/groups/default/local/cribl/inputs.yml
-|4,39,148,4,1797935389,"~/groups/default/local/cribl/inputs.yml"
--'  148  4  ~/groups/default/local/cribl/inputs.yml
-|4,39,148,4,1797935389,"~/groups/default/local/cribl/inputs.yml"
--'  98  19  ~/groups/default/local/cribl/inputs.yml
-|4,39,98,19,1797935381,"~/groups/default/local/cribl/inputs.yml"
--'  98  19  ~/groups/default/local/cribl/inputs.yml
-|4,39,98,19,1797935381,"~/groups/default/local/cribl/inputs.yml"
--'  98  19  ~/groups/default/local/cribl/inputs.yml
-|4,39,98,19,1797935381,"~/groups/default/local/cribl/inputs.yml"
--'  98  19  ~/groups/default/local/cribl/inputs.yml
-|4,39,98,19,1797935381,"~/groups/default/local/cribl/inputs.yml"
--'  98  19  ~/groups/default/local/cribl/inputs.yml
-|4,39,98,19,1797935381,"~/groups/default/local/cribl/inputs.yml"
--'  98  19  ~/groups/default/local/cribl/inputs.yml
-|4,39,98,19,1797935381,"~/groups/default/local/cribl/inputs.yml"
--'  98  19  ~/groups/default/local/cribl/inputs.yml
-|4,39,98,19,1797935381,"~/groups/default/local/cribl/inputs.yml"
--'  98  19  ~/groups/default/local/cribl/inputs.yml
-|4,39,98,19,1797935381,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935314,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935314,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935314,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935314,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935314,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935314,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935314,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935314,"~/groups/default/local/cribl/inputs.yml"
--'  201  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,201,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  91  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,91,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  201  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,201,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  91  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,91,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  201  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,201,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  91  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,91,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  201  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,201,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  91  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,91,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  201  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,201,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  91  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,91,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  201  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,201,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  91  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,91,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  201  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,201,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  91  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,91,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  201  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,201,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  91  18  ~/groups/default/local/cribl/inputs.yml
-|4,39,91,18,1797935311,"~/groups/default/local/cribl/inputs.yml"
--'  216  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,216,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  106  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,106,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  216  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,216,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  106  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,106,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  216  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,216,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  106  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,106,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  216  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,216,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  106  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,106,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  216  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,216,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  106  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,106,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  216  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,216,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  106  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,106,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  216  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,216,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  106  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,106,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  216  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,216,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  106  22  ~/groups/default/local/cribl/inputs.yml
-|4,39,106,22,1797935308,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935242,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935242,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935242,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935242,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935242,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935242,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935242,"~/groups/default/local/cribl/inputs.yml"
--'  1  0  ~/groups/default/local/cribl/inputs.yml
-|4,39,1,0,1797935242,"~/groups/default/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
--'  226  43  /opt/cust-diags/local/cribl/inputs.yml
-|4,39,226,43,1797935175,"/opt/cust-diags/local/cribl/inputs.yml"
+-'  946  10  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,946,10,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  946  10  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,946,10,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,22,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  946  10  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,946,10,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  946  10  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,946,10,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  961  22  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,961,22,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  946  10  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,946,10,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
+-'  946  10  /opt/cust-diags/local/cribl/pipelines/route.yml
+|4,39,946,10,1797937152,"/opt/cust-diags/local/cribl/pipelines/route.yml"
 
 # History of marks within files (newest to oldest):
+
+> ~/groups/default/local/cribl/pipelines/route.yml
+	*	1798030586	0
+	"	998	10
+	^	194	46
+	.	41	0
+	+	194	45
+	+	41	0
 
 > /opt/cust-diags/local/cribl/pipelines/route.yml
 	*	1797937197	0
